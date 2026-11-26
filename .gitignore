@@ -1,0 +1,9 @@
+# Godot
+game/.godot/
+game/**/*.import
+*.uid.tmp
+# Derleme çıktıları
+build/
+*.apk
+*.aab
+*.keystore
