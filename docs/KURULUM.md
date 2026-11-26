@@ -26,6 +26,13 @@ Kurulum tek komutla yapılır: `scripts/setup-godot.sh --android`
 | Android platformu | android-36 (API 36) | sdkmanager | Kuruldu |
 | Debug anahtar deposu | `~/godot/debug.keystore` | keytool | Üretildi. Yalnızca geliştirme amaçlı, repoya girmez |
 
+**Derleme ve test komutları:**
+- `scripts/test.sh`: Headless testler (içe aktarma + zaman aşımlı).
+- `scripts/build-apk.sh`: Önce testleri çalıştırır, ardından iki debug APK üretir ve doğrular (`build/`, git dışında):
+  - `prototip-debug.apk`: Compatibility
+  - `prototip-debug-mobile.apk`: Vulkan, karşılaştırma için
+- **Doğrulanan APK değerleri:** minSdkVersion 24, targetSdkVersion 36, compileSdk 36, arm64-v8a + armeabi-v7a, debug imzalı.
+
 **Godot 4.7.2 ile doğrulama:**
 - **godot-mcp uçtan uca testi geçti:** `get_godot_version` 4.7.2 döndürdü; `run_project`, `get_debug_output` (print + push_error) ve `stop_project` çalıştı.
 - **awesome-gamedev-agent-skills Godot testleri:** 55 geçti, 1 atlandı. Godot gerektiren GDScript örnekleri 4.7.2 ile çalıştı; önceden motor olmadığı için 10 test atlanıyordu.

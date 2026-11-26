@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Geçici simge (Sprint 0). Görsel kimlik Sprint 4'te belirlenecek. -->
+  <rect width="256" height="256" fill="#121214"/>
+  <rect x="32" y="112" width="192" height="32" fill="#333338"/>
+  <rect x="140" y="112" width="44" height="32" fill="#3f8c59"/>
+  <rect x="96" y="92" width="10" height="72" fill="#f2f2e6"/>
+</svg>
