@@ -12,9 +12,32 @@ Tarih: 2026-11-26. Tüm repolar yalnızca resmi GitHub adreslerinden, `--depth 1
 | blader/humanizer | a32f244 (v4.0.0) | `.claude/skills/humanizer` | `validate-package.py`: geçerli. |
 | hardikpandya/stop-slop | 8da1f03 | `.claude/skills/stop-slop` | Yalnızca SKILL dosyası içerir, çalıştırılacak kod yok. |
 
+## Motor ve Android araçları (Sprint 0, 2026-11-26)
+
+Kurulum tek komutla yapılır: `scripts/setup-godot.sh --android`
+
+| Bileşen | Sürüm | Kaynak | Durum |
+|---|---|---|---|
+| Godot editörü | 4.7.2-stable (ed1daf0bf) | github.com/godotengine/godot | Kuruldu |
+| Android dışa aktarım şablonları | 4.7.2 (yalnızca `android_*` dosyaları saklanır) | github.com/godotengine/godot | Kuruldu |
+| JDK | Sistem OpenJDK 21 | Konteyner | Kullanılıyor. Not 1'e bakınız |
+| Android SDK komut satırı araçları | 13114758 | dl.google.com | Kuruldu |
+| platform-tools, build-tools | 36.0.0 | sdkmanager | Kuruldu |
+| Android platformu | android-36 (API 36) | sdkmanager | Kuruldu |
+| Debug anahtar deposu | `~/godot/debug.keystore` | keytool | Üretildi. Yalnızca geliştirme amaçlı, repoya girmez |
+
+**Godot 4.7.2 ile doğrulama:**
+- **godot-mcp uçtan uca testi geçti:** `get_godot_version` 4.7.2 döndürdü; `run_project`, `get_debug_output` (print + push_error) ve `stop_project` çalıştı.
+- **awesome-gamedev-agent-skills Godot testleri:** 55 geçti, 1 atlandı. Godot gerektiren GDScript örnekleri 4.7.2 ile çalıştı; önceden motor olmadığı için 10 test atlanıyordu.
+- **Skill uyumu:** Godot skill'leri (`godot-*`) 4.7 için yazılmıştır; sürüm uyumludur.
+
+**Notlar:**
+1. **JDK:** Godot JDK 17'yi önerir, daha yüksek sürümleri de destekler. Bu ortamdan Adoptium indirme adresine erişim yok; bu nedenle sistemdeki OpenJDK 21 kullanılıyor. Gradle derlemesi kullanılmadığı için JDK yalnızca imzalama araçlarını çalıştırır. Betik, sistemde JDK 17+ yoksa Temurin 17'yi indirmeyi dener.
+2. **Ağ:** Android SDK için `dl.google.com` erişimi gerekir. Bu oturum için "oyun" adlı kişisel bulut ortamı, kullanıcı onayıyla oluşturuldu.
+
 ## Notlar
 - impeccable tasarım hook'u (`settings.json`) kurulmadı. Hook HTML/CSS/JSX dosyalarını tarar; Godot `.tscn` arayüzlerini taramaz. UI denetimi skill üzerinden elle yapılacak.
-- Godot 4.5.1 (resmi sürüm, kullanıcı onayıyla) `scripts/setup-godot.sh` ile kurulur. Yeni bir konteynerde bu betik yeniden çalıştırılmalıdır. Motor yolu `GODOT_PATH` ile verilir.
+- Godot 4.5.1 ile başlanmış, 2026-11-26'da 4.7.2'ye yükseltilmiştir (kullanıcı onayıyla). Kurulum `scripts/setup-godot.sh` ile yapılır. Yeni bir konteynerde bu betik yeniden çalıştırılmalıdır. Motor yolu `GODOT_PATH` ile verilir.
 - Ekransız sunucuda godot-mcp `run_project` için sanal ekran gerekir: `xvfb-run -a` ile başlatılmalıdır. Masaüstünde gerekmez.
-- Android dışa aktarım şablonları, JDK 17 ve Android SDK Sprint 0'da kurulacaktır (yaklaşık 1 GB).
+- Android araçları Sprint 0'da kuruldu (yukarıdaki tablo).
 - Lisans dosyaları her skill klasörüne kopyalandı (MIT / Apache-2.0).
