@@ -15,7 +15,7 @@ const T := 64
 const R_GRASS := Rect2(0, 0, 64, 64)
 const R_PAVE := Rect2(6 * T, 0, 64, 64)
 const R_CRATE := Rect2(20 * T, 4 * T, 64, 64)
-const R_BARREL := Rect2(19 * T, 11 * T, 64, 64)
+const R_BARREL := Rect2(20 * T, 11 * T, 64, 64)
 const R_ORANGE := Rect2(18 * T, 11 * T, 64, 64)
 const R_POT := Rect2(25 * T, 4 * T, 64, 64)
 const R_BUSH := Rect2(18 * T, 6 * T, 128, 128)
@@ -223,7 +223,6 @@ func _juice(e: Dictionary) -> void:
 		"hear":
 			_guard_marks[int(e["g"])] = {"m": "?", "life": 1.0}
 		"chase":
-			_guard_marks[int(e["g"])] = {"m": "!", "life": 99.0}
 			_play("chase", 0.0, 0.0)
 			_add_trauma(0.25)
 		"giveup":
@@ -253,7 +252,7 @@ func _puff(p: Vector2, c: Color, sc: float, life: float) -> void:
 	var a := randf() * TAU
 	_parts.append({"tex": PUFF, "pos": p + Vector2(cos(a), sin(a)) * 8.0, "z": 0.0, "vz": 0.0,
 		"vel": Vector2(cos(a), sin(a)) * randf_range(30, 120), "rot": randf() * TAU, "spin": randf_range(-2, 2),
-		"life": life, "max": life, "scale": sc * randf_range(0.6, 1.1), "color": c, "grow": 1.4})
+		"life": life, "max": life, "scale": sc * 0.45 * randf_range(0.6, 1.1), "color": c, "grow": 1.2})
 
 
 func _debris(p: Vector2, region: Rect2, v: Vector2, sc: float) -> void:
@@ -282,6 +281,12 @@ func _spark(p: Vector2, c: Color) -> void:
 
 
 func _text(s: String, p: Vector2, c: Color, size: int) -> void:
+	# Üst üste binmeyi azalt: yakındaki yazı sayısı kadar yukarı kaydır, hafif yatay sapma
+	var near := 0
+	for t in _texts:
+		if (t["pos"] as Vector2).distance_to(p) < 60.0:
+			near += 1
+	p += Vector2(randf_range(-26, 26), -near * 34.0)
 	_texts.append({"text": s, "pos": p, "life": 1.0, "max": 1.0, "color": c, "size": size})
 
 
@@ -487,7 +492,7 @@ func _draw_pigeon(pg: Dictionary) -> void:
 	var h: float = pg["h"]
 	var flying := int(pg["state"]) == 1
 	var dir: float = (pg["flee"] as Vector2).angle() if flying else float(pg["dir"])
-	var sc := 1.0 + h * 0.6
+	var sc := 1.4 + h * 0.8
 	draw_circle(p + Vector2(4, 6 + h * 30), 8, Color(0, 0, 0, 0.18 * (1.0 - h * 0.6)))
 	var body := p - Vector2(0, h * 36)
 	draw_set_transform(body, dir, Vector2(sc, sc))

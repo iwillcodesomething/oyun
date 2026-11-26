@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Prototip debug APK'larını üretir: her aday için ayrı uygulama (aynı anda kurulabilir).
-#   build/prototip-aday1-tirmanis.apk   (Aday 1 · Tırmanış)
-#   build/prototip-aday2-kosu.apk       (Aday 2 · Ritim koşusu)
-#   build/prototip-aday4-donus.apk      (Aday 4 · Dönerek kaçış)
-# Seçenek: --vulkan → ek olarak Aday 1'in Vulkan (Mobile) arka uçlu karşılaştırma APK'sı.
+# Prototip debug APK'larını üretir: her prototip ayrı uygulama (aynı anda kurulabilir).
+#   build/prototip-kural-disi.apk       (Kural Dışı · his prototipi, varsayılan)
+# Seçenek: --eski → Sprint 2'de reddedilen adayları da üretir (aday1-tirmanis, aday2-kosu, aday4-donus).
+# Seçenek: --vulkan → ek olarak Kural Dışı'nın Vulkan (Mobile) arka uçlu karşılaştırma APK'sı.
 # Önce testler ve ekonomi simülasyonu çalışır; başarısızsa derleme yapılmaz.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -40,16 +39,19 @@ build_variant() {
   rm -rf "${W:?}"
 }
 
-build_variant climb  aday1-tirmanis "P2 Aday 1 Tırmanış" aday1 gl_compatibility
-build_variant runner aday2-kosu     "P2 Aday 2 Koşu"     aday2 gl_compatibility
-build_variant orbit  aday4-donus    "P2 Aday 4 Dönüş"    aday4 gl_compatibility
+build_variant kural kural-disi "Kural Dışı" kural gl_compatibility
+if [ "${1:-}" = "--eski" ]; then
+  build_variant climb  aday1-tirmanis "P2 Aday 1 Tırmanış" aday1 gl_compatibility
+  build_variant runner aday2-kosu     "P2 Aday 2 Koşu"     aday2 gl_compatibility
+  build_variant orbit  aday4-donus    "P2 Aday 4 Dönüş"    aday4 gl_compatibility
+fi
 if [ "${1:-}" = "--vulkan" ]; then
-  build_variant climb aday1-vulkan "P2 Aday 1 Vulkan" aday1v mobile
+  build_variant kural kural-vulkan "Kural Dışı Vulkan" kuralv mobile
 fi
 
 # Doğrulama: hedef/minimum API, izin, bildirim alıcısı, imza
 BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)"
-for f in "$ROOT"/build/prototip-aday*.apk; do
+for f in "$ROOT"/build/prototip-*.apk; do
   echo "== $(basename "$f") ($(du -h "$f" | cut -f1))"
   "${BT}aapt2" dump badging "$f" | grep -E "^package:|minSdkVersion|targetSdkVersion|application-label:" | sed 's/ platformBuild.*//'
   echo "bildirim alıcısı: $("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver) · imza: $("${BT}apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -o 'CN=Android Debug' || echo YOK)"

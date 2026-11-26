@@ -19,5 +19,5 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 - [x] KuralSim (mantık) + KuralModule (görünüm, oyun hissi)
 - [x] Testler (`scripts/test.sh`) yeşil
 - [ ] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
-- [ ] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
+- [x] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
 - [ ] DUR: kullanıcıya APK ve form sunulur
