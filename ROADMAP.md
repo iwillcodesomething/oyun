@@ -355,6 +355,9 @@
   - Mekanik henüz yokken ekonomi parametrelerinin yanlış kalibre edilmesi → parametreler uzaktan yapılandırmaya veya tek bir ayar dosyasına alınır, Sprint 3'te yeniden ayarlanır
 
 ### Sprint 2: Mekanik prototipleri
+- **Güncelleme (2026-11-26):** Telefon testinde üç prototip de **reddedildi** (sıkıcı, basit, özgün değil).
+  - Yeni konsept önerisi: `docs/KONSEPT-KURAL-DISI.md` ("Kural Dışı"; kullanıcı beğendi, "bir şey eksik" dedi, onay bekliyor).
+  - Devir notu: `docs/DEVIR-PROMPT.md`.
 - **Durum (2026-11-26):** Geliştirme tamamlandı. **Telefon testi bekleniyor; test olmadan sprint tamamlanmış sayılmaz.**
   - Prototipler: Aday 1 (Tırmanış), Aday 2 (Ritim koşusu), Aday 4 (Dönerek kaçış). Üçü de tur modülü yuvasına altyapı değiştirilmeden takıldı.
   - Aday 2 parkurları 400 gün boyunca geçilebilir (`scripts/verify-runner-days.sh`).
