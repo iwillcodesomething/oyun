@@ -55,3 +55,24 @@
 
 ## Otomatik raporla birlikte okunmalı
 `docs/test/SPRINT2-OTOMATIK.md`: Bot skor dağılımları ve iki tasarım bulgusu (Aday 1'de hız/isabet dengesi, Aday 4'te sıyırma ödülünün ağırlığı).
+
+---
+
+## Sonuçlar: 2026-11-26 · S25+ (Android 17) · kullanıcı testi
+
+| Soru | Aday 1 Tırmanış | Aday 2 Koşu | Aday 4 Dönüş |
+|---|---|---|---|
+| E1 Eğlence | 1–2 (sıkıcı) | Sıkıcı. Kullanıcı: "aşırı sıkıcı, aşırı basit görünüyor, Chrome Dino'nun aynısı" | Sorulmadı (kullanıcı: "her bir prototip aşırı sıkıcı") |
+| E2 Bir tur daha | Hayır | "Asla, 1 tur bile fazla geldi" | — |
+| Ö2 Anlaşılırlık | Birkaç denemede | Anlaşılır ama özgün değil | — |
+| K1–K3 Kıl payı | Rahatsız edici | Rahatsız edici | — |
+
+**Karar etkisi:**
+- Üç prototip de Sprint 2'nin temel sorusunda ("bu mekanik eğlenceli mi?") başarısız.
+- Hiçbiri cilalanmaya aday değil.
+- Kıl payı ağır çekimi her iki test edilen prototipte rahatsız edici bulundu.
+
+**Kök neden değerlendirmesi (Claude):**
+1. **Hiç oyun hissi yok:** Prototipler "görsel cila yok" kuralıyla çıplak greybox olarak yazıldı. Ses, animasyon, parçacık, ekran sarsıntısı ve vuruş hissi yok. Bu hâlde her mekanik ölü görünür ve "eğlenceli mi?" sorusu adil test edilemez.
+2. **Mekanikler özgün değil:** Adaylar teknik kısıtlara (tek başparmak, determinizm, kıl payı) göre seçildi. Eğlence ve özgünlük ilk ölçüt olmadı. Sonuç tanıdık tek dokunuş türleri oldu; Aday 2 açıkça Chrome Dino'ya benziyor.
+3. **Ağır çekim akışı bozuyor:** Kıl payını vurgulamak için her olayda 0,6 sn ağır çekim kullanıldı. Kısa turlarda akışı kesiyor.
