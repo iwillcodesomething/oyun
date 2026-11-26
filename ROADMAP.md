@@ -305,6 +305,12 @@
     - Orta segment cihaz bilgisi
 
 ### Sprint 1: Fikirden bağımsız meta katman
+- **Durum (2026-11-26):** Geliştirme tamamlandı. Cihaz doğrulaması gereken maddeler açık.
+  - 10 sistem tamamlandı (her biri ayrı commit).
+  - Ekonomi simülasyonu 5/5 ölçütle geçti.
+  - 187 doğrulama üç mimaride geçti.
+  - Ayrıntılar: `docs/test/SPRINT1-RAPOR.md`
+  - **Sprint 2 kapısı:** Prototiplenecek 3 adayın seçimi (açık karar 5).
 - **Tahmini süre:** 2 hafta
 - **Görevler:**
   1. **Idle ekonomisi:**
