@@ -41,7 +41,7 @@ func module_id() -> String:
 
 func _on_start() -> void:
 	_rng.reseed(seed_value)
-	var dur := int(rules.get(RULE_DURATION_SECONDS, DEFAULT_DURATION))
+	var dur := int(rules.get(RULE_DURATION_SECONDS, DEFAULT_DURATION)) + int(rules.get("extra_seconds", 0))
 	_end_tick = SimClock.seconds_to_ticks(dur)
 	score = 0; combo = 0; max_combo = 0; attempts = 0; hits = 0; perfects = 0
 	near_misses = 0; misses = 0; best_near_permille = 0; cooldown = 0; last_result = 0; _tick = 0
