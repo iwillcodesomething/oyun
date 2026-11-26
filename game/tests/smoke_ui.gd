@@ -4,12 +4,15 @@ extends SceneTree
 ##   xvfb-run -a godot --path game --fixed-fps 60 --script res://tests/smoke_ui.gd -- <çıktı_klasörü>
 
 var out_dir := "user://smoke"
+var args_module := ""
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_dir = args[0]
+	if args.size() > 1:
+		args_module = args[1]
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_run.call_deferred()
 
@@ -17,6 +20,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
+	if args_module != "":
+		main.module_id = args_module
 	await _frames(10)
 	main.overlay.visible = true
 	await _frames(30)
@@ -27,9 +32,9 @@ func _run() -> void:
 	while main.runner.running and frame < 60 * 40:
 		frame += 1
 		if frame % 37 == 0:
-			_tap(Vector2(360, 640)); taps += 1
+			_tap(Vector2(360 if args_module != "orbit" else (180 if (frame / 37) % 2 == 0 else 540), 640)); taps += 1
 		await process_frame
-		if frame == 400:
+		if frame == 90:
 			_shot("2_tur")
 	await _frames(20)
 	_shot("3_tur_sonu")

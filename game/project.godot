@@ -39,6 +39,10 @@ pointing/emulate_touch_from_mouse=true
 
 common/physics_ticks_per_second=60
 
+[prototip]
+
+module="climb"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

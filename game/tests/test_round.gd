@@ -17,30 +17,37 @@ static func scripted_log(seed_value: int, ticks: int) -> InputLog:
 
 func test_determinism_1000_runs() -> bool:
 	var log := scripted_log(SEED, 1800)
-	var ref := run(TestBarModule.new(), SEED, {}, log)
+	var ref := run(ClimbModule.new(), SEED, {}, log)
 	var all_same := true
 	for i in 1000:
-		var res := run(TestBarModule.new(), SEED, {}, log)
+		var res := run(ClimbModule.new(), SEED, {}, log)
 		if res["score"] != ref["score"] or res["hash"] != ref["hash"]:
 			all_same = false
 			break
 	t.eq(all_same, true, "1000 tekrarda aynı skor ve durum karması")
-	t.ok(int(ref["stats"]["attempts"]) > 10, "senaryo yeterli deneme içerir")
-	t.eq([ref["score"], ref["hash"]], [DeterminismCheck.EXPECTED_SCORE, DeterminismCheck.EXPECTED_HASH], "masaüstü referans değerleri")
-	t.eq(DeterminismCheck.run()["match"], true, "DeterminismCheck.run eşleşir")
+	t.ok(int(ref["ticks"]) > 60, "senaryo tur içinde ilerler")
+	var full_same := true
+	var first := DeterminismCheck.run()
+	for i in 100:
+		var again := DeterminismCheck.run()
+		if again["hash"] != first["hash"] or again["score"] != first["score"]:
+			full_same = false
+	t.eq(full_same, true, "60 sn'lik referans senaryo 100 tekrarda aynı")
+	t.eq([first["score"], first["hash"]], [DeterminismCheck.EXPECTED_SCORE, DeterminismCheck.EXPECTED_HASH], "masaüstü referans değerleri")
+	t.eq(first["match"], true, "DeterminismCheck.run eşleşir")
 	return true
 
 
 func test_different_seed_different_round() -> bool:
 	var log := scripted_log(SEED, 1800)
-	var a := run(TestBarModule.new(), SEED, {}, log)
-	var b := run(TestBarModule.new(), SEED + 1, {}, log)
+	var a := run(ClimbModule.new(), SEED, {}, log)
+	var b := run(ClimbModule.new(), SEED + 1, {}, log)
 	t.ok(a["hash"] != b["hash"], "farklı tohum farklı tur")
 	return true
 
 
 func test_round_duration_rule() -> bool:
-	var res := run(TestBarModule.new(), SEED, {RoundModule.RULE_DURATION_SECONDS: 10}, InputLog.new())
+	var res := run(FakeModule.new(), SEED, {RoundModule.RULE_DURATION_SECONDS: 10}, InputLog.new())
 	t.eq(res["ticks"], 601, "10 sn kuralı = 600 tick + bitiş adımı")
 	return true
 
@@ -58,7 +65,7 @@ func test_module_swap_fake() -> bool:
 
 
 func test_produce_score_contract() -> bool:
-	for m in [TestBarModule.new(), FakeModule.new()]:
+	for m in [ClimbModule.new(), FakeModule.new()]:
 		var s: Dictionary = run(m, 7, {}, InputLog.new())
 		t.ok(s.has("score") and s.has("stats") and s.has("hash"), "%s sözleşmeye uyar" % s["module"])
 	return true

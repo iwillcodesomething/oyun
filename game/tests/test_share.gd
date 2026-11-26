@@ -26,7 +26,7 @@ func test_text_content() -> bool:
 
 func test_runner_timeline() -> bool:
 	var r := RoundRunner.new()
-	var m := TestBarModule.new()
+	var m := FakeModule.new()
 	r.begin(m, 5, {RoundModule.RULE_DURATION_SECONDS: 3})
 	for i in 200:
 		if r.running:

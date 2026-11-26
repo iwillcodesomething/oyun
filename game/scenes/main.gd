@@ -2,14 +2,17 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
-	"test_bar": "Test çubuğu",
-	"fake": "Sahte modül",
+	"climb": "Aday 1 · Tırmanış",
+	"runner": "Aday 2 · Ritim koşusu",
+	"orbit": "Aday 4 · Dönerek kaçış",
+	"fake": "Sahte modül (yuva testi)",
 }
-const ROUND_SECONDS := 30
+## Prototip APK'larında hangi modülle açılacağı proje ayarından gelir (scripts/build-apk.sh).
+const MODULE_SETTING := "prototip/module"
 const LOCK_TEXT := "Cihaz saati değişti. Günün turu ve seri bugün kilitli. Serbest tur açık."
 
 var startup_ms := 0
-var module_id := "test_bar"
+var module_id := "climb"
 var mode := "free"
 var seed_value := 0
 var round_start_ms := 0
@@ -32,6 +35,9 @@ var _last_near: Dictionary = {}
 
 func _ready() -> void:
 	startup_ms = Time.get_ticks_msec()
+	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "climb"))
+	if not MODULES.has(module_id):
+		module_id = "climb"
 	get_tree().set_quit_on_go_back(false)
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.07, 0.08)
@@ -147,7 +153,9 @@ func _toggle_overlay() -> void:
 func _make_module(id: String) -> RoundModule:
 	match id:
 		"fake": return FakeModule.new()
-		_: return TestBarModule.new()
+		"runner": return RunnerModule.new()
+		"orbit": return OrbitModule.new()
+		_: return ClimbModule.new()
 
 
 func _start(p_mode: String) -> void:
@@ -158,7 +166,7 @@ func _start(p_mode: String) -> void:
 	mode = p_mode
 	if current_module:
 		current_module.queue_free()
-	var rules := {RoundModule.RULE_DURATION_SECONDS: ROUND_SECONDS}
+	var rules := {}   # süre modülün varsayılanı (Aday 1 ve 4: 60 sn; Aday 2: parkur uzunluğu)
 	if mode == "daily":
 		# Eşit koşul: meta bonuslar ve prestij kural açılımları uygulanmaz.
 		seed_value = DailySeed.seed_for_day(DailySeed.today_index())
