@@ -8,7 +8,8 @@
 - **Zorunlu şart:** İki katman birbirine bağlıdır. Kısa turdaki performans, idle/prestij ilerlemesini doğrudan besler.
 - **Kapsam dışı:** Oyun fikri, tur mekaniği, isim, tema ve görsel kimlik seçilmedi. Sprint 3'te belirlenecek. Bu doküman fikirden bağımsızdır; `docs/TUR-ADAYLARI.md` adaylarından hiçbiri seçilmiş sayılmaz.
 - **Hedef kitle:** 18+.
-- **Motor ve platform:** Godot 4.5.1, Android.
+- **Motor ve platform:** Godot 4.5.1 (4.7.2'ye yükseltme önerildi, bölüm 6.0), Android. targetSdk 36, minSdk 24.
+- **Test cihazı:** Samsung Galaxy S25+. Performans hedefi orta segment referans cihaza göredir (bölüm 6.0).
 - **Dayanak:** `ANALIZ.md` (kaynak numaraları [K…] oradadır).
 
 ---
@@ -227,11 +228,72 @@
 
 **Varsayım:** 1 geliştirici (siz) + Claude. Süreler bu varsayıma göredir. Sizin test ve karar süreniz ayrıca belirtilmiştir.
 
+### 6.0 Platform ve performans hedefleri
+
+#### Hedef API seviyesi (targetSdk)
+- **Google Play zorunluluğu:** 31 Ağustos 2026'dan itibaren yeni uygulamalar ve güncellemeler **Android 16 (API 36)** hedeflemek zorundadır [P1][P2]. Kural her yıl yenilenir: hedef, en son büyük Android sürümünden en fazla bir yıl geride olabilir.
+- **Karar: targetSdk = 36, compileSdk = 36.**
+- **Motor sürümüyle çakışma:**
+  - Godot 4.5.1'in varsayılan değerleri: `targetSdk 35`, `compileSdk 35`, `minSdk 24` (`platform/android/java/app/config.gradle`).
+  - Godot 4.7-stable'ın varsayılan değerleri: `targetSdk 36`, `compileSdk 36`, `minSdk 24`. Bu değerler repodaki resmi kaynak koddan okundu.
+  - Güncel kararlı sürüm 4.7.2'dir.
+- **Önerim: Sprint 0'da motor Godot 4.7.2'ye yükseltilir.**
+  - 4.5.1'de API 36 için özel Gradle derlemesi ve manuel ayar gerekir; uyumluluk riski bize kalır.
+  - Kurulu skill'ler (`godot-*`) zaten 4.7 için yazılmış.
+  - Henüz oyun kodu olmadığı için yükseltme maliyeti sıfıra yakındır.
+  - Bu bir motor sürümü kararıdır; onayınıza tabidir (açık karar 2a).
+
+#### Minimum Android sürümü (minSdk)
+- **Önerim: minSdk = 24 (Android 7.0), Godot varsayılanı.**
+- **Gerekçeler:**
+  1. **Erişim:** Ekim 2026 itibarıyla aktif cihazların %43,6'sı Android 13 veya daha eskisinde [P3]. Orta segment ve bütçe cihazlar bu grubun içinde yoğunlaşır. Bu da performans hedefimizin hedef kitlesidir. Alt sınırı yükseltmek doğrudan bu kitleyi keser.
+  2. **Sıfır ek maliyet:** API 24 Godot'nun varsayılanıdır. Daha düşük bir değer özel şablon gerektirir; daha yüksek bir değer kazanç sağlamaz, çünkü oyun Android 8+ API'lerine zorunlu bağımlı değildir.
+  3. **Bildirimler:** Android 13+ cihazlarda çalışma zamanı izni istenir. Daha eski cihazlarda izin gerekmez ve oyun aynı şekilde çalışır.
+- **Veri boşluğu:** Android 7–8 payı için güncel resmi veri bulunamadı. Android 9'un payı Aralık 2025'te %4,5 idi [P3].
+- **Gözden geçirme koşulu:** Sprint 4 kapalı testinde Android 7–8 cihazlarında çökme veya grafik hatası çıkarsa minSdk 26 (Android 8.0) yapılır. Kayıp erişim küçük olur.
+
+#### Performans hedefi: orta segment referans cihaz
+- **İlke:** Hedefler test cihazı Galaxy S25+'a göre değil, orta segment bir Android cihaza göre belirlenir.
+- **Referans profil:**
+  - 4 GB RAM
+  - Orta seviye 8 çekirdekli işlemci
+  - Mali sınıfı GPU
+  - 720p–1080p ekran
+  - Android 13–14
+  - Örnek sınıf: Samsung Galaxy A1x serisi (yalnızca sınıf tarifi; belirli bir model seçimi değil)
+
+| Ölçüt | Hedef | Ölçüm |
+|---|---|---|
+| Kare hızı | Sabit 60 FPS. Alt sınır: 1 dakikalık turda %1'lik en düşük kare ≥ 45 FPS | Godot performans monitörü + Android GPU izleme |
+| Oyun mantığı | Sabit 60 Hz adım, kare hızından bağımsız (Sprint 0 çekirdeği) | Headless test |
+| Bellek (en yüksek) | ≤ 300 MB | `adb shell dumpsys meminfo` |
+| Soğuk açılış → oynanış | ≤ 3 sn (bölüm 3.1 ile uyumlu) | Zamanlayıcı günlüğü |
+| İndirme boyutu (AAB) | ≤ 60 MB | Play Console |
+| Isınma | 15 dk kesintisiz oyunda belirgin kare düşüşü yok (ana metrik hedefi 15 dk) | 15 dk FPS kaydı |
+| Pil | 15 dk oyunda tüketim ölçülür, eşik Sprint 0 ölçümünden sonra belirlenir | Android pil istatistikleri |
+
+- **Teknik tercih:** Grafik arka ucu olarak **Compatibility (OpenGL ES 3.0)** kullanılır.
+  - Gerekçe: 2D oyun için Vulkan tabanlı Mobile arka ucunun ek kazancı sınırlı.
+  - Eski ve orta segment cihazlarda Vulkan sürücü sorunları raporlanıyor [P4].
+  - Sprint 0'da iki arka uç S25+ üzerinde karşılaştırılarak doğrulanır.
+- **Test boşluğu:** S25+ orta segment cihazı temsil etmez. Seçenekler (açık karar 2b):
+  1. Orta segment bir test cihazı edinmek (en güvenilir)
+  2. Bulut cihaz çiftliğinde (ör. Firebase Test Lab) gerçek orta segment cihazlarda otomatik test (ücretli olabilir)
+  3. S25+'ta yapay kısıtlarla yaklaşık test (FPS ve çözünürlük düşürme). Bu en zayıf seçenek; GPU ve bellek farkını yansıtmaz.
+
+#### Kaynaklar
+- [P1] Android Developers, "Meet Google Play's target API level requirement": https://developer.android.com/google/play/requirements/target-sdk
+- [P2] Play Console Yardım, hedef API seviyesi tarihleri: https://support.google.com/googleplay/android-developer/answer/11926878
+- [P3] Android Authority, Ekim 2026 Android dağılımı (Google Android Studio verisi): https://androidauthority.com/android-distribution-numbers-october-2026-3729798 ; Android Headlines: https://www.androidheadlines.com/2026/01/android-version-distribution-numbers-2025-2026-market-share.html
+- [P4] Android Developers, "Godot renderer options": https://developer.android.com/games/engines/godot/godot-renderers ; Godot issue #68048: https://github.com/godotengine/godot/issues/68048
+
 ### Sprint 0: Fikirden bağımsız altyapı
 - **Tahmini süre:** 2 hafta
 - **Görevler:**
   1. **Android derleme hattı:**
-     - JDK 17, Android SDK (komut satırı araçları), Godot 4.5.1 dışa aktarım şablonları
+     - Motor yükseltmesi (onaylanırsa Godot 4.7.2) ve `scripts/setup-godot.sh` güncellemesi
+     - JDK 17, Android SDK (komut satırı araçları, platform 36), Godot dışa aktarım şablonları
+     - targetSdk 36 / compileSdk 36 / minSdk 24
      - Debug anahtar deposu
      - Tek komutla debug APK üretimi (`scripts/setup-godot.sh` genişletilir)
   2. **Tur modülü arayüzü:** Her mekaniğin takılabileceği standart yuva. Sözleşme:
@@ -266,7 +328,9 @@
       - Kayıt ve geri yükleme
       - Rekor katmanlarının gün ve hafta değişiminde doğru sıfırlanması
 - **"Bitti" tanımı:**
-  - Tek komutla debug APK üretiliyor. APK sizin telefonunuzda açılıyor ve test mekaniği oynanabiliyor.
+  - Tek komutla debug APK üretiliyor; targetSdk 36. APK S25+'ta açılıyor ve test mekaniği oynanabiliyor.
+  - Compatibility ve Mobile grafik arka uçları karşılaştırıldı, seçim kayda geçti.
+  - Bölüm 6.0'daki performans ölçümleri ilk kez alındı (S25+ üzerinde, referans değerler).
   - Test mekaniği tur modülü yuvasına takılı. Altyapıya dokunmadan başka bir modülle değiştirilebiliyor (en az bir sahte modülle doğrulanır).
   - Determinizm testi geçiyor: aynı tohum ve girdi kaydı, masaüstünde ve Android'de aynı skoru üretiyor.
   - Kıl payı kaçırma ağır çekimi ve yüzdesi test mekaniğinde görünüyor.
@@ -453,7 +517,8 @@
 
 | # | Risk | Olasılık | Etki | Önlem |
 |---|---|---|---|---|
-| T1 | Godot Android dışa aktarımında SDK/JDK uyumsuzluğu | Orta | Yüksek | Sprint 0'ın ilk görevi APK; sürümler `setup-godot.sh`'te sabitlenir |
+| T1 | Godot Android dışa aktarımında SDK/JDK uyumsuzluğu; Godot 4.5.1 varsayılanı API 35, Play API 36 istiyor | Yüksek | Yüksek | Godot 4.7.2'ye yükseltme (varsayılan API 36); Sprint 0'ın ilk görevi APK; sürümler `setup-godot.sh`'te sabitlenir |
+| T12 | Test cihazı (S25+) orta segmenti temsil etmiyor; performans sorunları geç fark edilir | Yüksek | Yüksek | Orta segment test cihazı veya bulut cihaz testi (açık karar 2b); Sprint 0'dan itibaren bellek ve kare süresi bütçesi |
 | T2 | Bu ortamda Android cihaz/emülatör yok | Kesin | Orta | Cihaz testleri sizin cihazınızda; mantık testleri headless |
 | T3 | Bildirim ve paylaşım için Godot Android eklentisi gerekir; eklentilerin bakımı belirsiz | Orta | Orta | Sprint 1 başında eklenti doğrulaması; gerekirse küçük özel Android eklentisi |
 | T4 | Saat manipülasyonu ile çevrimdışı ödül ve seri sömürüsü | Yüksek | Orta | Monoton zaman kontrolü, sunucu saati, çevrimdışı sınırı |
@@ -501,7 +566,10 @@
 
 **Sprint 0'dan önce:**
 1. **Sprint 0'a başlama onayı.**
-2. **Test cihazı:** APK'yı hangi Android telefonda test edeceksiniz (model ve Android sürümü)? Hedef API seviyesi ve performans hedefi buna göre ayarlanır.
+2. **Test cihazı:** Samsung Galaxy S25+ (kayda geçti). Android sürümü mesajda şablon olarak kaldı (`[ANDROID SÜRÜMÜ]`); lütfen iletin (Ayarlar → Telefon hakkında → Yazılım bilgileri). Hedef API kararını etkilemez; cihaz testlerinin kaydı için gereklidir.
+   - **2a. Motor sürümü:** Godot 4.5.1 → 4.7.2 yükseltmesi (önerim: evet; bölüm 6.0).
+   - **2b. Orta segment test yöntemi:** orta segment cihaz edinmek, bulut cihaz çiftliği, ya da S25+'ta yaklaşık test (bölüm 6.0).
+   - **2c. Performans hedefleri:** Bölüm 6.0 tablosu onaylanıyor mu?
 
 **Sprint 1 sırasında:**
 3. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
