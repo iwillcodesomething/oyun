@@ -294,6 +294,24 @@
 - [P4] Android Developers, "Godot renderer options": https://developer.android.com/games/engines/godot/godot-renderers ; Godot issue #68048: https://github.com/godotengine/godot/issues/68048
 
 ### Sprint 0: Fikirden bağımsız altyapı
+- **Durum (2026-11-26):** Geliştirme tamamlandı; ön test geri bildirimi bekleniyor.
+  - Tamamlanan sistemler (her biri ayrı commit):
+    - Godot 4.7.2 ve Android araçları
+    - Deterministik çekirdek
+    - Tur modülü yuvası
+    - Günlük tohum
+    - Kayıt sistemi
+    - Çok katmanlı rekorlar
+    - Kıl payı kaçırma çerçevesi
+    - Tur sonu ekranı ve ana sahne
+    - Ölçüm ekranı
+    - APK hattı
+  - Headless testler: 68 doğrulama geçti. Arayüz duman testi geçti.
+  - Bekleyenler:
+    - S25+ ön testi (`docs/test/SPRINT0-ON-TEST.md`)
+    - Android'de determinizm eşleşmesi
+    - Grafik arka ucu karşılaştırması
+    - Orta segment cihaz bilgisi
 - **Tahmini süre:** 2 hafta
 - **Görevler:**
   1. **Android derleme hattı:**
