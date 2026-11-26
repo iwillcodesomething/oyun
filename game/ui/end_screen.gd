@@ -37,6 +37,7 @@ func _ready() -> void:
 	_near = _label(box, 32, Color(1, 1, 1, 0.85))
 	_best = _label(box, 26, Color(1, 1, 1, 0.55))
 	_meta_info = _label(box, 30, Color(0.5, 0.9, 0.55))
+	box.add_child(DailyCountdown.new(24))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)

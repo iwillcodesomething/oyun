@@ -42,6 +42,7 @@ func _ready() -> void:
 	_resource = UiKit.label(box, "", 72, UiKit.C_TEXT, true)
 	_rate = UiKit.label(box, "", 30, UiKit.C_DIM, true)
 	_mult = UiKit.label(box, "", 28, UiKit.C_ACCENT, true)
+	box.add_child(DailyCountdown.new(24))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)

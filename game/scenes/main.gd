@@ -96,6 +96,7 @@ func _build_menu() -> Control:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 60)
 	box.add_child(spacer)
+	box.add_child(DailyCountdown.new(26))
 	_daily_btn = _menu_button(box, "", 40)
 	_daily_btn.pressed.connect(func(): _start("daily"))
 	_menu_button(box, "Serbest tur", 40).pressed.connect(func(): _start("free"))
