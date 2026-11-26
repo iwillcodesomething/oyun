@@ -2,7 +2,9 @@ class_name InputLog
 extends RefCounted
 ## Tur girdilerinin tick bazlı kaydı. Aynı tohum + aynı kayıt = aynı sonuç (replay).
 
-const ACTION_TAP := 1
+const ACTION_TAP := 1      # dokunma anı (basış)
+const ACTION_LEFT := 2     # ekranın sol yarısı basılı tutuluyor
+const ACTION_RIGHT := 4    # ekranın sağ yarısı basılı tutuluyor
 
 ## Her öğe [tick, eylem_bitleri]. Tick'e göre artan sıradadır.
 var entries: Array = []

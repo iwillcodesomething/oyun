@@ -27,6 +27,7 @@ func begin(p_module: RoundModule, p_seed: int, p_rules: Dictionary, replay: Inpu
 	_rules = p_rules
 	clock.reset()
 	_pending_actions = 0
+	_touches.clear()
 	timeline = PackedInt32Array()
 	if replay != null:
 		mode = Mode.REPLAY
@@ -41,12 +42,31 @@ func begin(p_module: RoundModule, p_seed: int, p_rules: Dictionary, replay: Inpu
 	running = true
 
 
+var _touches: Dictionary = {}   # parmak indeksi → x konumu (basılı tutma bölgeleri için)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not running or mode != Mode.LIVE:
 		return
-	if event is InputEventScreenTouch and event.pressed:
-		_pending_actions |= InputLog.ACTION_TAP
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_pending_actions |= InputLog.ACTION_TAP
+			_touches[event.index] = event.position.x
+		else:
+			_touches.erase(event.index)
 		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		_touches[event.index] = event.position.x
+		get_viewport().set_input_as_handled()
+
+
+## Basılı tutulan bölgeler: ekranın sol / sağ yarısı (tek başparmakla iki yarı arasında kaydırılabilir).
+func _held_bits() -> int:
+	var bits := 0
+	var half := get_viewport().get_visible_rect().size.x * 0.5
+	for x in _touches.values():
+		bits |= InputLog.ACTION_LEFT if float(x) < half else InputLog.ACTION_RIGHT
+	return bits
 
 
 func _process(delta: float) -> void:
@@ -63,7 +83,7 @@ func _process(delta: float) -> void:
 func _step_once() -> void:
 	var actions: int
 	if mode == Mode.LIVE:
-		actions = _pending_actions
+		actions = _pending_actions | (_held_bits() if is_inside_tree() else 0)
 		_pending_actions = 0
 		input_log.record(clock.tick, actions)
 	else:
