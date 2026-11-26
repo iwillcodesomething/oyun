@@ -7,6 +7,8 @@ extends RefCounted
 var economy := IdleEconomy.new()
 var daily := DailyMultiplier.new()
 var prestige := Prestige.new()
+var streak := Streak.new()
+var tasks := DailyTasks.new()
 var last_seen_unix: int = 0
 var rounds_today: int = 0
 var rounds_day: int = -1
@@ -44,7 +46,7 @@ func apply_offline(now_unix: int) -> Dictionary:
 
 
 ## Tur sonucu → meta. Dönüş: ödül, çarpan değişimi, yeni tamamlanan prestij hedefleri.
-func on_round(mode: String, score: int, stats: Dictionary, all_time_record: bool, day: int, now_unix: int) -> Dictionary:
+func on_round(mode: String, score: int, stats: Dictionary, all_time_record: bool, day: int, now_unix: int, near_count: int = 0) -> Dictionary:
 	if day != rounds_day:
 		rounds_day = day
 		rounds_today = 0
@@ -54,8 +56,15 @@ func on_round(mode: String, score: int, stats: Dictionary, all_time_record: bool
 	var reward := economy.round_reward(score, rounds_today)
 	economy.grant(reward)
 	var goals := prestige.submit_round(score, stats)
+	var streak_res := {}
+	if mode == "daily":
+		streak_res = streak.complete(day)
+	var new_tasks := tasks.on_round(day, mode, score, near_count)
 	last_seen_unix = now_unix
 	return {
+		"streak": streak_res,
+		"new_tasks": new_tasks,
+		"celebrate": tasks.should_celebrate(),
 		"reward": reward,
 		"multiplier": mult,
 		"total_multiplier": economy.multiplier,
@@ -81,7 +90,8 @@ func free_mode_rules() -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"economy": economy.to_dict(), "daily": daily.to_dict(), "prestige": prestige.to_dict(),
-		"last_seen": last_seen_unix, "rounds_today": rounds_today, "rounds_day": rounds_day}
+		"last_seen": last_seen_unix, "rounds_today": rounds_today, "rounds_day": rounds_day,
+		"streak": streak.to_dict(), "tasks": tasks.to_dict()}
 
 
 static func from_dict(d: Dictionary) -> MetaGame:
@@ -92,4 +102,6 @@ static func from_dict(d: Dictionary) -> MetaGame:
 	g.last_seen_unix = int(d.get("last_seen", 0))
 	g.rounds_today = int(d.get("rounds_today", 0))
 	g.rounds_day = int(d.get("rounds_day", -1))
+	g.streak = Streak.from_dict(d.get("streak", {}))
+	g.tasks = DailyTasks.from_dict(d.get("tasks", {}))
 	return g
