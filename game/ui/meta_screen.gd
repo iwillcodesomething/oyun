@@ -15,6 +15,7 @@ var _prestige: VBoxContainer
 var _streak: Label
 var _tasks: VBoxContainer
 var _notice: Label
+var _daily_btn: Button
 var _built := false
 
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
 	var d := UiKit.button(row, "Günün turu", 32, 104)
+	_daily_btn = d
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d.pressed.connect(func(): play_daily.emit())
 	var f := UiKit.button(row, "Serbest tur", 32, 104)
@@ -80,6 +82,9 @@ func refresh() -> void:
 		return
 	var g: MetaGame = Meta.game
 	var now := Meta.now_unix()
+	var allowed: bool = Meta.clock_guard.daily_allowed(DailySeed.today_index())
+	_daily_btn.disabled = not allowed
+	_daily_btn.text = "Günün turu" if allowed else "Günün turu kilitli"
 	_resource.text = g.economy.resource.format()
 	_rate.text = "%s / sn" % g.economy.rate().format()
 	var b := g.daily.current(now)

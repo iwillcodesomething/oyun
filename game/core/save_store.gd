@@ -23,6 +23,7 @@ static func defaults() -> Dictionary:
 		"settings": {"sound": true, "vibration": true, "debug_overlay": false, "notifications": true, "notif_asked": false},
 		"meta": {},
 		"analytics": {},
+		"clock": {},
 	}
 
 

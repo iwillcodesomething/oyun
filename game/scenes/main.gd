@@ -6,6 +6,7 @@ const MODULES := {
 	"fake": "Sahte modül",
 }
 const ROUND_SECONDS := 30
+const LOCK_TEXT := "Cihaz saati değişti. Günün turu ve seri bugün kilitli. Serbest tur açık."
 
 var startup_ms := 0
 var module_id := "test_bar"
@@ -125,6 +126,7 @@ func _menu_button(parent: Node, text: String, size: int) -> Button:
 func _refresh_menu() -> void:
 	var day := DailySeed.today_index()
 	_daily_btn.text = "Günün turu · #%d · %s" % [DailySeed.challenge_number(day), DailySeed.date_label(day)]
+	_daily_btn.disabled = not Meta.daily_allowed()
 	_module_btn.text = "Modül: %s" % MODULES[module_id]
 	_overlay_btn.text = "Ölçüm ekranı: %s" % ("açık" if overlay.visible else "kapalı")
 	_notif_toggle.text = "Bildirimler: %s" % ("açık" if bool(Save.setting("notifications", true)) else "kapalı")
@@ -149,6 +151,10 @@ func _make_module(id: String) -> RoundModule:
 
 
 func _start(p_mode: String) -> void:
+	if p_mode == "daily" and not Meta.daily_allowed():
+		_show_meta()
+		meta_screen.show_notice(LOCK_TEXT)
+		return
 	mode = p_mode
 	if current_module:
 		current_module.queue_free()
@@ -174,6 +180,12 @@ func _start(p_mode: String) -> void:
 func _on_round_finished(result: Dictionary) -> void:
 	runner.clock.time_scale = 1.0
 	var play_ms := Time.get_ticks_msec() - round_start_ms
+	var daily_voided := false
+	if mode == "daily" and not Meta.daily_allowed():
+		# Tur sırasında saat oynandı: günlük sonuç ve seri sayılmaz, tur serbest tur olarak işlenir.
+		mode = "free"
+		daily_voided = true
+		result["daily"] = false
 	var rec := Save.record_round(mode, int(result["score"]), play_ms)
 	var near := director.summary()
 	var meta_res := Meta.on_round(mode, result, rec, int(near["count"]))
@@ -183,6 +195,8 @@ func _on_round_finished(result: Dictionary) -> void:
 	_last_result = result; _last_rec = rec; _last_near = near
 	var title := "Günün turu · #%d" % DailySeed.challenge_number(DailySeed.today_index()) if mode == "daily" else "Serbest tur"
 	end_screen.show_result(result, rec, near, title, meta_res)
+	if daily_voided:
+		end_screen.set_share_status(LOCK_TEXT)
 
 
 func _stop_round() -> void:
