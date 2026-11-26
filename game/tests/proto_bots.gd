@@ -27,6 +27,7 @@ static func play_climb(seed_value: int, skill: float, rules: Dictionary = {}) ->
 		tick += 1
 	var res := m.produce_score()
 	res["log"] = log
+	res["ticks"] = tick
 	m.free()
 	return res
 
@@ -52,6 +53,7 @@ static func play_runner(seed_value: int, skill: float) -> Dictionary:
 		tick += 1
 	var res := m.produce_score()
 	res["log"] = log
+	res["ticks"] = tick
 	m.free()
 	return res
 
@@ -76,5 +78,6 @@ static func play_orbit(seed_value: int, skill: float) -> Dictionary:
 		tick += 1
 	var res := m.produce_score()
 	res["log"] = log
+	res["ticks"] = tick
 	m.free()
 	return res

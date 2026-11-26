@@ -355,6 +355,16 @@
   - Mekanik henüz yokken ekonomi parametrelerinin yanlış kalibre edilmesi → parametreler uzaktan yapılandırmaya veya tek bir ayar dosyasına alınır, Sprint 3'te yeniden ayarlanır
 
 ### Sprint 2: Mekanik prototipleri
+- **Durum (2026-11-26):** Geliştirme tamamlandı. **Telefon testi bekleniyor; test olmadan sprint tamamlanmış sayılmaz.**
+  - Prototipler: Aday 1 (Tırmanış), Aday 2 (Ritim koşusu), Aday 4 (Dönerek kaçış). Üçü de tur modülü yuvasına altyapı değiştirilmeden takıldı.
+  - Aday 2 parkurları 400 gün boyunca geçilebilir (`scripts/verify-runner-days.sh`).
+  - 233 doğrulama üç mimaride geçti.
+  - Bot raporu: `docs/test/SPRINT2-OTOMATIK.md`. Test formu: `docs/test/SPRINT2-PROTOTIP-TEST.md`.
+  - Bu sprintte işlenen kararlar:
+    - Günlük tur geri sayımı (karar 2)
+    - Çevrimdışı sınır 4–12 sa ve `config/economy.json`; simülasyonda 6/6 ölçüt geçti (karar 3)
+    - Yerel saat koruması (karar 4)
+    - Sprint 4 yayın hazırlığı maddeleri (karar 5)
 - **Tahmini süre:** 2 hafta geliştirme + sizin telefon testleriniz (en az 3–5 gün önerilir)
 - **Ön koşul:** Hangi 3 adayın yazılacağını Sprint 1 sonunda **siz** seçeceksiniz. Adaylar `docs/TUR-ADAYLARI.md` dosyasında veya sizin önereceğiniz yeni adaylar arasından.
 - **Görevler:**
@@ -587,11 +597,11 @@
    - ~~2c. Performans hedefleri~~ → Onaylandı
 
 **Sprint 1 sırasında:**
-3. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
+3. ~~Çevrimdışı ilerleme üst sınırı~~ → 4 saat, prestij seviyesi başına +1 saat, en fazla 12 saat (karar).
 4. **Metrik hedefleri:** Bölüm 7'deki hedefler onaylanıyor mu (ana metrik ≥ 15 dk, günlük ≥ 3 oturum, oturum 5–8 dk)?
 
 **Sprint 1 sonunda:**
-5. **Prototiplenecek 3 aday:** `docs/TUR-ADAYLARI.md` dosyasından veya sizin önereceğiniz yeni adaylar arasından.
+5. ~~Prototiplenecek 3 aday~~ → Aday 1, 2, 4 (karar).
 
 **Sprint 3'te (fikir seçimi):**
 6. **Mekanik, isim, tema, görsel kimlik:** Ses modu dahil.
@@ -606,7 +616,7 @@
 13. **18+ hedefinin anlamı:** İçerik derecelendirmesi mi, yoksa yalnızca pazarlama kitlesi mi?
 
 **Ürün kararı (Sprint 1 sırasında):**
-16. **Günlük turun değişme saati:** UTC gece yarısı (herkes için aynı anda; Türkiye'de 03.00) mı, yoksa yerel gece yarısı mı? UTC, küresel "herkes aynı gün aynı içerik" ilkesini kesin olarak korur. Şimdilik UTC uygulanıyor.
+16. ~~Günlük turun değişme saati~~ → **UTC** (karar). Kalan süre yerel saatle gösterilir.
 
 **Genel:**
 14. **Ekip ve süre:** "1 geliştirici + Claude" varsayımı doğru mu? Hedef yayın tarihi var mı?
