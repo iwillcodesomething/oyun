@@ -38,10 +38,16 @@ func buy(index: int) -> bool:
 
 ## Saniyedeki üretim (çarpanlar dahil).
 func rate() -> BigNum:
+	return BigNum.of(base_rate() * multiplier)
+
+
+## Çarpansız saniyelik üretim (kilometre taşları dahil).
+func base_rate() -> float:
 	var r := 0.0
 	for p in EconomyConfig.PRODUCERS:
-		r += float(counts[p["id"]]) * float(p["rate"])
-	return BigNum.of(r * multiplier)
+		var n := int(counts[p["id"]])
+		r += n * float(p["rate"]) * pow(EconomyConfig.MILESTONE_FACTOR, n / EconomyConfig.MILESTONE_EVERY)
+	return r
 
 
 ## Gerçek zamanlı üretim.

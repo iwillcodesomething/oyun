@@ -23,10 +23,7 @@ func other_multiplier() -> float:
 
 
 func base_rate() -> float:
-	var r := 0.0
-	for p in EconomyConfig.PRODUCERS:
-		r += float(economy.counts[p["id"]]) * float(p["rate"])
-	return r
+	return economy.base_rate()
 
 
 ## Gerçek zamanlı üretim (uygulama açıkken).

@@ -19,6 +19,9 @@ const RULE_UNLOCKS := [
 var level: int = 0
 var points: int = 0
 var goals_done: Array = []          # bu seviyedeki hedeflerin tamamlanma durumu
+## İstatistik başına kişisel hareketli ortalama (EMA). Hedefler buna göre kişiselleşir:
+## düşük becerili oyuncu da kendi ortalamasını aşarak ilerler; tavan mutlak merdivendir.
+var stat_ema: Dictionary = {}
 
 
 func _init() -> void:
@@ -35,9 +38,19 @@ func goals() -> Array:
 	var out := []
 	for i in EconomyConfig.PRESTIGE_GOALS.size():
 		var g: Dictionary = EconomyConfig.PRESTIGE_GOALS[i]
-		var target := int(ceil(float(g["base"]) * pow(float(g["growth"]), level)))
+		var target := target_for(g, String(g["stat"]))
 		out.append({"stat": g["stat"], "target": target, "label": String(g["label"]) % target, "done": goals_done[i]})
 	return out
+
+
+## Hedef = min(mutlak merdiven, max(taban, kişisel ortalama × (çarpan + seviye artışı)))
+func target_for(g: Dictionary, stat: String) -> int:
+	var absolute := float(g["base"]) * pow(float(g["growth"]), level)
+	if not stat_ema.has(stat):
+		return int(ceil(absolute))
+	var rel := float(stat_ema[stat]) * (EconomyConfig.PRESTIGE_GOAL_PERSONAL + EconomyConfig.PRESTIGE_GOAL_PERSONAL_STEP * level)
+	var floor_v := float(g["base"]) * EconomyConfig.PRESTIGE_GOAL_FLOOR
+	return int(ceil(minf(absolute, maxf(rel, floor_v))))
 
 
 func resource_requirement() -> BigNum:
@@ -59,7 +72,17 @@ func submit_round(score: int, stats: Dictionary) -> Array:
 		if v >= int(gs[i]["target"]):
 			goals_done[i] = true
 			newly.append(gs[i]["label"])
+	_update_ema(score, stats)
 	return newly
+
+
+func _update_ema(score: int, stats: Dictionary) -> void:
+	var values := {"score": float(score)}
+	for k in stats:
+		values[k] = float(stats[k])
+	for k in values:
+		var a := EconomyConfig.PRESTIGE_GOAL_EMA_ALPHA
+		stat_ema[k] = values[k] if not stat_ema.has(k) else lerpf(float(stat_ema[k]), values[k], a)
 
 
 func all_goals_done() -> bool:
@@ -86,8 +109,9 @@ func do_prestige(produced_this_run: BigNum) -> int:
 	return gain
 
 
+## Kalıcı çarpan = seviye çarpanı^seviye × (1 + puan × puan çarpanı)
 func multiplier() -> float:
-	return 1.0 + points * EconomyConfig.PRESTIGE_POINT_MULT
+	return pow(EconomyConfig.PRESTIGE_LEVEL_FACTOR, level) * (1.0 + points * EconomyConfig.PRESTIGE_POINT_MULT)
 
 
 ## Serbest mod kural seti eklemeleri (günlük meydan okumada kullanılmaz).
@@ -100,13 +124,14 @@ func free_mode_rules() -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"level": level, "points": points, "goals_done": goals_done.duplicate()}
+	return {"level": level, "points": points, "goals_done": goals_done.duplicate(), "ema": stat_ema.duplicate()}
 
 
 static func from_dict(d: Dictionary) -> Prestige:
 	var p := Prestige.new()
 	p.level = int(d.get("level", 0))
 	p.points = int(d.get("points", 0))
+	p.stat_ema = d.get("ema", {}).duplicate()
 	var gd: Array = d.get("goals_done", [])
 	for i in mini(gd.size(), p.goals_done.size()):
 		p.goals_done[i] = bool(gd[i])

@@ -48,7 +48,7 @@ func test_meta_game_flow() -> bool:
 	t.ok((r["reward"] as BigNum).to_float() > 0.0, "tur ödülü")
 	t.ok(r["total_multiplier"] > 1.0, "B çarpanı uygulandı")
 	t.eq(r["new_goals"].size(), 2, "iki prestij hedefi tamamlandı")
-	g.economy.grant(BigNum.of(1e5))
+	g.economy.grant(g.prestige.resource_requirement())
 	t.ok(g.do_prestige(T0 + 800) > 0, "prestij")
 	t.eq(int(g.economy.counts["p1"]), 0, "prestijte ekonomi sıfırlandı")
 	var c := MetaGame.from_dict(JSON.parse_string(JSON.stringify(g.to_dict())))

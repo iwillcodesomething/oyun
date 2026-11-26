@@ -49,7 +49,7 @@ func test_round_reward_scales_and_diminishes() -> bool:
 	t.ok(absf(r_floor - EconomyConfig.ROUND_REWARD_FLOOR) < 0.01, "üretim yokken taban ödül")
 	ec.counts["p2"] = 10   # 60/sn
 	var r := ec.round_reward(1000, 1).to_float()
-	t.ok(absf(r - 60.0 * 120.0 * 2.0) < 0.1, "ödül üretim hızı ve skorla ölçeklenir")
+	t.ok(absf(r - 60.0 * EconomyConfig.ROUND_REWARD_SECONDS * 1000.0 / EconomyConfig.ROUND_REFERENCE_SCORE) < 0.1, "ödül üretim hızı ve skorla ölçeklenir")
 	t.ok(ec.round_reward(1000, 15).to_float() < r, "günün 15. turunda azalan verim")
 	return true
 
