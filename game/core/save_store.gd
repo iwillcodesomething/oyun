@@ -21,6 +21,8 @@ static func defaults() -> Dictionary:
 		"progress": {"rounds_played": 0, "total_play_ms": 0},
 		"records": {},
 		"settings": {"sound": true, "vibration": true, "debug_overlay": false},
+		"meta": {},
+		"analytics": {},
 	}
 
 

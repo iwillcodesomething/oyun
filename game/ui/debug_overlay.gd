@@ -39,6 +39,13 @@ func _ready() -> void:
 	btn.add_theme_font_size_override("font_size", 22)
 	btn.pressed.connect(_run_determinism)
 	box.add_child(btn)
+	var exp := Button.new()
+	exp.text = "Analitiği panoya kopyala (CSV)"
+	exp.add_theme_font_size_override("font_size", 22)
+	exp.pressed.connect(func():
+		DisplayServer.clipboard_set(Analytics.tracker.to_csv())
+		_det.text = "Analitik CSV panoya kopyalandı.")
+	box.add_child(exp)
 	_det = Label.new()
 	_det.add_theme_font_size_override("font_size", 20)
 	box.add_child(_det)
@@ -70,7 +77,13 @@ func _refresh() -> void:
 		"Açılış → ilk sahne %d ms" % startup_ms,
 		"Arka uç %s · %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()],
 		"%s · %s %s · Godot %s" % [OS.get_model_name(), OS.get_name(), OS.get_version(), Engine.get_version_info()["string"]],
+		_analytics_line(),
 	])
+
+
+func _analytics_line() -> String:
+	var a: Dictionary = Analytics.summary()
+	return "Bugün: %d oturum · %.1f dk oyun · %d tur · 7 gün ort. %.1f dk/gün" % [a["sessions"], a["play_min"], a["rounds"], a["avg7_play_min"]]
 
 
 func _run_determinism() -> void:
