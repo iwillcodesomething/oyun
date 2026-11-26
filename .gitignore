@@ -12,3 +12,4 @@ build/
 android/notify-lib/build/
 android/notify-lib/.gradle/
 game/android/
+*.jks

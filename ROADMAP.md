@@ -412,7 +412,7 @@
      - Play Console kaydı, içerik derecelendirmesi
      - Data safety formu, gizlilik politikası
      - Mağaza sayfası
-     - İmzalı AAB, hedef API seviyesi
+     - İmzalı AAB, hedef API seviyesi (ayrıntı: aşağıdaki "Yayın derlemesi ve imzalama")
   7. **Kapalı test:** Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce kapalı test şartı vardır; güncel kural Play Console'da doğrulanmalıdır.
   8. **Sorumlu tasarım ayarları:** Oturum hatırlatıcısı, bildirim sessiz saatleri.
   9. **Firebase Test Lab uyumluluk taraması:** Farklı üretici, Android sürümü (API 24–37) ve GPU ailelerinde gerçek cihazlarda otomatik açılış ve tur testi.
@@ -426,6 +426,50 @@
   - Kapalı test için yeterli test kullanıcısı bulunamaması
   - Küçük örneklemde A/B sonuçlarının anlamsız çıkması → istatistiksel anlamlılık eşiği önceden belirlenir
   - D30, kapalı test süresinde ölçülemez → yayın sonrası izlenir
+
+#### Sprint 4 ek: Yayın derlemesi ve imzalama (karar 5)
+
+**1. AAB üretimi**
+- Export ön ayarı: `gradle_build/export_format = AAB`, `--export-release`.
+- Play'e yalnızca AAB yüklenir; APK yalnızca test dağıtımı içindir.
+- `scripts/build-aab.sh` yazılır. Sıra:
+  1. Testler
+  2. Ekonomi simülasyonu
+  3. Release AAB
+  4. `bundletool` ile cihaz APK setine dönüştürüp boyut ölçümü (hedef ≤ 60 MB indirme)
+- Sürüm numaraları: her yüklemede `version/code` artar, `version/name` anlamsal sürümdür; ikisi de betikte doğrulanır.
+- **16 KB bellek sayfası uyumu:** Play, Android 15+ hedefleyen uygulamaların yerel kütüphanelerinde 16 KB sayfa desteği istiyor (2025 sonu itibarıyla). Godot 4.7.2 kütüphanelerinin uyumu AAB üzerinde kontrol edilecek. **Doğrulanmalı.**
+
+**2. JDK sürüm uyumu**
+- Godot 4.7.2 Android şablonu JDK 17 öneriyor. Android Gradle eklentisi 8.6.1 JDK 17+ istiyor.
+- Bu ortamda OpenJDK 21 kullanıldı (Gradle 8.11.1 ile çalıştı).
+- Yayın derlemesi için JDK sürümü sabitlenir: CI ve yerel makinede aynı JDK (öneri: Temurin 17).
+- `scripts/setup-godot.sh` sürümü yazdırır; `build-aab.sh` farklı majör sürümde uyarı verir.
+
+**3. Yayın imza anahtarı (upload key) oluşturma**
+- `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000` (kullanıcının kendi bilgisayarında).
+- Şifreler güçlü ve benzersiz olmalı; anahtar deposu ve anahtar şifresi ayrıdır.
+- CLI dışa aktarımı ortam değişkenleriyle yapılır; şifreler dosyaya ve repoya yazılmaz:
+  - `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`
+  - `GODOT_ANDROID_KEYSTORE_RELEASE_USER`
+  - `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`
+- `.gitignore`: `*.keystore`, `*.jks` (mevcut).
+
+**4. Güvenli yedekleme planı**
+- **Anahtar deposu dosyası:** En az iki ayrı fiziksel konum:
+  - Şifreli harici disk
+  - Şifreli bulut kasası veya parola yöneticisinin dosya eki
+- **Şifreler:** Parola yöneticisinde, anahtar dosyasından ayrı saklanır.
+- **Sertifika parmak izi** (SHA-256) ROADMAP dışı özel bir notta kaydedilir; kayıp durumunda Play desteğine kanıt olarak kullanılır.
+- **Erişim:** Yalnızca proje sahibi. Claude anahtarı görmez ve saklamaz; yayın derlemesi kullanıcının makinesinde veya gizli değişkenli bir CI'da yapılır.
+- **Yıllık kontrol:** Yedekten anahtarın açılabildiği test edilir.
+
+**5. Play App Signing kurulumu**
+- Play Console'da uygulama oluşturulurken Play App Signing etkin bırakılır (yeni uygulamalarda varsayılan).
+- Google uygulama imza anahtarını saklar; geliştirici yalnızca yükleme anahtarını (upload key) tutar.
+- Yükleme anahtarı kaybolursa Play Console üzerinden sıfırlama talep edilebilir. Uygulama imza anahtarı kaybolmaz.
+- Play App Signing sertifikasının SHA-256 parmak izi kaydedilir. İleride Google girişi veya API anahtarı kısıtlaması kullanılırsa gerekir.
+- İlk yükleme kapalı test kanalına yapılır (Sprint 4 kapalı test görevi).
 
 ### Süre özeti
 
