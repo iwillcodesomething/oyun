@@ -1,0 +1,57 @@
+extends SceneTree
+## Arayüz duman testi: menü → günün turu (otomatik dokunuşlarla) → tur sonu.
+## Ekran görüntüsü alır. Çalıştırma (sanal ekranla):
+##   xvfb-run -a godot --path game --fixed-fps 60 --script res://tests/smoke_ui.gd -- <çıktı_klasörü>
+
+var out_dir := "user://smoke"
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out_dir = args[0]
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(10)
+	main.overlay.visible = true
+	await _frames(30)
+	_shot("1_menu")
+	main._start("daily")
+	var taps := 0
+	var frame := 0
+	while main.runner.running and frame < 60 * 40:
+		frame += 1
+		if frame % 37 == 0:
+			_tap(Vector2(360, 640)); taps += 1
+		await process_frame
+		if frame == 400:
+			_shot("2_tur")
+	await _frames(20)
+	_shot("3_tur_sonu")
+	var ok: bool = main.end_screen.visible and not main.runner.running
+	print("SMOKE %s · dokunuş %d · kare %d · skor %s" % ["OK" if ok else "FAIL", taps, frame, main.end_screen._score.text])
+	quit(0 if ok else 1)
+
+
+func _tap(p: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.position = p; e.pressed = true
+	Input.parse_input_event(e)
+	var u := InputEventScreenTouch.new()
+	u.position = p; u.pressed = false
+	Input.parse_input_event(u)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _shot(name: String) -> void:
+	var img := root.get_texture().get_image()
+	img.save_png(out_dir.path_join(name + ".png"))

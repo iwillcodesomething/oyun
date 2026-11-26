@@ -17,7 +17,7 @@ var _labels: Array = []   # [Label, kalan_süre]
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func reset(p_clock: SimClock) -> void:
@@ -83,4 +83,4 @@ static func summarize(evts: Array) -> Dictionary:
 	var best := 0.0
 	for e in evts:
 		best = maxf(best, float(e.get("ratio", 0.0)))
-	return {"count": evts.size(), "best_ratio": best, "best_percent": int(round(best * 100.0))}
+	return {"count": evts.size(), "best_ratio": best, "best_percent": int(floor(best * 100.0))}
