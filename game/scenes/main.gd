@@ -2,6 +2,7 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
+	"kural": "Kural Dışı · his prototipi",
 	"climb": "Aday 1 · Tırmanış",
 	"runner": "Aday 2 · Ritim koşusu",
 	"orbit": "Aday 4 · Dönerek kaçış",
@@ -35,9 +36,9 @@ var _last_near: Dictionary = {}
 
 func _ready() -> void:
 	startup_ms = Time.get_ticks_msec()
-	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "climb"))
+	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "kural"))
 	if not MODULES.has(module_id):
-		module_id = "climb"
+		module_id = "kural"
 	get_tree().set_quit_on_go_back(false)
 	var bg := ColorRect.new()
 	bg.color = Color(0.07, 0.07, 0.08)
@@ -155,6 +156,7 @@ func _make_module(id: String) -> RoundModule:
 		"fake": return FakeModule.new()
 		"runner": return RunnerModule.new()
 		"orbit": return OrbitModule.new()
+		"kural": return KuralModule.new()
 		_: return ClimbModule.new()
 
 
@@ -183,6 +185,8 @@ func _start(p_mode: String) -> void:
 	end_screen.visible = false
 	round_start_ms = Time.get_ticks_msec()
 	runner.begin(current_module, seed_value, rules)
+	if current_module.has_method("attach_runner"):
+		current_module.attach_runner(runner)
 
 
 func _on_round_finished(result: Dictionary) -> void:

@@ -41,7 +41,7 @@ common/physics_ticks_per_second=60
 
 [prototip]
 
-module="climb"
+module="kural"
 
 [rendering]
 

@@ -12,8 +12,12 @@ func test_director_slow_motion_and_recovery() -> bool:
 	var d := NearMissDirector.new()
 	var c := SimClock.new()
 	d.reset(c)
+	d.handle({"ratio": 0.5})
+	t.eq(c.time_scale, 1.0, "varsayılan: ağır çekim kapalı")
+	d.events.clear()
+	d.slow_motion = true
 	d.handle({"ratio": 0.9, "label": "%90", "pos": Vector2(0.5, 0.5)})
-	t.ok(c.time_scale < 0.5, "olayda ağır çekim")
+	t.ok(c.time_scale < 0.5, "açıkken olayda ağır çekim")
 	for i in 60:
 		d.advance(1.0 / 60.0)
 	t.eq(c.time_scale, 1.0, "1 sn sonra normal hız")

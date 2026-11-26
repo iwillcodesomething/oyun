@@ -13,11 +13,11 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 
 ## Adımlar
 - [x] Konsept onayı ve dokümantasyon
-- [ ] Asset'ler (`game/assets/kenney/`) ve CREDITS.md
-- [ ] RoundRunner: sürükle-bırak fırlatma girdisi (InputLog bitlerine paketli)
-- [ ] NearMissDirector: ağır çekim kapalı
-- [ ] KuralSim (mantık) + KuralModule (görünüm, oyun hissi)
-- [ ] Testler (`scripts/test.sh`) yeşil
+- [x] Asset'ler (`game/assets/kenney/`) ve CREDITS.md
+- [x] RoundRunner: sürükle-bırak fırlatma girdisi (InputLog bitlerine paketli)
+- [x] NearMissDirector: ağır çekim kapalı
+- [x] KuralSim (mantık) + KuralModule (görünüm, oyun hissi)
+- [x] Testler (`scripts/test.sh`) yeşil
 - [ ] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
 - [ ] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
 - [ ] DUR: kullanıcıya APK ve form sunulur

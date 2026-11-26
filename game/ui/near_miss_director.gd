@@ -1,13 +1,18 @@
 class_name NearMissDirector
 extends Control
 ## Kıl payı kaçırma çerçevesi (mekanikten bağımsız).
-## Tur modülünün near_miss olayını dinler: ağır çekim uygular, olay konumunda yüzde gösterir,
+## Tur modülünün near_miss olayını dinler: (isteğe bağlı) ağır çekim uygular, olay konumunda yüzde gösterir,
 ## tur sonu için özet tutar. Ağır çekim yalnızca gerçek zamandaki tick hızını düşürür;
 ## simülasyon tick bazlı olduğu için sonuç değişmez (determinizm korunur).
 
 const SLOW_SCALE := 0.25
 const SLOW_SECONDS := 0.6
 const LABEL_SECONDS := 1.0
+
+## Ağır çekim varsayılan olarak KAPALI: Sprint 2 telefon testinde akışı bozduğu ve rahatsız edici
+## bulunduğu için (docs/test/SPRINT2-PROTOTIP-TEST.md). Kıl payı artık modülün kendi geri
+## bildirimiyle (ses, ekran kenarı) verilir; bu sınıf yalnızca etiket ve özet tutar.
+var slow_motion: bool = false
 
 var clock: SimClock
 var events: Array = []
@@ -31,9 +36,10 @@ func reset(p_clock: SimClock) -> void:
 
 func handle(event: Dictionary) -> void:
 	events.append(event)
-	_slow_left = SLOW_SECONDS
-	if clock:
-		clock.time_scale = SLOW_SCALE
+	if slow_motion:
+		_slow_left = SLOW_SECONDS
+		if clock:
+			clock.time_scale = SLOW_SCALE
 	if is_inside_tree():
 		_spawn_label(event)
 

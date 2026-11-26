@@ -68,7 +68,10 @@ func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: S
 		_:
 			var gap := int(rec.get("gap", 0))
 			_tier.text = "Günün rekoruna %s puan kaldı" % _fmt(gap) if gap > 0 else "Günün rekoruna eşit"
-	if int(near.get("count", 0)) > 0:
+	var detail := String((result.get("stats", {}) as Dictionary).get("summary", ""))
+	if detail != "":
+		_near.text = detail   # modülün kendi tur özeti (ör. Kural Dışı: kasaya giren / kaybedilen)
+	elif int(near.get("count", 0)) > 0:
 		_near.text = "Kıl payı: %d kez · en yakın %%%d" % [near["count"], near["best_percent"]]
 	else:
 		_near.text = ""

@@ -28,6 +28,7 @@ func begin(p_module: RoundModule, p_seed: int, p_rules: Dictionary, replay: Inpu
 	clock.reset()
 	_pending_actions = 0
 	_touches.clear()
+	drag_index = -1
 	timeline = PackedInt32Array()
 	if replay != null:
 		mode = Mode.REPLAY
@@ -44,6 +45,23 @@ func begin(p_module: RoundModule, p_seed: int, p_rules: Dictionary, replay: Inpu
 
 var _touches: Dictionary = {}   # parmak indeksi → x konumu (basılı tutma bölgeleri için)
 
+## Sürükle-bırak fırlatma (tek başparmak): ilk parmağın basış ve güncel konumu.
+const LAUNCH_MIN_PX := 24.0      # bundan kısa sürükleme fırlatma sayılmaz (yalnızca dokunuş)
+const LAUNCH_FULL_PX := 230.0    # bu uzunlukta güç %100
+var drag_index: int = -1
+var drag_from := Vector2.ZERO
+var drag_to := Vector2.ZERO
+
+
+## Görünüm için nişan bilgisi (yalnızca çizim; simülasyona girmez).
+func aim() -> Dictionary:
+	if drag_index < 0:
+		return {}
+	var v := drag_to - drag_from
+	if v.length() < LAUNCH_MIN_PX:
+		return {"active": true, "valid": false}
+	return {"active": true, "valid": true, "angle": v.angle(), "power": clampf(v.length() / LAUNCH_FULL_PX, 0.0, 1.0)}
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not running or mode != Mode.LIVE:
@@ -52,11 +70,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			_pending_actions |= InputLog.ACTION_TAP
 			_touches[event.index] = event.position.x
+			if drag_index < 0:
+				drag_index = event.index
+				drag_from = event.position
+				drag_to = event.position
 		else:
 			_touches.erase(event.index)
+			if event.index == drag_index:
+				drag_to = event.position
+				var v := drag_to - drag_from
+				if v.length() >= LAUNCH_MIN_PX:
+					_pending_actions |= InputLog.pack_launch(v.angle(), clampf(v.length() / LAUNCH_FULL_PX, 0.0, 1.0))
+				drag_index = -1
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		_touches[event.index] = event.position.x
+		if event.index == drag_index:
+			drag_to = event.position
 		get_viewport().set_input_as_handled()
 
 

@@ -21,6 +21,7 @@ const SUITES := [
 	"res://tests/test_countdown.gd",
 	"res://tests/test_clock_guard.gd",
 	"res://tests/test_prototypes.gd",
+	"res://tests/test_kural.gd",
 ]
 
 var passed := 0
