@@ -23,6 +23,7 @@ var current_module: RoundModule
 var _module_btn: Button
 var _overlay_btn: Button
 var _daily_btn: Button
+var _notif_toggle: Button
 var _last_result: Dictionary = {}
 var _last_rec: Dictionary = {}
 var _last_near: Dictionary = {}
@@ -102,6 +103,11 @@ func _build_menu() -> Control:
 	_module_btn.pressed.connect(_toggle_module)
 	_overlay_btn = _menu_button(box, "", 28)
 	_overlay_btn.pressed.connect(_toggle_overlay)
+	_notif_toggle = _menu_button(box, "", 28)
+	_notif_toggle.pressed.connect(func():
+		Save.set_setting("notifications", not bool(Save.setting("notifications", true)))
+		_refresh_menu())
+	_menu_button(box, "Bildirim testi (hemen göster)", 24).pressed.connect(_test_notification)
 	_menu_button(box, "Üretime dön", 28).pressed.connect(_show_meta)
 	return root
 
@@ -120,6 +126,7 @@ func _refresh_menu() -> void:
 	_daily_btn.text = "Günün turu · #%d · %s" % [DailySeed.challenge_number(day), DailySeed.date_label(day)]
 	_module_btn.text = "Modül: %s" % MODULES[module_id]
 	_overlay_btn.text = "Ölçüm ekranı: %s" % ("açık" if overlay.visible else "kapalı")
+	_notif_toggle.text = "Bildirimler: %s" % ("açık" if bool(Save.setting("notifications", true)) else "kapalı")
 
 
 func _toggle_module() -> void:
@@ -184,6 +191,17 @@ func _stop_round() -> void:
 		current_module.queue_free()
 		current_module = null
 	end_screen.visible = false
+
+
+func _test_notification() -> void:
+	if not NotificationService.available():
+		print(Meta.notification_plan())
+		return
+	if NotificationService.permission_state() == "denied":
+		NotificationService.request_permission()
+		return
+	var ctx = Engine.get_singleton("AndroidRuntime").getApplicationContext()
+	JavaClassWrapper.wrap(NotificationService.SCHEDULER).showNow(ctx, 999, NotificationPlanner.TITLE, "Bildirim testi.")
 
 
 func _share_result() -> void:

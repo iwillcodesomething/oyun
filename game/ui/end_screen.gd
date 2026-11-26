@@ -16,6 +16,7 @@ var _near: Label
 var _best: Label
 var _meta_info: Label
 var _share_btn: Button
+var _notif_btn: Button
 var _share_status: Label
 
 
@@ -44,6 +45,14 @@ func _ready() -> void:
 	_share_btn = _button(box, "Paylaş", 36)
 	_share_btn.pressed.connect(func(): share.emit())
 	_share_status = _label(box, 24, Color(1, 1, 1, 0.55))
+	# Bildirim izni bağlam içinde: seri başladıktan sonra, bir kez sorulur (ROADMAP 3.2, [K22]).
+	_notif_btn = _button(box, "Seri bitmeden haber ver", 28)
+	_notif_btn.visible = false
+	_notif_btn.pressed.connect(func():
+		Save.set_setting("notif_asked", true)
+		NotificationService.request_permission()
+		_notif_btn.visible = false
+		set_share_status("Bildirimler: günde en fazla 2, 22.00–09.00 arası sessiz."))
 	var meta_btn := _button(box, "Üretime dön", 30)
 	meta_btn.pressed.connect(func(): meta.emit())
 
@@ -67,6 +76,8 @@ func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: S
 	# İ5: günlük sonuç, aynı içeriği oynayanlarla kıyaslanabilir; paylaşım yalnızca günlük turda.
 	_share_btn.visible = bool(result.get("daily", false))
 	_share_status.text = ""
+	var st: Dictionary = meta_res.get("streak", {})
+	_notif_btn.visible = not st.is_empty() and NotificationService.permission_state() == "denied" and not bool(Save.setting("notif_asked", false))
 	visible = true
 
 

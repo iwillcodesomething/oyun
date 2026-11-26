@@ -1,0 +1,16 @@
+// Bildirim alıcısı Android kütüphanesi (AAR). Godot bağımlılığı yoktur.
+// Derleme: scripts/build-notify-aar.sh → game/addons/prototip_notify/prototip-notify.aar
+// Godot 4.4+ Gradle dışa aktarımı addons/ altındaki .aar dosyalarını otomatik ekler; alıcı bildirimi
+// Gradle manifest birleştiricisiyle uygulama manifestine girer. GDScript'ten JavaClassWrapper ile çağrılır.
+plugins {
+    id 'com.android.library' version '8.6.1'
+}
+android {
+    namespace 'org.prototip.notify'
+    compileSdk 36
+    defaultConfig { minSdk 24 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

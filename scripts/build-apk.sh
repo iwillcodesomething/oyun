@@ -10,9 +10,15 @@ mkdir -p "$ROOT/build"
 
 "$ROOT/scripts/test.sh"
 
+# Gradle derlemesi (bildirim AAR'ı addons/ altından eklenir). Şablon yoksa kurulur.
+export ANDROID_HOME="$SDK"
+export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
+[ -f "$ROOT/game/addons/prototip-notify.aar" ] || "$ROOT/scripts/build-notify-aar.sh"
+
 export_apk() {  # $1 proje klasörü, $2 çıktı
-  timeout 300 "$G" --headless --path "$1" --export-debug "Android" "$2" < /dev/null 2>&1 \
-    | grep -E "ERROR|error|savepack|Export" || true
+  rm -f "$2"
+  timeout 1500 "$G" --headless --path "$1" --install-android-build-template --export-debug "Android" "$2" < /dev/null 2>&1 \
+    | grep -E "ERROR|FAILURE|What went wrong|BUILD" | head -20 || true
   test -f "$2"
 }
 
@@ -35,5 +41,6 @@ rm -rf "${TMP:?}"
 AAPT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)aapt2"
 for f in "$ROOT"/build/prototip-debug*.apk; do
   echo "== $(basename "$f") ($(du -h "$f" | cut -f1))"
-  "$AAPT" dump badging "$f" | grep -E "^package:|sdkVersion|targetSdkVersion|application-label:|native-code"
+  "$AAPT" dump badging "$f" | grep -E "^package:|minSdkVersion|targetSdkVersion|application-label:|native-code|uses-permission: name='android.permission.POST"
+  unzip -l "$f" | grep -q "classes.dex" && "$SDK/build-tools/36.0.0/dexdump" "$f" 2>/dev/null | grep -c "Lorg/prototip/notify/" | xargs -I{} echo "bildirim sınıfları (dex): {}"
 done

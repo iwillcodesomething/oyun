@@ -64,7 +64,9 @@ fi
 export JAVA_HOME="$JDK"
 yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
 "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" \
-  "platform-tools" "build-tools;36.0.0" "platforms;android-36" > /dev/null
+  "platform-tools" "build-tools;36.0.0" "build-tools;36.1.0" "platforms;android-36" "ndk;29.0.14206865" > /dev/null
+# NDK yalnızca Gradle derlemesinde yerel kütüphanelerden hata ayıklama sembollerini ayıklamak için
+# (APK boyutu ~160 MB → ~55 MB). Sürüm Godot 4.7.2 şablonunun config.gradle dosyasıyla aynıdır.
 
 # 5) Debug anahtar deposu (yalnızca geliştirme; yayın anahtarı ayrıca ve repoya girmeden üretilir)
 KEY="$ROOT/debug.keystore"

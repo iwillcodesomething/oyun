@@ -41,6 +41,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST:
 			game.last_seen_unix = now_unix()
 			persist()
+			schedule_notifications()
 		NOTIFICATION_APPLICATION_RESUMED:
 			last_offline = game.apply_offline(now_unix())
 			persist()
@@ -72,6 +73,24 @@ func prestige() -> int:
 func mark_celebrated() -> void:
 	game.tasks.celebrated = true
 	persist()
+
+
+## Uygulama arka plana giderken bildirim planını yeniden kurar.
+func notification_plan() -> Array:
+	var day := DailySeed.today_index()
+	var full_at := game.last_seen_unix + EconomyConfig.OFFLINE_CAP_SECONDS if game.base_rate() > 0.0 else 0
+	return NotificationPlanner.plan(now_unix(), NotificationService.local_offset_seconds(), {
+		"streak": game.streak.current,
+		"streak_status": game.streak.status(day),
+		"daily_done_today": game.streak.last_day == day,
+		"storage_full_at": full_at,
+	})
+
+
+func schedule_notifications() -> int:
+	if not bool(Save.setting("notifications", true)):
+		return NotificationService.apply([])
+	return NotificationService.apply(notification_plan())
 
 
 func persist() -> void:

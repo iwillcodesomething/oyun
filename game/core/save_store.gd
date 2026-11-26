@@ -20,7 +20,7 @@ static func defaults() -> Dictionary:
 		"version": VERSION,
 		"progress": {"rounds_played": 0, "total_play_ms": 0},
 		"records": {},
-		"settings": {"sound": true, "vibration": true, "debug_overlay": false},
+		"settings": {"sound": true, "vibration": true, "debug_overlay": false, "notifications": true, "notif_asked": false},
 		"meta": {},
 		"analytics": {},
 	}
