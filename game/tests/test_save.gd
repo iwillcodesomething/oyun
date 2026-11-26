@@ -67,3 +67,16 @@ func test_migration_v0_to_v1() -> bool:
 	t.ok(d.has("settings") and d["settings"].has("vibration"), "eksik alanlar tamamlandı")
 	_clean()
 	return true
+
+
+func test_wrong_types_repaired() -> bool:
+	_clean()
+	var f := FileAccess.open(P, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "progress": 5, "settings": []}))
+	f.close()
+	var s := SaveStore.new(P)
+	var d := s.load_data()
+	t.eq(typeof(d["progress"]), TYPE_DICTIONARY, "bozuk tipli alan varsayılana döner")
+	t.ok(d["settings"].has("sound"), "ayarlar onarıldı")
+	_clean()
+	return true

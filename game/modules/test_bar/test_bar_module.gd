@@ -98,7 +98,8 @@ func evaluate_tap(at: int) -> int:
 	elif dist < zone_half * 2:
 		near_misses += 1
 		combo = 0
-		var permille := 1000 - ((dist - zone_half) * 1000) / zone_half
+		# Bölge dışı en fazla %99,9 gösterilir; "%100" yalnızca isabete aittir.
+		var permille := mini(999, 1000 - ((dist - zone_half) * 1000) / zone_half)
 		best_near_permille = maxi(best_near_permille, permille)
 		last_result = 3
 		near_miss.emit({

@@ -294,75 +294,15 @@
 - [P4] Android Developers, "Godot renderer options": https://developer.android.com/games/engines/godot/godot-renderers ; Godot issue #68048: https://github.com/godotengine/godot/issues/68048
 
 ### Sprint 0: Fikirden bağımsız altyapı
-- **Durum (2026-11-26):** Geliştirme tamamlandı; ön test geri bildirimi bekleniyor.
-  - Tamamlanan sistemler (her biri ayrı commit):
-    - Godot 4.7.2 ve Android araçları
-    - Deterministik çekirdek
-    - Tur modülü yuvası
-    - Günlük tohum
-    - Kayıt sistemi
-    - Çok katmanlı rekorlar
-    - Kıl payı kaçırma çerçevesi
-    - Tur sonu ekranı ve ana sahne
-    - Ölçüm ekranı
-    - APK hattı
-  - Headless testler: 68 doğrulama geçti. Arayüz duman testi geçti.
-  - Bekleyenler:
-    - S25+ ön testi (`docs/test/SPRINT0-ON-TEST.md`)
-    - Android'de determinizm eşleşmesi
-    - Grafik arka ucu karşılaştırması
+- **Durum (2026-11-26):** İşlevsel olarak kabul edildi (otomatik testlerle). Performans kabulü açık.
+  - 10 sistem tamamlandı (her biri ayrı commit).
+  - 71 doğrulama x86_64, ARM64 ve ARM32 üzerinde geçti. Determinizm referansı üç mimaride aynı.
+  - APK içeriği bağımsız çalıştırıldı.
+  - Telefonda açılış kullanıcı tarafından doğrulandı.
+  - Ayrıntılar: `docs/test/SPRINT0-OTOMATIK-TEST.md`
+  - Açık kalanlar:
+    - Grafik arka ucu karşılaştırması ve performans ölçümleri (orta segment cihaz veya Sprint 4 Firebase Test Lab)
     - Orta segment cihaz bilgisi
-- **Tahmini süre:** 2 hafta
-- **Görevler:**
-  1. **Android derleme hattı:**
-     - Motor yükseltmesi (onaylanırsa Godot 4.7.2) ve `scripts/setup-godot.sh` güncellemesi
-     - JDK 17, Android SDK (komut satırı araçları, platform 36), Godot dışa aktarım şablonları
-     - targetSdk 36 / compileSdk 36 / minSdk 24
-     - Debug anahtar deposu
-     - Tek komutla debug APK üretimi (`scripts/setup-godot.sh` genişletilir)
-  2. **Tur modülü arayüzü:** Her mekaniğin takılabileceği standart yuva. Sözleşme:
-     - `başlat(tohum, kurallar)`: turu verilen tohum ve kural setiyle başlatır
-     - `güncelle(adım)`: sabit adım başına bir kez çağrılır
-     - `bitir()`: turu sonlandırır
-     - `skor_üret()`: skor ve tur istatistiklerini (kombo, isabet vb.) döndürür
-     - `kıl_payı` olayı: konum, oran (%) ve önem derecesi ile yayınlanır
-     - Kural seti girişi, C prestij bonuslarının ve günlük meydan okumadaki "eşit koşul"un turu değiştirebilmesi için gerekir.
-  3. **Deterministik zaman ve hareket çekirdeği:**
-     - Godot fizik motoru kullanılmaz.
-     - Sabit adımlı (ör. 60 Hz) kendi hesap döngüsü; görüntü kare hızından bağımsız.
-     - Tamsayı veya sabit noktalı hesap tercih edilir; cihazlar arası aynı sonuç hedeflenir.
-     - Girdi kaydı ve tekrar oynatma (replay) desteği: aynı tohum + aynı girdiler = aynı skor.
-  4. **Günlük tohum sistemi:** UTC tarihten türetilen tohum; kullanıcının girebileceği tohum aralığının dışında tutulur (SPD `initSeed` mantığı).
-  5. **Kayıt sistemi:**
-     - İlerleme, rekorlar ve ayarlar
-     - Atomik yazma ve sürüm numaralı veri göçü (`save-systems` skill'i)
-  6. **Çok katmanlı rekorlar:** Gün, hafta ve tüm zamanlar (yerel).
-  7. **Kıl payı kaçırma çerçevesi (mekanikten bağımsız):**
-     - Tur modülünün `kıl_payı` olayını dinler.
-     - Ağır çekim (zaman ölçeği) uygular.
-     - Yüzde gösterimi yapar ("%94").
-     - Tur sonunda "rekora X kaldı" bilgisini verir.
-  8. **Tur sonu ekranı iskeleti:** Skor, kırılan rekor katmanı, kıl payı özeti, "tekrar" ve "meta" düğmeleri.
-  9. **Geçici test mekaniği:** Altyapıyı doğrulamak için tek dokunuşlu en basit mekanik (ör. hareket eden çubuğu hedef bölgede durdurma).
-     - Bu bir oyun fikri değildir.
-     - `docs/TUR-ADAYLARI.md` adaylarından biri değildir; Sprint 2'de silinir.
-  10. **Headless testler** (`godot-gdscript-headless-testing`):
-      - Determinizm: aynı tohum + aynı girdi = aynı skor, 1.000 tekrar
-      - Tohum üretimi
-      - Kayıt ve geri yükleme
-      - Rekor katmanlarının gün ve hafta değişiminde doğru sıfırlanması
-- **"Bitti" tanımı:**
-  - Tek komutla debug APK üretiliyor; targetSdk 36. APK S25+'ta açılıyor ve test mekaniği oynanabiliyor.
-  - Compatibility ve Mobile grafik arka uçları karşılaştırıldı, seçim kayda geçti.
-  - Bölüm 6.0'daki performans ölçümleri ilk kez alındı (S25+ üzerinde, referans değerler).
-  - Test mekaniği tur modülü yuvasına takılı. Altyapıya dokunmadan başka bir modülle değiştirilebiliyor (en az bir sahte modülle doğrulanır).
-  - Determinizm testi geçiyor: aynı tohum ve girdi kaydı, masaüstünde ve Android'de aynı skoru üretiyor.
-  - Kıl payı kaçırma ağır çekimi ve yüzdesi test mekaniğinde görünüyor.
-  - Tüm headless testler geçiyor.
-- **Riskler:**
-  - Android araçlarının boyutu (yaklaşık 1–2 GB) ve ortam disk sınırı
-  - Cihazlar arası kayan nokta farkı → tamsayı/sabit noktalı hesap ve iki platformda replay karşılaştırması
-  - Arayüzün aşırı genel tasarlanması → sözleşme yalnızca yukarıdaki 5 öğeyle sınırlı tutulur, Sprint 2'de 3 prototiple doğrulanır
 
 ### Sprint 1: Fikirden bağımsız meta katman
 - **Tahmini süre:** 2 hafta
@@ -614,6 +554,9 @@
 11. **Analitik ve A/B aracı:** Firebase, GameAnalytics veya başka bir araç.
 12. **Gelir modeli:** reklamsız ücretli, ödüllü reklam, kozmetik satın alma, ya da ilk sürümde gelir yok. M1, M6 ve H3 kapsamını belirler.
 13. **18+ hedefinin anlamı:** İçerik derecelendirmesi mi, yoksa yalnızca pazarlama kitlesi mi?
+
+**Ürün kararı (Sprint 1 sırasında):**
+16. **Günlük turun değişme saati:** UTC gece yarısı (herkes için aynı anda; Türkiye'de 03.00) mı, yoksa yerel gece yarısı mı? UTC, küresel "herkes aynı gün aynı içerik" ilkesini kesin olarak korur. Şimdilik UTC uygulanıyor.
 
 **Genel:**
 14. **Ekip ve süre:** "1 geliştirici + Claude" varsayımı doğru mu? Hedef yayın tarihi var mı?

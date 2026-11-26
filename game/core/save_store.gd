@@ -80,7 +80,7 @@ func _migrate(d: Dictionary) -> Dictionary:
 	# Eksik alanları varsayılanlarla tamamla (ileriye dönük uyumluluk).
 	var base := defaults()
 	for k in base:
-		if not d.has(k):
+		if not d.has(k) or (typeof(base[k]) == TYPE_DICTIONARY and typeof(d[k]) != TYPE_DICTIONARY):
 			d[k] = base[k]
 		elif typeof(base[k]) == TYPE_DICTIONARY:
 			for sk in base[k]:

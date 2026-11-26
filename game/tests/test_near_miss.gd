@@ -22,6 +22,8 @@ func test_test_bar_emits_near_miss_with_percent() -> bool:
 	t.eq(m.evaluate_tap(500_000), 2, "merkez = tam isabet")
 	t.eq(m.evaluate_tap(700_000), 4, "uzak = ıska, olay yok")
 	t.eq(_got.size(), 1, "ıskada olay yok")
+	m.evaluate_tap(550_001)   # bölgenin 1 birim dışı
+	t.eq(_got[1]["label"], "%99", "bölge dışı asla %100 gösterilmez")
 	m.free()
 	return true
 
