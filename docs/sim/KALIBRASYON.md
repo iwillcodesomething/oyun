@@ -21,3 +21,13 @@ Güncel simülasyon raporu: `docs/sim/EKONOMI-SIM.md` (`scripts/sim-economy.sh` 
 - Skor dağılımı, geçici test mekaniğine göre varsayılmıştır.
 - Oyuncu davranışı (oturum saatleri, satın alma stratejisi) modeldir; gerçek davranış değildir.
 - Sprint 3'te seçilen mekaniğin gerçek skor dağılımıyla yeniden koşulacak.
+
+## Sprint 2 (2026-11-26)
+
+| Değişiklik | Gerekçe | Sonuç |
+|---|---|---|
+| Ayarlar `game/config/economy.json` dosyasına taşındı | Kullanıcı kararı: değerler JSON'da | Kod değişmeden ayar yapılabilir; APK'ya `include_filter` ile dahil |
+| Çevrimdışı sınır: 4 saat başlangıç, prestij seviyesi başına +1 saat, en fazla 12 saat | Kullanıcı kararı | K1–K5 yine geçti. Tipik profil ilk prestij 4. gün, 30. günde seviye 10 |
+| Yeni ölçüt K6: günde 3+ oturum ödüllendirilmeli | Kullanıcı ek ölçütü | Aynı günlük tur sayısı ile 4 oturum → seviye 10, 2 oturum → 9, tek oturum → 7. Geçti |
+
+**K6 yorumu:** Simülasyonda oturum sayısı bir girdidir. Ölçüt bu yüzden "ekonomi günde 3+ oturumu ödüllendiriyor mu?" sorusuna dönüştürüldü. Gerçek günlük oturum sayısı ancak cihazdaki yerel analitikle ölçülebilir.

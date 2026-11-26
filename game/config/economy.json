@@ -1,0 +1,43 @@
+{
+  "_aciklama": "Ekonominin tüm ayar değerleri (ROADMAP risk T11). Değişiklikten sonra scripts/sim-economy.sh çalıştırılmalı; kabul ölçütleri geçmeli. Kalibrasyon geçmişi: docs/sim/KALIBRASYON.md",
+  "producers": [
+    {"id": "p1", "name": "Üretici 1", "base_cost": 10.0, "growth": 1.15, "rate": 0.5},
+    {"id": "p2", "name": "Üretici 2", "base_cost": 250.0, "growth": 1.17, "rate": 6.0},
+    {"id": "p3", "name": "Üretici 3", "base_cost": 8000.0, "growth": 1.19, "rate": 60.0},
+    {"id": "p4", "name": "Üretici 4", "base_cost": 300000.0, "growth": 1.21, "rate": 700.0}
+  ],
+  "start_resource": 10.0,
+  "milestone_every": 25,
+  "milestone_factor": 2.0,
+
+  "round_reward_seconds": 1200.0,
+  "round_reward_floor": 25.0,
+  "round_reference_score": 500.0,
+  "diminishing": [[10, 1.0], [20, 0.5], [999999, 0.25]],
+
+  "daily_mult_floor": 1.0,
+  "daily_mult_cap": 3.0,
+  "daily_mult_slope": 2.0,
+  "daily_mult_history_days": 7,
+  "daily_mult_valid_seconds": 86400,
+  "record_permanent_bonus": 0.02,
+  "record_permanent_cap": 0.5,
+
+  "prestige_resource_base": 1.5e10,
+  "prestige_resource_growth": 3.0,
+  "prestige_goals": [
+    {"stat": "score", "label": "Bir turda %s puan", "base": 600.0, "growth": 1.25},
+    {"stat": "max_combo", "label": "Bir turda %s kombo", "base": 4.0, "growth": 1.3}
+  ],
+  "prestige_point_mult": 0.25,
+  "prestige_level_factor": 2.0,
+  "prestige_goal_personal": 1.10,
+  "prestige_goal_personal_step": 0.0,
+  "prestige_goal_floor": 0.3,
+  "prestige_goal_ema_alpha": 0.2,
+
+  "offline_cap_base_seconds": 14400,
+  "offline_cap_per_level_seconds": 3600,
+  "offline_cap_max_seconds": 43200,
+  "offline_efficiency": 0.25
+}

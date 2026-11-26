@@ -7,6 +7,9 @@ extends SceneTree
 ##   K3  Aktif oyunda dakika başına ilerleme, idle/çevrimdışı ilerlemeden hızlıdır.
 ##   K4  Tipik profilde ilk prestij 3.–5. günde (ROADMAP 3.4 hedefi).
 ##   K5  İlerleme durmaz: tipik profil 30. günde en az 5. prestij seviyesinde.
+##   K6  Ekonomi günde 3+ oturumu ödüllendirir: aynı günlük tur sayısını 4 oturuma bölen tipik profil,
+##       2 oturuma ve tek oturuma bölenlerden hızlı ilerler (tipik ≥ tek oturum × 1,2 ilerleme).
+##       Not: simülasyonda oturum sayısı bir girdidir; gerçek oturum sayısı cihazdaki analitikle ölçülür.
 
 const DAYS := 30
 const T0 := 20800 * 86400
@@ -20,6 +23,8 @@ const PROFILES := [
 	{"id": "skilled", "label": "Usta (aynı süre)", "sessions": [9, 14, 21], "rounds": 3, "mean": 900, "sd": 120, "idle_minutes": 1},
 	{"id": "regular", "label": "Tipik", "sessions": [8, 12, 18, 22], "rounds": 4, "mean": 600, "sd": 110, "idle_minutes": 1},
 	{"id": "grinder", "label": "Yoğun (düşük beceri)", "sessions": [8, 11, 14, 17, 20, 23], "rounds": 8, "mean": 400, "sd": 80, "idle_minutes": 1},
+	{"id": "regular_2", "label": "Tipik, 2 oturum (aynı tur sayısı)", "sessions": [9, 20], "rounds": 8, "mean": 600, "sd": 110, "idle_minutes": 2},
+	{"id": "regular_1", "label": "Tipik, tek oturum (aynı tur sayısı)", "sessions": [19], "rounds": 16, "mean": 600, "sd": 110, "idle_minutes": 4},
 ]
 
 var lines: PackedStringArray = []
@@ -51,6 +56,7 @@ func simulate(p: Dictionary) -> Dictionary:
 	var idle_gain := 0.0
 	var active_seconds := 0
 	var day_log := {}
+	var lifetime := 0.0
 	g.last_seen_unix = T0 + int(p["sessions"][0]) * 3600
 	for day in DAYS:
 		var dindex := 20800 + day
@@ -86,8 +92,9 @@ func simulate(p: Dictionary) -> Dictionary:
 			_buy_all(g)
 		if day + 1 in [1, 3, 5, 7, 14, 30]:
 			day_log[day + 1] = {"level": g.prestige.level, "rate": g.economy.rate().format(), "points": g.prestige.points, "produced": g.economy.produced_this_run.format()}
+	lifetime = round_gain + idle_gain
 	var total_minutes := float(active_seconds) / 60.0
-	return {"first_prestige": first_prestige_day, "level": g.prestige.level, "points": g.prestige.points,
+	return {"lifetime_log10": log(maxf(lifetime, 1.0)) / log(10.0), "first_prestige": first_prestige_day, "level": g.prestige.level, "points": g.prestige.points,
 		"round_gain": round_gain, "idle_gain": idle_gain, "active_minutes": total_minutes,
 		"round_per_min": round_gain / maxf(1.0, float(int(p["rounds"]) * p["sessions"].size() * DAYS * (ROUND_SECONDS + ROUND_OVERHEAD)) / 60.0),
 		"days": day_log}
@@ -155,3 +162,10 @@ func report(r: Dictionary) -> void:
 		"K3 Tipik profilde aktif tur dakikası başına kazanç, idle dakikası başına kazancın 5 katından fazla (%.0f×)" % (regular["round_per_min"] / maxf(idle_rate_per_min, 0.0001))))
 	lines.append(check(regular["first_prestige"] >= 3 and regular["first_prestige"] <= 5, "K4 Tipik profilde ilk prestij %d. gün (hedef 3–5)" % regular["first_prestige"]))
 	lines.append(check(regular["level"] >= 5, "K5 İlerleme 30 gün boyunca sürer: tipik profil 30. günde seviye %d (hedef ≥ 5)" % regular["level"]))
+	var r2: Dictionary = r["regular_2"]
+	var r1: Dictionary = r["regular_1"]
+	var prog := func(x: Dictionary) -> float: return float(x["level"]) + float(x["points"]) * 0.01 + float(x["lifetime_log10"]) * 0.001
+	lines.append(check(prog.call(regular) > prog.call(r2) and prog.call(r2) >= prog.call(r1) and float(regular["level"]) >= float(r1["level"]) * 1.2,
+		"K6 Günde 3+ oturum ödüllendirilir: 4 oturum seviye %d > 2 oturum seviye %d ≥ tek oturum seviye %d (aynı tur sayısı; hedef 4 oturum ≥ tek × 1,2)" % [regular["level"], r2["level"], r1["level"]]))
+	lines.append("")
+	lines.append("Not: K6'da oturum sayısı simülasyon girdisidir. Ekonominin günde 3+ oturumu ödüllendirdiğini gösterir; oyuncuların gerçekten günde 3+ oturum açtığı ancak cihazdaki analitikle (ölçüm ekranı / CSV) ölçülebilir.")

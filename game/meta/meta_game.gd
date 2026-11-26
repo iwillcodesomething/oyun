@@ -37,7 +37,7 @@ func tick(seconds: float, now_unix: int) -> void:
 
 ## Uygulama açılışında / öne gelişte çağrılır.
 func apply_offline(now_unix: int) -> Dictionary:
-	var r := OfflineProgress.compute(last_seen_unix, now_unix, base_rate(), other_multiplier(), daily)
+	var r := OfflineProgress.compute(last_seen_unix, now_unix, base_rate(), other_multiplier(), daily, prestige.level)
 	if not (r["gain"] as BigNum).is_zero():
 		economy.grant(r["gain"])
 	if not r["tampered"]:

@@ -19,8 +19,12 @@ func test_basic_offline_gain() -> bool:
 
 func test_cap() -> bool:
 	var r := OfflineProgress.compute(T0, T0 + 30 * 3600, 1.0, 1.0, _daily(1.0, 0))
-	t.eq(r["seconds"], EconomyConfig.OFFLINE_CAP_SECONDS, "üst sınır")
+	t.eq(r["seconds"], 4 * 3600, "başlangıç sınırı 4 saat")
 	t.ok(r["capped"], "sınıra takıldı")
+	r = OfflineProgress.compute(T0, T0 + 30 * 3600, 1.0, 1.0, _daily(1.0, 0), 3)
+	t.eq(r["seconds"], 7 * 3600, "prestij 3: 7 saat")
+	r = OfflineProgress.compute(T0, T0 + 30 * 3600, 1.0, 1.0, _daily(1.0, 0), 50)
+	t.eq(r["seconds"], 12 * 3600, "en fazla 12 saat")
 	return true
 
 

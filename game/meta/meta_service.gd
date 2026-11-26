@@ -78,7 +78,7 @@ func mark_celebrated() -> void:
 ## Uygulama arka plana giderken bildirim planını yeniden kurar.
 func notification_plan() -> Array:
 	var day := DailySeed.today_index()
-	var full_at := game.last_seen_unix + EconomyConfig.OFFLINE_CAP_SECONDS if game.base_rate() > 0.0 else 0
+	var full_at := game.last_seen_unix + EconomyConfig.offline_cap(game.prestige.level) if game.base_rate() > 0.0 else 0
 	return NotificationPlanner.plan(now_unix(), NotificationService.local_offset_seconds(), {
 		"streak": game.streak.current,
 		"streak_status": game.streak.status(day),
