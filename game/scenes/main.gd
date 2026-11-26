@@ -17,6 +17,7 @@ var runner: RoundRunner
 var director: NearMissDirector
 var end_screen: EndScreen
 var menu: Control
+var meta_screen: MetaScreen
 var overlay: DebugOverlay
 var current_module: RoundModule
 var _module_btn: Button
@@ -48,14 +49,24 @@ func _ready() -> void:
 	end_screen.visible = false
 	end_screen.retry.connect(func(): _start(mode))
 	end_screen.menu.connect(_show_menu)
+	end_screen.meta.connect(_show_meta)
 	menu = _build_menu()
 	ui.add_child(menu)
+	meta_screen = MetaScreen.new()
+	ui.add_child(meta_screen)
+	meta_screen.play_daily.connect(func(): _start("daily"))
+	meta_screen.play_free.connect(func(): _start("free"))
+	meta_screen.menu.connect(_show_menu)
 
 	overlay = DebugOverlay.new()
 	overlay.startup_ms = startup_ms
 	add_child(overlay)
 	overlay.visible = bool(Save.setting("debug_overlay", false))
 	_refresh_menu()
+	_show_meta()
+	var off: Dictionary = Meta.last_offline
+	if int(off.get("seconds", 0)) >= 60:
+		meta_screen.show_notice("Sen yokken: +%s (%s)" % [(off["gain"] as BigNum).format(), UiKit.duration_text(int(off["seconds"]))])
 
 
 func _build_menu() -> Control:
@@ -72,7 +83,7 @@ func _build_menu() -> Control:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Sprint 0 altyapı testi. Oyun fikri değildir."
+	sub.text = "Ayarlar ve test. Oyun fikri değildir."
 	sub.add_theme_font_size_override("font_size", 26)
 	sub.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -87,6 +98,7 @@ func _build_menu() -> Control:
 	_module_btn.pressed.connect(_toggle_module)
 	_overlay_btn = _menu_button(box, "", 28)
 	_overlay_btn.pressed.connect(_toggle_overlay)
+	_menu_button(box, "Üretime dön", 28).pressed.connect(_show_meta)
 	return root
 
 
@@ -130,15 +142,18 @@ func _start(p_mode: String) -> void:
 		current_module.queue_free()
 	var rules := {RoundModule.RULE_DURATION_SECONDS: ROUND_SECONDS}
 	if mode == "daily":
+		# Eşit koşul: meta bonuslar ve prestij kural açılımları uygulanmaz.
 		seed_value = DailySeed.seed_for_day(DailySeed.today_index())
 		rules[RoundModule.RULE_EQUAL_CONDITION] = true
 	else:
 		seed_value = Time.get_ticks_usec() % DailySeed.USER_SEED_MAX
+		rules.merge(Meta.game.free_mode_rules())
 	current_module = _make_module(module_id)
 	add_child(current_module)
 	move_child(current_module, 1)
 	director.reset(runner.clock)
 	menu.visible = false
+	meta_screen.visible = false
 	end_screen.visible = false
 	round_start_ms = Time.get_ticks_msec()
 	runner.begin(current_module, seed_value, rules)
@@ -148,24 +163,41 @@ func _on_round_finished(result: Dictionary) -> void:
 	runner.clock.time_scale = 1.0
 	var play_ms := Time.get_ticks_msec() - round_start_ms
 	var rec := Save.record_round(mode, int(result["score"]), play_ms)
+	var near := director.summary()
+	var meta_res := Meta.on_round(mode, result, rec, int(near["count"]))
+	if meta_res.get("celebrate", false):
+		Meta.mark_celebrated()
+	Analytics.round_played()
 	var title := "Günün turu · #%d" % DailySeed.challenge_number(DailySeed.today_index()) if mode == "daily" else "Serbest tur"
-	end_screen.show_result(result, rec, director.summary(), title)
+	end_screen.show_result(result, rec, near, title, meta_res)
 
 
-func _show_menu() -> void:
+func _stop_round() -> void:
 	runner.running = false
 	runner.clock.time_scale = 1.0
 	if current_module:
 		current_module.queue_free()
 		current_module = null
 	end_screen.visible = false
+
+
+func _show_menu() -> void:
+	_stop_round()
+	meta_screen.visible = false
 	menu.visible = true
 	_refresh_menu()
 
 
+func _show_meta() -> void:
+	_stop_round()
+	menu.visible = false
+	meta_screen.visible = true
+	meta_screen.refresh()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if menu.visible:
+		if meta_screen.visible:
 			get_tree().quit()
 		else:
-			_show_menu()
+			_show_meta()

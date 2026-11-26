@@ -6,12 +6,14 @@ extends Control
 
 signal retry
 signal menu
+signal meta
 
 var _title: Label
 var _score: Label
 var _tier: Label
 var _near: Label
 var _best: Label
+var _meta_info: Label
 
 
 func _ready() -> void:
@@ -30,18 +32,17 @@ func _ready() -> void:
 	_tier = _label(box, 40, Color(0.98, 0.75, 0.3))
 	_near = _label(box, 32, Color(1, 1, 1, 0.85))
 	_best = _label(box, 26, Color(1, 1, 1, 0.55))
+	_meta_info = _label(box, 30, Color(0.5, 0.9, 0.55))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(spacer)
 	var again := _button(box, "Tekrar", 44)
 	again.pressed.connect(func(): retry.emit())
-	var meta := _button(box, "Meta (Sprint 1)", 30)
-	meta.disabled = true
-	var back := _button(box, "Menü", 30)
-	back.pressed.connect(func(): menu.emit())
+	var meta_btn := _button(box, "Üretime dön", 30)
+	meta_btn.pressed.connect(func(): meta.emit())
 
 
-func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: String) -> void:
+func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: String, meta_res: Dictionary = {}) -> void:
 	_title.text = title
 	_score.text = _fmt(int(result.get("score", 0)))
 	match String(rec.get("tier", "none")):
@@ -56,7 +57,38 @@ func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: S
 	else:
 		_near.text = ""
 	_best.text = "Gün %s · Hafta %s · Tüm zamanlar %s" % [_fmt(int(rec.get("day_best", 0))), _fmt(int(rec.get("week_best", 0))), _fmt(int(rec.get("all_best", 0)))]
+	_meta_info.text = meta_lines(meta_res)
 	visible = true
+
+
+## Tur → meta bağlantısını görünür kılar (İ3): ödül, çarpan değişimi, hedef ve görevler.
+static func meta_lines(m: Dictionary) -> String:
+	if m.is_empty():
+		return ""
+	var lines := PackedStringArray()
+	lines.append("+%s üretim" % (m["reward"] as BigNum).format())
+	var mult: Dictionary = m.get("multiplier", {})
+	if mult.get("raised", false):
+		lines.append("Günlük çarpan %s → %s" % [UiKit.mult_text(mult["previous"]), UiKit.mult_text(mult["value"])])
+	if float(m.get("diminishing", 1.0)) < 1.0:
+		lines.append("Bugünkü %d. tur: ödül %%%d" % [m["rounds_today"], int(float(m["diminishing"]) * 100.0)])
+	for gl in m.get("new_goals", []):
+		lines.append("Prestij hedefi: %s ✓" % gl)
+	for tl in m.get("new_tasks", []):
+		lines.append("Görev: %s ✓" % tl)
+	var st: Dictionary = m.get("streak", {})
+	if not st.is_empty() and not st.get("already", false):
+		var sl := "Seri %d gün" % int(st["current"])
+		if int(st.get("used_freezes", 0)) > 0:
+			sl += " (dondurucu kullanıldı)"
+		if st.get("ring_completed", false):
+			sl += " · halka tamam, +1 dondurucu"
+		lines.append(sl)
+	if m.get("can_prestige", false):
+		lines.append("Prestij açık.")
+	if m.get("celebrate", false):
+		lines.append("Bugünü tamamladın. Yarın yeni tur var.")
+	return "\n".join(lines)
 
 
 ## Binlik ayırıcı nokta (Türkçe yazım): 3420 → 3.420

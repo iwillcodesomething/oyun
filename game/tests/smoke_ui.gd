@@ -20,7 +20,7 @@ func _run() -> void:
 	await _frames(10)
 	main.overlay.visible = true
 	await _frames(30)
-	_shot("1_menu")
+	_shot("1_meta")
 	main._start("daily")
 	var taps := 0
 	var frame := 0
@@ -34,6 +34,10 @@ func _run() -> void:
 	await _frames(20)
 	_shot("3_tur_sonu")
 	var ok: bool = main.end_screen.visible and not main.runner.running
+	main._show_meta()
+	await _frames(20)
+	_shot("4_meta_sonra")
+	ok = ok and main.meta_screen.visible
 	print("SMOKE %s · dokunuş %d · kare %d · skor %s" % ["OK" if ok else "FAIL", taps, frame, main.end_screen._score.text])
 	quit(0 if ok else 1)
 
