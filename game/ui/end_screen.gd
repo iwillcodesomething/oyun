@@ -7,6 +7,7 @@ extends Control
 signal retry
 signal menu
 signal meta
+signal share
 
 var _title: Label
 var _score: Label
@@ -14,6 +15,8 @@ var _tier: Label
 var _near: Label
 var _best: Label
 var _meta_info: Label
+var _share_btn: Button
+var _share_status: Label
 
 
 func _ready() -> void:
@@ -38,6 +41,9 @@ func _ready() -> void:
 	box.add_child(spacer)
 	var again := _button(box, "Tekrar", 44)
 	again.pressed.connect(func(): retry.emit())
+	_share_btn = _button(box, "Paylaş", 36)
+	_share_btn.pressed.connect(func(): share.emit())
+	_share_status = _label(box, 24, Color(1, 1, 1, 0.55))
 	var meta_btn := _button(box, "Üretime dön", 30)
 	meta_btn.pressed.connect(func(): meta.emit())
 
@@ -58,7 +64,14 @@ func show_result(result: Dictionary, rec: Dictionary, near: Dictionary, title: S
 		_near.text = ""
 	_best.text = "Gün %s · Hafta %s · Tüm zamanlar %s" % [_fmt(int(rec.get("day_best", 0))), _fmt(int(rec.get("week_best", 0))), _fmt(int(rec.get("all_best", 0)))]
 	_meta_info.text = meta_lines(meta_res)
+	# İ5: günlük sonuç, aynı içeriği oynayanlarla kıyaslanabilir; paylaşım yalnızca günlük turda.
+	_share_btn.visible = bool(result.get("daily", false))
+	_share_status.text = ""
 	visible = true
+
+
+func set_share_status(text: String) -> void:
+	_share_status.text = text
 
 
 ## Tur → meta bağlantısını görünür kılar (İ3): ödül, çarpan değişimi, hedef ve görevler.

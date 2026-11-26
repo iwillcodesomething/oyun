@@ -21,7 +21,7 @@ static func day_of(unix_ms: int) -> int:
 func _bucket(day: int) -> Dictionary:
 	var k := str(day)
 	if not days.has(k):
-		days[k] = {"sessions": 0, "play_ms": 0, "rounds": 0}
+		days[k] = {"sessions": 0, "play_ms": 0, "rounds": 0, "daily_done": 0, "shares": 0}
 	return days[k]
 
 
@@ -69,12 +69,20 @@ func _add_play(from_ms: int, to_ms: int) -> void:
 		a = b
 
 
-func round_played(now_ms: int) -> void:
-	_bucket(day_of(now_ms))["rounds"] += 1
+func round_played(now_ms: int, daily: bool = false) -> void:
+	var b := _bucket(day_of(now_ms))
+	b["rounds"] += 1
+	if daily:
+		b["daily_done"] += 1
+
+
+## Paylaşım akışı tamamlandı (ikincil metrik: paylaşım oranı = paylaşım / günlük tur bitirme).
+func share_done(now_ms: int) -> void:
+	_bucket(day_of(now_ms))["shares"] += 1
 
 
 func day_stats(day: int) -> Dictionary:
-	return days.get(str(day), {"sessions": 0, "play_ms": 0, "rounds": 0})
+	return days.get(str(day), {"sessions": 0, "play_ms": 0, "rounds": 0, "daily_done": 0, "shares": 0})
 
 
 ## Bugünün ve son 7 günün özeti (ölçüm ekranı için).
@@ -103,11 +111,11 @@ func prune(today: int) -> void:
 func to_csv() -> String:
 	var keys := days.keys()
 	keys.sort_custom(func(a, b): return int(a) < int(b))
-	var out := PackedStringArray(["tarih,oturum,oynama_dk,tur,ort_oturum_dk"])
+	var out := PackedStringArray(["tarih,oturum,oynama_dk,tur,ort_oturum_dk,gunluk_tur,paylasim"])
 	for k in keys:
 		var d: Dictionary = days[k]
 		var mins := int(d["play_ms"]) / 60000.0
-		out.append("%s,%d,%.1f,%d,%.1f" % [DailySeed.date_label(int(k)), d["sessions"], mins, d["rounds"], mins / maxi(1, int(d["sessions"]))])
+		out.append("%s,%d,%.1f,%d,%.1f,%d,%d" % [DailySeed.date_label(int(k)), d["sessions"], mins, d["rounds"], mins / maxi(1, int(d["sessions"])), int(d.get("daily_done", 0)), int(d.get("shares", 0))])
 	return "\n".join(out)
 
 
@@ -121,6 +129,6 @@ static func from_dict(d: Dictionary) -> SessionTracker:
 	s.last_bg_ms = int(d.get("last_bg", 0))
 	s.heartbeat_ms = int(d.get("heartbeat", 0))
 	for k in s.days:
-		for f in ["sessions", "play_ms", "rounds"]:
+		for f in ["sessions", "play_ms", "rounds", "daily_done", "shares"]:
 			s.days[k][f] = int(s.days[k].get(f, 0))
 	return s

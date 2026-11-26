@@ -49,5 +49,5 @@ func test_summary_and_csv() -> bool:
 	var sm := s.summary(DAY)
 	t.eq([sm["sessions"], sm["rounds"]], [1, 2], "özet")
 	t.ok(absf(sm["play_min"] - 6.0) < 0.01, "6 dk")
-	t.ok(s.to_csv().contains("2026-12-13,1,6.0,2,6.0"), "CSV satırı")
+	t.ok(s.to_csv().contains("2026-12-13,1,6.0,2,6.0,0,0"), "CSV satırı")
 	return true

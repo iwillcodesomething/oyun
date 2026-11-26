@@ -34,8 +34,13 @@ func _notification(what: int) -> void:
 			tracker.foreground(now_ms()); _persist()
 
 
-func round_played() -> void:
-	tracker.round_played(now_ms())
+func round_played(daily: bool = false) -> void:
+	tracker.round_played(now_ms(), daily)
+	_persist()
+
+
+func share_done() -> void:
+	tracker.share_done(now_ms())
 	_persist()
 
 

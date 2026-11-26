@@ -15,6 +15,8 @@ var mode: Mode = Mode.LIVE
 var running: bool = false
 
 var _pending_actions: int = 0
+## Saniyelik skor zaman çizelgesi (paylaşım kartı için; mekanikten bağımsız).
+var timeline: PackedInt32Array = PackedInt32Array()
 var _seed: int = 0
 var _rules: Dictionary = {}
 
@@ -25,6 +27,7 @@ func begin(p_module: RoundModule, p_seed: int, p_rules: Dictionary, replay: Inpu
 	_rules = p_rules
 	clock.reset()
 	_pending_actions = 0
+	timeline = PackedInt32Array()
 	if replay != null:
 		mode = Mode.REPLAY
 		input_log = replay
@@ -66,6 +69,8 @@ func _step_once() -> void:
 	else:
 		actions = input_log.actions_at(clock.tick)
 	module.step(clock.tick, actions)
+	if clock.tick % SimClock.TICK_RATE == 0:
+		timeline.append(int(module.produce_score().get("score", 0)))
 	clock.tick += 1
 	if module.is_finished():
 		_end()
@@ -87,6 +92,7 @@ func _result() -> Dictionary:
 		"ticks": clock.tick,
 		"hash": module.state_hash(),
 		"input_log": input_log.to_array(),
+		"timeline": Array(timeline),
 	}
 
 

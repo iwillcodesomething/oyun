@@ -23,6 +23,9 @@ var current_module: RoundModule
 var _module_btn: Button
 var _overlay_btn: Button
 var _daily_btn: Button
+var _last_result: Dictionary = {}
+var _last_rec: Dictionary = {}
+var _last_near: Dictionary = {}
 
 
 func _ready() -> void:
@@ -50,6 +53,7 @@ func _ready() -> void:
 	end_screen.retry.connect(func(): _start(mode))
 	end_screen.menu.connect(_show_menu)
 	end_screen.meta.connect(_show_meta)
+	end_screen.share.connect(_share_result)
 	menu = _build_menu()
 	ui.add_child(menu)
 	meta_screen = MetaScreen.new()
@@ -167,7 +171,8 @@ func _on_round_finished(result: Dictionary) -> void:
 	var meta_res := Meta.on_round(mode, result, rec, int(near["count"]))
 	if meta_res.get("celebrate", false):
 		Meta.mark_celebrated()
-	Analytics.round_played()
+	Analytics.round_played(mode == "daily")
+	_last_result = result; _last_rec = rec; _last_near = near
 	var title := "Günün turu · #%d" % DailySeed.challenge_number(DailySeed.today_index()) if mode == "daily" else "Serbest tur"
 	end_screen.show_result(result, rec, near, title, meta_res)
 
@@ -179,6 +184,25 @@ func _stop_round() -> void:
 		current_module.queue_free()
 		current_module = null
 	end_screen.visible = false
+
+
+func _share_result() -> void:
+	var day := DailySeed.today_index()
+	var near_ticks := []
+	for e in director.events:
+		near_ticks.append(int(e.get("tick", 0)))
+	var grid_s := ShareCard.grid(_last_result.get("timeline", []), near_ticks, int(_last_result.get("ticks", 1)))
+	var txt := ShareCard.text(day, int(_last_result["score"]), String(_last_rec.get("tier", "")), _last_near, grid_s)
+	var path := "user://share/sonuc.png"
+	await ShareCard.render(self, day, int(_last_result["score"]), String(_last_rec.get("tier", "")), _last_near, _last_result.get("timeline", []), path)
+	var res := ShareService.share(txt, ProjectSettings.globalize_path(path))
+	if not res.begins_with("error"):
+		Analytics.share_done()
+	match res:
+		"clipboard": end_screen.set_share_status("Sonuç metni panoya kopyalandı.")
+		"android_text": end_screen.set_share_status("Görsel eklenemedi; metin paylaşılıyor.")
+		"android_image": end_screen.set_share_status("")
+		_: end_screen.set_share_status("Paylaşım açılamadı. Metin panoya kopyalandı.")
 
 
 func _show_menu() -> void:

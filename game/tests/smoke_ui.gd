@@ -34,6 +34,12 @@ func _run() -> void:
 	await _frames(20)
 	_shot("3_tur_sonu")
 	var ok: bool = main.end_screen.visible and not main.runner.running
+	await main._share_result()
+	await _frames(5)
+	var card := Image.load_from_file(ProjectSettings.globalize_path("user://share/sonuc.png"))
+	ok = ok and card != null and card.get_width() == 1080
+	if card: card.save_png(out_dir.path_join("5_paylasim_karti.png"))
+	print("PAYLAŞIM METNİ:\n" + DisplayServer.clipboard_get())
 	main._show_meta()
 	await _frames(20)
 	_shot("4_meta_sonra")
