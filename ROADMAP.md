@@ -8,8 +8,10 @@
 - **Zorunlu şart:** İki katman birbirine bağlıdır. Kısa turdaki performans, idle/prestij ilerlemesini doğrudan besler.
 - **Kapsam dışı:** Oyun fikri, tur mekaniği, isim, tema ve görsel kimlik seçilmedi. Sprint 3'te belirlenecek. Bu doküman fikirden bağımsızdır; `docs/TUR-ADAYLARI.md` adaylarından hiçbiri seçilmiş sayılmaz.
 - **Hedef kitle:** 18+.
-- **Motor ve platform:** Godot 4.5.1 (4.7.2'ye yükseltme önerildi, bölüm 6.0), Android. targetSdk 36, minSdk 24.
-- **Test cihazı:** Samsung Galaxy S25+. Performans hedefi orta segment referans cihaza göredir (bölüm 6.0).
+- **Motor ve platform:** Godot 4.7.2 (onaylandı), Android. targetSdk 36, minSdk 24 (onaylandı). Grafik: Compatibility (OpenGL ES 3.0).
+- **Test cihazları:**
+  - Ön test: Samsung Galaxy S25+, Android 17. Bu cihazdaki sonuçlar "ön test" olarak işaretlenir.
+  - Performans kabulü: Orta segment gerçek cihaz (bilgisi Sprint 0 bitmeden iletilecek). Performans kabulü yalnızca bu cihazda verilir.
 - **Dayanak:** `ANALIZ.md` (kaynak numaraları [K…] oradadır).
 
 ---
@@ -276,7 +278,11 @@
   - Gerekçe: 2D oyun için Vulkan tabanlı Mobile arka ucunun ek kazancı sınırlı.
   - Eski ve orta segment cihazlarda Vulkan sürücü sorunları raporlanıyor [P4].
   - Sprint 0'da iki arka uç S25+ üzerinde karşılaştırılarak doğrulanır.
-- **Test boşluğu:** S25+ orta segment cihazı temsil etmez. Seçenekler (açık karar 2b):
+- **Karar (2b):** Seçenek 1, gerçek orta segment cihaz.
+  - Ana test cihazı: evdeki orta segment veya eski bir Android telefon; yoksa ikinci el Galaxy A serisi.
+  - Cihaz gelene kadar S25+ sonuçları "ön test"tir; performans kabulü yalnızca orta segment cihazda verilir.
+  - Firebase Test Lab, Sprint 4'te geniş uyumluluk taraması olarak kullanılır.
+- **Değerlendirilen seçenekler:**
   1. Orta segment bir test cihazı edinmek (en güvenilir)
   2. Bulut cihaz çiftliğinde (ör. Firebase Test Lab) gerçek orta segment cihazlarda otomatik test (ücretli olabilir)
   3. S25+'ta yapay kısıtlarla yaklaşık test (FPS ve çözünürlük düşürme). Bu en zayıf seçenek; GPU ve bellek farkını yansıtmaz.
@@ -445,6 +451,7 @@
      - İmzalı AAB, hedef API seviyesi
   7. **Kapalı test:** Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce kapalı test şartı vardır; güncel kural Play Console'da doğrulanmalıdır.
   8. **Sorumlu tasarım ayarları:** Oturum hatırlatıcısı, bildirim sessiz saatleri.
+  9. **Firebase Test Lab uyumluluk taraması:** Farklı üretici, Android sürümü (API 24–37) ve GPU ailelerinde gerçek cihazlarda otomatik açılış ve tur testi.
 - **"Bitti" tanımı:**
   - Kapalı test grubunda ana metrik (günlük toplam oynama süresi), D1/D7 ve paylaşım oranı ölçüldü.
   - Data safety formu, gizlilik politikası ve uygulama davranışı tutarlı.
@@ -565,11 +572,11 @@
 - ~~Ana metrik~~ → Günlük toplam oynama süresi
 
 **Sprint 0'dan önce:**
-1. **Sprint 0'a başlama onayı.**
-2. **Test cihazı:** Samsung Galaxy S25+ (kayda geçti). Android sürümü mesajda şablon olarak kaldı (`[ANDROID SÜRÜMÜ]`); lütfen iletin (Ayarlar → Telefon hakkında → Yazılım bilgileri). Hedef API kararını etkilemez; cihaz testlerinin kaydı için gereklidir.
-   - **2a. Motor sürümü:** Godot 4.5.1 → 4.7.2 yükseltmesi (önerim: evet; bölüm 6.0).
-   - **2b. Orta segment test yöntemi:** orta segment cihaz edinmek, bulut cihaz çiftliği, ya da S25+'ta yaklaşık test (bölüm 6.0).
-   - **2c. Performans hedefleri:** Bölüm 6.0 tablosu onaylanıyor mu?
+1. ~~Sprint 0'a başlama onayı~~ → Onaylandı (2026-11-26).
+2. ~~Test cihazı~~ → Samsung Galaxy S25+, Android 17 (ön test).
+   - ~~2a. Motor sürümü~~ → Godot 4.7.2 (onaylandı)
+   - ~~2b. Orta segment test yöntemi~~ → Gerçek cihaz (onaylandı). **Bekleniyor:** cihaz modeli ve Android sürümü (Sprint 0 bitmeden).
+   - ~~2c. Performans hedefleri~~ → Onaylandı
 
 **Sprint 1 sırasında:**
 3. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
