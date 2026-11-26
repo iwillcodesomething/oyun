@@ -18,6 +18,6 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 - [x] NearMissDirector: ağır çekim kapalı
 - [x] KuralSim (mantık) + KuralModule (görünüm, oyun hissi)
 - [x] Testler (`scripts/test.sh`) yeşil
-- [ ] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
+- [x] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
 - [x] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
-- [ ] DUR: kullanıcıya APK ve form sunulur
+- [x] DUR: kullanıcıya APK ve form sunuldu (2026-11-26). Kullanıcının telefon testi bekleniyor.
