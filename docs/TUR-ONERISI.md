@@ -1,7 +1,7 @@
 # TUR-ONERISI.md: Veriye dayalı tür önerisi (Aşama 2.5)
 
 - **Tarih:** 2026-11-26
-- **Durum:** Önceki 1 + 3 tür kararı askıya alındı. Bu doküman yalnızca tür önerir. Oyun fikri, isim, tema veya mekanik seçmez.
+- **Durum:** KARAR VERİLDİ (bölüm 6). Tür 1 + 3 olarak kesinleşti. Bu doküman yalnızca türü belirler. Oyun fikri, isim, tema veya mekanik seçmez.
 - **Kaynak numaraları:**
   - [K…]: `ANALIZ.md` bölüm 2.6
   - [V…]: bu dosyanın sonundaki yeni kaynaklar
@@ -287,7 +287,53 @@
 
 ---
 
-## 6. Yeni kaynaklar [V]
+## 6. Karar (2026-11-26)
+
+### 6.1 Ana metrik tanımı
+- **Ana metrik: Günlük toplam oynama süresi** (DAU başına).
+  - Hesap: Günlük oturum sayısı × ortalama oturum süresi.
+  - Oturum: Uygulamanın ön plana gelmesinden arka plana gitmesine kadar geçen süre. Arada 30 dakikadan uzun boşluk varsa yeni oturum sayılır.
+- **İkincil metrikler:**
+  - D30 retention
+  - Paylaşım oranı (günlük meydan okumayı bitirenler içinde paylaşım akışını tamamlayanlar)
+
+### 6.2 Kesinleşen tür
+**1 + 3: Beceri/arkade tur + idle/prestij meta katmanı.** Bağlama modeli B + C (ROADMAP bölüm 1.3) geçerlidir.
+
+### 6.3 Gerekçe
+1. **Önerilen türün en zayıf varsayımı, ana hedefle doğrudan çakışıyor.**
+   - 6+3'ün en zayıf varsayımı "günde 3+ oturum" idi (5.1).
+   - Ana metrik oturum sayısı ile oturum süresinin çarpımı olduğu için bu varsayım artık bir yan risk değil, hedefin kendisi.
+   - Günlük bulmaca tasarımı gereği "günde bir kez, birkaç dakika" oynanır (5.4). Hem çarpanın oturum sayısı hem oturum süresi bileşenini sınırlar.
+   - Beceri/arkade tur ise sınırsız "bir tur daha" döngüsüyle iki bileşeni de doğal olarak büyütür (D14, D15).
+2. **Bulmacanın paylaşım avantajı 1 + 3'te karşılanıyor.**
+   - 6+3'ün paylaşımdaki üstünlüğü, herkesin aynı içeriği oynamasından geliyordu.
+   - 1 + 3'te aynı koşul iki araçla sağlanır:
+     - Günlük tohum: herkes aynı gün aynı meydan okumayı oynar (D16).
+     - Paylaşılabilir sonuç kartı: x-algorithm'deki paylaşım ağırlığı gerekçesiyle (D1).
+   - Böylece ikincil metrik olan paylaşım oranı korunur.
+3. **Duyarlılık testiyle tutarlılık.**
+   - 4.4'te iki aday arasındaki farkın tek bir puan değişikliğine eşit olduğu ve oturum süresi önceliğinde 1 + 3'ün öne geçtiği gösterilmişti.
+   - Ana metrik tanımı bu koşulu gerçekleştirdi.
+
+### 6.4 Tasarım ilkesi: "Günlük deterministik içerik + meta katman"
+Analizdeki kazanan aile bulgusu (4.4), türden bağımsız bir tasarım ilkesi olarak kaydedilir:
+
+- **İ1. Günlük deterministik içerik:** Her gün, herkes için aynı ve şanstan arındırılmış bir meydan okuma bulunur. Bu meydan okuma sıralamanın ve paylaşımın tek temelidir.
+- **İ2. Eşit koşul:** Günlük içerikte meta bonuslar kapalıdır; sonuç yalnızca beceriyi ölçer.
+- **İ3. Meta katman:** Gösterilen beceri, kalıcı ilerlemeye (çarpan, prestij) dönüşür. Oynanan hiçbir tur boşa gitmez.
+- **İ4. Bitirilebilir gün:** Günlük içerik biter. Sınırsız oyun serbest modda sürer, ama ödül verimi azalır.
+- **İ5. Paylaşılabilir an:** Her günlük sonuç, aynı içeriği oynayan başkalarıyla kıyaslanabilir bir karta dönüşür.
+
+Bu ilkeler tur mekaniği seçilirken (ROADMAP Sprint 3) kabul kriteri olarak kullanılır.
+
+### 6.5 Seçilmeyenler
+- Oyun fikri, tur mekaniği, isim, tema ve görsel kimlik seçilmedi; son aşamada (ROADMAP Sprint 3) belirlenecek.
+- `docs/TUR-ADAYLARI.md` olduğu gibi kalır. Oradaki hiçbir aday seçilmiş sayılmaz.
+
+---
+
+## 7. Yeni kaynaklar [V]
 
 - [V1] GameAnalytics, 2026 Mobile & PC Gaming Benchmarks: https://www.gameanalytics.com/reports/2026-mobile-pc-gaming-benchmarks
 - [V2] GameAnalytics Benchmarks Hub: https://www.gameanalytics.com/benchmarks-hub

@@ -1,10 +1,12 @@
 # ROADMAP.md: Yol Haritası
 
 - **Tarih:** 2026-11-26
-- **Tür kararı:** 1 + 3 birleşimi. Günlük meydan okumalı beceri oyunu ile idle/prestij katmanı.
+- **Tür kararı (kesin):** 1 + 3. Beceri/arkade tur ile idle/prestij meta katmanı. Gerekçe: `docs/TUR-ONERISI.md` bölüm 6.
+- **Ana metrik:** Günlük toplam oynama süresi (oturum sayısı × oturum süresi). İkincil: D30, paylaşım oranı.
+- **Tasarım ilkesi:** Günlük deterministik içerik + meta katman (İ1–İ5, `docs/TUR-ONERISI.md` 6.4).
 - **Bağlama modeli kararı (2026-11-26):** B + C. Günün en iyi turu idle çarpanını belirler (B). Prestij yalnızca tur hedefleriyle açılır (C). Günlük meydan okumada meta bonuslar kapalıdır.
 - **Zorunlu şart:** İki katman birbirine bağlıdır. Kısa turdaki performans, idle/prestij ilerlemesini doğrudan besler.
-- **Kapsam dışı:** Konsept (tema, karakter, oyun adı) sabitlenmedi. Bu doküman tür çerçevesinde konseptten bağımsızdır.
+- **Kapsam dışı:** Oyun fikri, tur mekaniği, isim, tema ve görsel kimlik seçilmedi. Sprint 3'te belirlenecek. Bu doküman fikirden bağımsızdır; `docs/TUR-ADAYLARI.md` adaylarından hiçbiri seçilmiş sayılmaz.
 - **Hedef kitle:** 18+.
 - **Motor ve platform:** Godot 4.5.1, Android.
 - **Dayanak:** `ANALIZ.md` (kaynak numaraları [K…] oradadır).
@@ -16,8 +18,8 @@
 ### 1.1 İki katmanın mantığı
 - **Kısa tur (beceri katmanı):**
   - 30–90 saniyelik, anında yeniden başlatılabilen tur
-  - Mantığı lila Puzzle Storm'dan alınır: kombo bonus süresi, hata cezası
-  - Yeniden başlatma mantığı 2048'den alınır
+  - Mekanik henüz seçilmedi; tur modülü arayüzüne (Sprint 0) takılacak
+  - Referans mantıklar (mekanik seçimi değildir): lila Puzzle Storm'daki kombo bonus süresi ve hata cezası; 2048'deki anında yeniden başlatma
 - **Kısa turun sağladığı:** Yüksek D1, "bir tur daha" hissi, günlük oturum sayısı.
 - **Idle/prestij (meta katman):**
   - Oyun kapalıyken de büyüyen bir üretim yapısı
@@ -180,7 +182,7 @@
 ### 4.5 Karma içerik modeli
 - **Oturum içi, algoritmik:**
   - Sıradaki turun parametreleri (hız, yoğunluk, kural varyasyonu) oyuncunun son 5–10 turuna göre seçilir.
-  - Hedef: kazanma oranı yaklaşık %40–60 bandında kalsın. Bu oran ilk ayar değeridir, Sprint 3'te test edilecek.
+  - Hedef: kazanma oranı yaklaşık %40–60 bandında kalsın. Bu oran ilk ayar değeridir; Sprint 3'te seçilen mekanikle ayarlanacak, Sprint 4'te A/B ile test edilecek.
   - Uzun aradan sonra dönen oyuncuya ilk tur kolay ve tatmin edici verilir (x-algorithm `within_resurrection_window` mantığı).
 - **Gün düzeyi, bitirilebilir:**
   - Günlük meydan okuma + 3 günlük görev.
@@ -221,123 +223,227 @@
 
 ## 6. Sprint planı
 
-**Varsayım:** 1 geliştirici (siz) + Claude. Süreler bu varsayıma göredir; ekip büyüklüğü açık karardır.
+**Sıralama ilkesi:** Fikirden bağımsız altyapı ve meta katman önce kurulur. Mekanik prototipleri bu altyapıya takılır. Oyun fikri (mekanik, isim, tema, görsel kimlik) en son, prototipler telefonda test edildikten sonra belirlenir.
 
-### Sprint 0: Oynanabilir prototip + Android araçları
-- **Tahmini süre:** 1 hafta
+**Varsayım:** 1 geliştirici (siz) + Claude. Süreler bu varsayıma göredir. Sizin test ve karar süreniz ayrıca belirtilmiştir.
+
+### Sprint 0: Fikirden bağımsız altyapı
+- **Tahmini süre:** 2 hafta
 - **Görevler:**
-  1. Android araçlarının kurulumu:
+  1. **Android derleme hattı:**
      - JDK 17, Android SDK (komut satırı araçları), Godot 4.5.1 dışa aktarım şablonları
      - Debug anahtar deposu
-     - `scripts/setup-godot.sh` genişletilir
-  2. Godot projesi iskeleti: ana sahne, sahne yöneticisi, kayıt (`save-systems` skill'i).
-  3. Kısa tur mekaniği greybox: geçici şekiller, asset yok.
-  4. Tur kuralları: süre, kombo bonus, hata cezası, skor.
-  5. Anında yeniden başlatma.
-  6. Debug HUD: kombo, süre, skor, tur sayısı.
-  7. Headless test: tur mantığı birim testleri (`godot-gdscript-headless-testing`).
-  8. Android debug APK dışa aktarımı.
+     - Tek komutla debug APK üretimi (`scripts/setup-godot.sh` genişletilir)
+  2. **Tur modülü arayüzü:** Her mekaniğin takılabileceği standart yuva. Sözleşme:
+     - `başlat(tohum, kurallar)`: turu verilen tohum ve kural setiyle başlatır
+     - `güncelle(adım)`: sabit adım başına bir kez çağrılır
+     - `bitir()`: turu sonlandırır
+     - `skor_üret()`: skor ve tur istatistiklerini (kombo, isabet vb.) döndürür
+     - `kıl_payı` olayı: konum, oran (%) ve önem derecesi ile yayınlanır
+     - Kural seti girişi, C prestij bonuslarının ve günlük meydan okumadaki "eşit koşul"un turu değiştirebilmesi için gerekir.
+  3. **Deterministik zaman ve hareket çekirdeği:**
+     - Godot fizik motoru kullanılmaz.
+     - Sabit adımlı (ör. 60 Hz) kendi hesap döngüsü; görüntü kare hızından bağımsız.
+     - Tamsayı veya sabit noktalı hesap tercih edilir; cihazlar arası aynı sonuç hedeflenir.
+     - Girdi kaydı ve tekrar oynatma (replay) desteği: aynı tohum + aynı girdiler = aynı skor.
+  4. **Günlük tohum sistemi:** UTC tarihten türetilen tohum; kullanıcının girebileceği tohum aralığının dışında tutulur (SPD `initSeed` mantığı).
+  5. **Kayıt sistemi:**
+     - İlerleme, rekorlar ve ayarlar
+     - Atomik yazma ve sürüm numaralı veri göçü (`save-systems` skill'i)
+  6. **Çok katmanlı rekorlar:** Gün, hafta ve tüm zamanlar (yerel).
+  7. **Kıl payı kaçırma çerçevesi (mekanikten bağımsız):**
+     - Tur modülünün `kıl_payı` olayını dinler.
+     - Ağır çekim (zaman ölçeği) uygular.
+     - Yüzde gösterimi yapar ("%94").
+     - Tur sonunda "rekora X kaldı" bilgisini verir.
+  8. **Tur sonu ekranı iskeleti:** Skor, kırılan rekor katmanı, kıl payı özeti, "tekrar" ve "meta" düğmeleri.
+  9. **Geçici test mekaniği:** Altyapıyı doğrulamak için tek dokunuşlu en basit mekanik (ör. hareket eden çubuğu hedef bölgede durdurma).
+     - Bu bir oyun fikri değildir.
+     - `docs/TUR-ADAYLARI.md` adaylarından biri değildir; Sprint 2'de silinir.
+  10. **Headless testler** (`godot-gdscript-headless-testing`):
+      - Determinizm: aynı tohum + aynı girdi = aynı skor, 1.000 tekrar
+      - Tohum üretimi
+      - Kayıt ve geri yükleme
+      - Rekor katmanlarının gün ve hafta değişiminde doğru sıfırlanması
 - **"Bitti" tanımı:**
-  - APK cihazda kurulur ve açılır. Cihaz testi sizin tarafınızdan yapılır; bu ortamda Android emülatörü yoktur.
-  - Bir tur başlar, biter, yeniden başlar.
-  - Tur mantığı testleri headless olarak geçer.
-  - 3 kişilik hızlı oyun testi: "bir tur daha oynar mısın?" sorusuna en az 2 evet.
+  - Tek komutla debug APK üretiliyor. APK sizin telefonunuzda açılıyor ve test mekaniği oynanabiliyor.
+  - Test mekaniği tur modülü yuvasına takılı. Altyapıya dokunmadan başka bir modülle değiştirilebiliyor (en az bir sahte modülle doğrulanır).
+  - Determinizm testi geçiyor: aynı tohum ve girdi kaydı, masaüstünde ve Android'de aynı skoru üretiyor.
+  - Kıl payı kaçırma ağır çekimi ve yüzdesi test mekaniğinde görünüyor.
+  - Tüm headless testler geçiyor.
 - **Riskler:**
   - Android araçlarının boyutu (yaklaşık 1–2 GB) ve ortam disk sınırı
-  - Seçilen tur mekaniğinin eğlenceli çıkmaması → `prototype-fast` skill'iyle "devam / değiştir / bırak" kararı
-  - Konsept hâlâ açık: Sprint 0 başlamadan bir tur mekaniği seçilmelidir
+  - Cihazlar arası kayan nokta farkı → tamsayı/sabit noktalı hesap ve iki platformda replay karşılaştırması
+  - Arayüzün aşırı genel tasarlanması → sözleşme yalnızca yukarıdaki 5 öğeyle sınırlı tutulur, Sprint 2'de 3 prototiple doğrulanır
 
-### Sprint 1: Dikey dilim (bir tur + idle bağlantısı, tamamen cilalı)
+### Sprint 1: Fikirden bağımsız meta katman
 - **Tahmini süre:** 2 hafta
 - **Görevler:**
-  1. Asset seçimi (Kenney/OpenGameArt) ve `CREDITS.md`.
-  2. Görsel kimlik: palet, font, HUD (impeccable kuralları).
-  3. Tur cilası (`game-feel` skill'i): ekran sarsıntısı, vuruş anı duraklaması (hit-stop), kombo efektleri, ses (`audio-design`).
-  4. Idle katmanı: 2–3 üretici, kaynak, satın alma.
-  5. B + C bağlantısının uygulanması (bölüm 1.3): günlük çarpan, tur hedefleri, prestij açılımı.
-  6. Çevrimdışı ilerleme ve dönüş ekranı.
-  7. İlk prestij katmanı (1 adet).
-  8. Onboarding: ilk 30 saniye ve ilk 5 dakika akışı (bölüm 3).
-  9. Metinlerin humanizer + stop-slop geçişi.
-- **"Bitti" tanımı:**
-  - Yeni bir oyuncu, açıklama almadan ilk 5 dakikayı tamamlar (en az 5 kişiyle test).
-  - Tur → meta bağlantısını test oyuncularının çoğu kendi cümlesiyle anlatabilir.
-  - Ekonomi simülasyonunda 1.3'teki iki denge koşulu sağlanır.
-  - Hedef cihazda sabit 60 FPS (performans profili ile ölçülür).
-  - impeccable denetiminde kritik bulgu kalmaz.
-- **Riskler:**
-  - Idle ekonomisinin dengesi → hesap tablosuyla simülasyon ve büyüme eğrisi testi
-  - Cilanın kapsamı taşırması → zaman kutusu, yalnızca tur ve dönüş ekranı cilalanır
-
-### Sprint 2: Retention mekanikleri
-- **Tahmini süre:** 2 hafta
-- **Görevler:**
-  1. Günlük tohum ve günlük meydan okuma (eşit koşullu).
-  2. Çok katmanlı rekorlar: yerel + liderlik tablosu sunucusu (teknoloji açık karar).
-  3. Paylaşılabilir sonuç kartı: görsel + metin, Android paylaşım eklentisi.
-  4. Seri + ücretsiz dondurucu + 7 günlük döngüsel halka.
-  5. Yerel bildirimler:
-     - Android eklentisi ve izin akışı
+  1. **Idle ekonomisi:**
+     - Üreticiler ve kaynak
+     - Büyük sayı temsili (mantis + üs)
+  2. **B (günlük çarpan):**
+     - Günün en iyi turunun 7 günlük kişisel ortalamaya göre normalize edilmesi
+     - Taban ×1,0, tavan ×3,0
+     - 24 saat geçerlilik
+  3. **C (prestij):**
+     - Tur hedefleri, tur modülünün `skor_üret` çıktısındaki istatistiklerden tanımlanır; mekanikten bağımsızdır.
+     - Prestij açılımı, kalıcı bonuslar ve kural seti değişiklikleri
+  4. **Çevrimdışı ilerleme:**
+     - Kapanış zamanı ve monoton zaman kontrolü
+     - Üst sınır (açık karar 4)
+     - "Sen yokken" ekranı
+  5. **Ekonomi simülasyonu:** Farklı oyuncu profilleri (yalnızca idle, az tur, çok tur, usta) için 30 günlük ilerleme simülasyonu.
+  6. **Paylaşılabilir sonuç kartı şablonu:**
+     - Godot `Viewport` → PNG
+     - Mekanikten bağımsız alanlar: günlük numara, skor, rekor katmanı, kıl payı sayısı, tur zaman çizelgesi
+     - Metin + emoji ızgarası seçeneği
+     - Android paylaşım intent'i
+  7. **Bildirim altyapısı:**
+     - Yerel bildirim eklentisi
+     - Android 13+ izin akışı (bağlam içinde istenir)
      - Günde en fazla 2 bildirim, sessiz saatler
-     - Kişiselleştirilmiş zaman cihaz içinde hesaplanır
-  6. Günlük görevler + "bugünü tamamladın" ekranı.
-  7. Analitik olayları (oturum, tur, seri, paylaşım) ve KVKK/GDPR rıza ekranı.
-  8. Uzaktan yapılandırma (A/B testi altyapısı).
+  8. **Oturum ölçümü (yerel analitik):**
+     - Oturum başlangıç ve bitiş zamanları, oturum sayısı, tur sayısı, günlük toplam oynama süresi
+     - Veri yalnızca cihazda tutulur.
+     - Test raporları için debug ekranından dışa aktarılır (JSON/CSV).
+  9. **Ek: Seri ve günlük görevler** (sizin listenizde yoktu; fikirden bağımsız oldukları için buraya koydum):
+     - Seri sayacı, ücretsiz dondurucu, 7 günlük döngüsel halka
+     - "Bugünü tamamladın" ekranı
 - **"Bitti" tanımı:**
-  - Farklı iki cihaz aynı gün aynı tohumu üretir (otomatik test).
-  - Saat ileri/geri alma testleri geçer: seri ve çevrimdışı ödül sömürülemez.
-  - Paylaşım kartı en az 3 uygulamaya (WhatsApp, X, Instagram Stories) sorunsuz gider.
-  - Bildirim izni reddedildiğinde oyun sorunsuz çalışır.
-  - Analitik olayları panelde görünür.
+  - **Ekonomi simülasyonu kabul kriteri:** Her profilde en hızlı ilerleme turda gösterilen beceriden geliyor. Yalnızca idle profili, çarpansız durumda prestij açamıyor.
+  - Çevrimdışı ilerleme ve seri, saat ileri/geri alma testlerinde sömürülemiyor.
+  - Paylaşım kartı en az 3 uygulamaya (WhatsApp, X, Instagram Stories) sorunsuz gidiyor.
+  - Bildirim izni reddedildiğinde oyun sorunsuz çalışıyor.
+  - Oturum ölçümü, ana metriği (günlük toplam oynama süresi) telefonda doğru kaydediyor ve dışa aktarıyor.
 - **Riskler:**
-  - Godot'da Android bildirim ve paylaşım eklentilerinin bakım durumu (T3)
-  - Liderlik tablosunda hile (T5)
-  - Veri politikası uyumu (M3, H2)
+  - Godot Android bildirim ve paylaşım eklentilerinin bakım durumu (T3)
+  - Mekanik henüz yokken ekonomi parametrelerinin yanlış kalibre edilmesi → parametreler uzaktan yapılandırmaya veya tek bir ayar dosyasına alınır, Sprint 3'te yeniden ayarlanır
 
-### Sprint 3: Test, A/B denemeleri, mağaza hazırlığı
-- **Tahmini süre:** 2–3 hafta (kapalı test süresi dahil)
+### Sprint 2: Mekanik prototipleri
+- **Tahmini süre:** 2 hafta geliştirme + sizin telefon testleriniz (en az 3–5 gün önerilir)
+- **Ön koşul:** Hangi 3 adayın yazılacağını Sprint 1 sonunda **siz** seçeceksiniz. Adaylar `docs/TUR-ADAYLARI.md` dosyasında veya sizin önereceğiniz yeni adaylar arasından.
 - **Görevler:**
-  1. Google Play Console: uygulama kaydı, içerik derecelendirmesi (18+ hedef), Data safety formu, gizlilik politikası.
-  2. Kapalı test (closed testing). Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce kapalı test şartı vardır; güncel kural Play Console'da doğrulanmalıdır.
-  3. A/B testleri (en fazla 2–3 eşzamanlı):
-     - Günlük çarpan tavanı ve normalizasyon penceresi
+  1. Seçilen 3 aday, tur modülü yuvasına takılabilen kaba prototipler olarak yazılır.
+     - Görsel cila yok; yalnızca geçici şekiller.
+     - Her prototip günlük tohum, kıl payı olayı, skor istatistikleri ve meta bağlantısıyla çalışır.
+  2. Geçici test mekaniği kaldırılır.
+  3. Prototipler arasında geçiş yapılabilen tek bir test APK'sı hazırlanır.
+  4. Her prototip için test raporu:
+     - **Eğlence:** Oyuncu puanı (1–5) ve "bir tur daha oynar mısın?" oranı
+     - **Öğrenme süresi:** İlk başarılı tura kadar geçen süre
+     - **Kıl payı kaçırma hissi:** Tur başına kıl payı olayı sayısı ve oyuncunun fark edip etmediği
+     - **Ortalama oturum süresi ve oturum başına tur sayısı:** Yerel analitikten
+- **"Bitti" tanımı:**
+  - 3 prototip aynı APK'da çalışıyor; hiçbiri altyapı kodunu değiştirmeyi gerektirmedi. Bu, tur modülü arayüzünün doğrulamasıdır.
+  - 3 test raporu `docs/` altında yazılı.
+- **Riskler:**
+  - Az sayıda test oyuncusu → raporlar niteliksel karar desteğidir, istatistiksel kanıt değildir
+  - Bir adayın arayüze uymaması → arayüz yalnızca geriye uyumlu biçimde genişletilir
+
+### Sprint 3: Fikir seçimi (son karar)
+- **Tahmini süre:** 1 hafta (karar oturumu + seçilen mekaniğin ekonomiye yeniden kalibrasyonu)
+- **Görevler:**
+  1. Prototipleri telefonunuzda test etmeniz.
+  2. Mekanik, isim, tema ve görsel kimliğin birlikte belirlenmesi. Ses modu dahil tüm fikirler bu aşamada değerlendirilir.
+  3. Seçimin tasarım ilkeleri (İ1–İ5, `docs/TUR-ONERISI.md` 6.4) ile kontrolü.
+  4. Seçilen mekanik için:
+     - Ekonomi parametrelerinin yeniden ayarı
+     - Algoritmik zorluk ayarı (karma içerik modeli, bölüm 4.5)
+- **"Bitti" tanımı:**
+  - Mekanik, isim, tema ve görsel yön yazılı olarak sabitlendi.
+  - Ekonomi simülasyonu seçilen mekaniğin gerçek skor dağılımıyla yeniden geçti.
+- **Riskler:**
+  - Hiçbir prototipin yeterli olmaması → Sprint 2'ye bir tur daha (yeni 1–2 aday)
+  - Seçilen temanın ses ağırlıklı olması → ses asset'i ve erişilebilirlik ek kapsamı
+
+### Sprint 4: Cila ve yayın
+- **Tahmini süre:** 4 hafta (Google Play kapalı test süresi dahil)
+- **Görevler:**
+  1. **Görsel kimlik:**
+     - Kenney/OpenGameArt asset'leri, `CREDITS.md`
+     - impeccable kuralları ve ekran görüntüsü denetimi
+     - Tur cilası (`game-feel`), ses (`audio-design`)
+  2. **Metinler:** humanizer → stop-slop → `docs/TURKCE-METIN-KURALLARI.md`.
+  3. **Onboarding:** İlk 30 saniye ve ilk 5 dakika akışı (bölüm 3).
+  4. **Ek: Liderlik tablosu sunucusu ve analitik/A/B aracı** (sizin listenizde yoktu; açık karar 5 ve 6'ya bağlı):
+     - Sunucu tarafı rekorlar ve replay doğrulaması
+     - Uzaktan yapılandırma
+     - KVKK/GDPR rıza ekranı
+  5. **A/B testleri** (en fazla 2–3 eşzamanlı):
+     - Günlük çarpan tavanı
      - İlk tur zorluğu
      - Bildirim metni ve zamanı
-  4. Metrik panosu: D1/D7/D30, oturum süresi, günlük oturum sayısı (bölüm 7).
-  5. Hata ve çökme raporlama.
-  6. Mağaza sayfası: ekran görüntüleri, kısa video, açıklama (humanizer + stop-slop).
-  7. İmzalı yayın paketi (AAB), hedef API seviyesi uyumu.
-  8. Sorumlu tasarım ayarları: oturum hatırlatıcısı, bildirim sessiz saatleri.
+  6. **Mağaza hazırlığı:**
+     - Play Console kaydı, içerik derecelendirmesi
+     - Data safety formu, gizlilik politikası
+     - Mağaza sayfası
+     - İmzalı AAB, hedef API seviyesi
+  7. **Kapalı test:** Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce kapalı test şartı vardır; güncel kural Play Console'da doğrulanmalıdır.
+  8. **Sorumlu tasarım ayarları:** Oturum hatırlatıcısı, bildirim sessiz saatleri.
 - **"Bitti" tanımı:**
-  - Kapalı test grubunda D1 ve D7 ölçülmüş ve rapora geçmiş.
-  - Data safety formu, gizlilik politikası ve uygulama davranışı birbiriyle tutarlı.
+  - Kapalı test grubunda ana metrik (günlük toplam oynama süresi), D1/D7 ve paylaşım oranı ölçüldü.
+  - Data safety formu, gizlilik politikası ve uygulama davranışı tutarlı.
+  - impeccable denetiminde kritik bulgu yok.
+  - Tüm metinler üç aşamalı metin kontrolünden geçti.
   - Play Console ön inceleme uyarısı yok.
-  - Çökme oranı Play'in "kötü davranış" eşiğinin altında.
 - **Riskler:**
   - Kapalı test için yeterli test kullanıcısı bulunamaması
   - Küçük örneklemde A/B sonuçlarının anlamsız çıkması → istatistiksel anlamlılık eşiği önceden belirlenir
+  - D30, kapalı test süresinde ölçülemez → yayın sonrası izlenir
 
-**Toplam tahmini süre:** 7–8 hafta. Konsept kararı ve test kullanıcısı bulma süresi buna dahil değildir.
+### Süre özeti
+
+| Sprint | Geliştirme | Sizin süreniz | Not |
+|---|---|---|---|
+| 0: Altyapı | 2 hafta | APK testi (1 gün) | Android araçları dahil |
+| 1: Meta katman | 2 hafta | Aday seçimi (Sprint sonunda) | |
+| 2: Prototipler | 2 hafta | Telefon testi (3–5 gün) | 3 prototip |
+| 3: Fikir seçimi | 1 hafta | Karar oturumu | |
+| 4: Cila ve yayın | 4 hafta | Kapalı test koordinasyonu | Kapalı test süresi dahil |
+| **Toplam** | **11 hafta** | **+ yaklaşık 1–2 hafta** | Önceki plan: 7–8 hafta |
+
+**Artışın nedenleri:**
+- Mekaniklerin takılabileceği modüler altyapı (+1 hafta)
+- 3 prototip (+2 hafta)
+- Ayrı fikir seçim sprinti (+1 hafta)
 
 ---
 
 ## 7. Metrikler ve hedefler
 
-> **Önemli:** Aşağıdaki değerler **tasarım hedefidir, ölçüm değildir**. Gerçek değerler Sprint 3'teki kapalı test ve A/B denemeleriyle ölçülecektir. Hedefler tutmazsa önce onboarding ve bağlama modeli parametreleri ayarlanır.
+> **Önemli:** Aşağıdaki değerler **tasarım hedefidir, ölçüm değildir**. Gerçek değerler Sprint 2'deki prototip testleri (yerel analitik) ve Sprint 4'teki kapalı testle ölçülecektir.
 
-| Metrik | Hedef | Ölçüm tanımı | İlk müdahale noktası |
-|---|---|---|---|
-| D1 retention | ≥ %40 | Kurulumdan sonraki takvim gününde en az 1 oturum | İlk 5 dakika akışı, ilk tur zorluğu |
-| D7 retention | ≥ %20 | 7. günde en az 1 oturum | Seri, günlük çarpan, ilk prestij zamanı |
-| D30 retention | ≥ %10 | 30. günde en az 1 oturum | Prestij derinliği, haftalık etkinlik |
-| Ortalama oturum süresi | 5–8 dk | Ön plana gelişten arka plana gidişe | Tur uzunluğu, meta ekran yoğunluğu |
-| Günlük oturum sayısı (DAU başına) | ≥ 3 | Aynı gün içindeki ayrı oturumlar (30 dk boşluk = yeni oturum) | Çevrimdışı ödül sınırı, bildirim |
-| Tur / oturum | ≥ 4 | — | "Bir tur daha" akışı |
-| Günlük meydan okuma tamamlama | ≥ %50 (DAU) | — | Meydan okuma görünürlüğü |
-| Paylaşım oranı | ≥ %5 (günlük meydan okumayı bitirenler) | Paylaşım düğmesine basıp intent'i tamamlayan | Kart tasarımı |
-| Bildirim izni kabul oranı | ≥ %50 | — | İzin isteme anı |
+### 7.1 Ana metrik
+| Metrik | Hedef | Ölçüm tanımı |
+|---|---|---|
+| **Günlük toplam oynama süresi (DAU başına)** | **≥ 15 dk** | Günlük oturum sayısı × ortalama oturum süresi. Oturum: ön plandan arka plana; 30 dk'dan uzun boşluk yeni oturum sayılır |
 
-**Not:** Oturum süresi, günlük oturum, tur, paylaşım ve izin hedefleri benim önerimdir; dış kaynaklı sektör ortalaması değildir. Onayınıza tabidir.
+- 15 dakikalık hedef, aşağıdaki iki bileşen hedefinin alt sınırlarının çarpımından türetildi: 3 oturum × 5 dk.
+- Bu hedef benim önerimdir; onayınıza tabidir (açık karar 12).
+
+**Bileşenler:**
+| Bileşen | Hedef | İlk müdahale noktası |
+|---|---|---|
+| Günlük oturum sayısı (DAU başına) | ≥ 3 | Çevrimdışı ödül sınırı, bildirim, günlük çarpan |
+| Ortalama oturum süresi | 5–8 dk | Tur uzunluğu, "bir tur daha" akışı, meta ekran yoğunluğu |
+| Oturum başına tur sayısı | ≥ 4 | Anında yeniden başlatma, kıl payı geri bildirimi |
+
+### 7.2 İkincil metrikler
+| Metrik | Hedef | Ölçüm tanımı |
+|---|---|---|
+| D30 retention | ≥ %10 | 30. günde en az 1 oturum |
+| Paylaşım oranı | ≥ %5 | Günlük meydan okumayı bitirenler içinde paylaşım akışını tamamlayanlar |
+
+### 7.3 İzleme metrikleri
+| Metrik | Hedef |
+|---|---|
+| D1 retention | ≥ %40 |
+| D7 retention | ≥ %20 |
+| Günlük meydan okuma tamamlama | ≥ %50 (DAU) |
+| Bildirim izni kabul oranı | ≥ %50 |
+
+**Sorumlu tasarım notu:** Ana metrik oynama süresidir. Ancak oturum hatırlatıcısı ve bildirim sessiz saatleri kapsam dışı bırakılmaz. Bu ayarlar mağaza ve itibar riskine karşı sigortadır (H6).
 
 ---
 
@@ -347,14 +453,17 @@
 
 | # | Risk | Olasılık | Etki | Önlem |
 |---|---|---|---|---|
-| T1 | Godot Android dışa aktarımında SDK/JDK uyumsuzluğu | Orta | Yüksek | Sprint 0'da ilk iş APK; sürümler `setup-godot.sh`'te sabitlenir |
+| T1 | Godot Android dışa aktarımında SDK/JDK uyumsuzluğu | Orta | Yüksek | Sprint 0'ın ilk görevi APK; sürümler `setup-godot.sh`'te sabitlenir |
 | T2 | Bu ortamda Android cihaz/emülatör yok | Kesin | Orta | Cihaz testleri sizin cihazınızda; mantık testleri headless |
-| T3 | Bildirim ve paylaşım için Godot Android eklentisi gerekir; eklentilerin bakımı belirsiz | Orta | Orta | Sprint 2 başında eklenti doğrulaması; gerekirse küçük özel Android eklentisi |
+| T3 | Bildirim ve paylaşım için Godot Android eklentisi gerekir; eklentilerin bakımı belirsiz | Orta | Orta | Sprint 1 başında eklenti doğrulaması; gerekirse küçük özel Android eklentisi |
 | T4 | Saat manipülasyonu ile çevrimdışı ödül ve seri sömürüsü | Yüksek | Orta | Monoton zaman kontrolü, sunucu saati, çevrimdışı sınırı |
 | T5 | Liderlik tablosunda hile | Yüksek | Orta | Sunucuda skor makul aralık kontrolü; günlük tohumda girdi kaydı (replay) doğrulaması (opsiyonel) |
 | T6 | Idle büyük sayılar (float taşması) | Orta | Orta | Mantis + üs temsili; AD'nin büyük sayı mantığı referans (kod kopyalanmaz) |
 | T7 | Ekonomi dengesizliği (idle turu ezer) | Yüksek | Yüksek | Simülasyon tablosu, uzaktan yapılandırma ile canlı ayar |
 | T8 | Ortamın geçici olması (konteyner silinir) | Kesin | Düşük | Her adım commit + push; araçlar betikle yeniden kurulur |
+| T9 | Cihazlar arası determinizm (kayan nokta farkı) | Orta | Yüksek | Sabit adımlı, tamsayı/sabit noktalı çekirdek; masaüstü ve Android'de replay karşılaştırma testi (Sprint 0) |
+| T10 | Tur modülü arayüzünün bazı mekaniklere uymaması | Orta | Orta | Sözleşme dar tutulur; Sprint 2'de 3 farklı prototiple doğrulanır |
+| T11 | Mekanik seçilmeden kalibre edilen ekonominin yanlış çıkması | Yüksek | Orta | Parametreler tek ayar dosyasında; Sprint 3'te gerçek skor dağılımıyla yeniden ayarlanır |
 
 ### 8.2 Mağaza politikası riskleri
 
@@ -362,7 +471,7 @@
 |---|---|---|
 | M1 | Ücretli rastgele ödül (loot box) | Ücretli rastgelelik yok. Rastgele ödüller yalnızca oynanışla kazanılır [K19][K20] |
 | M2 | Gerçek değerli ödül veya kumar algısı | Ödüller oyun içi ve aktarılamaz [K21] |
-| M3 | Data safety formu ile gerçek veri akışının uyumsuzluğu | Analitik SDK'larının topladığı veri listesi Sprint 2'de belgelenir, form ona göre doldurulur |
+| M3 | Data safety formu ile gerçek veri akışının uyumsuzluğu | Sprint 1'deki yerel analitik cihaz dışına veri göndermez. Sprint 4'te eklenecek analitik SDK'larının topladığı veri listesi belgelenir, form ona göre doldurulur |
 | M4 | Bildirim kötüye kullanımı / bildirimde reklam | Günde en fazla 2 bildirim, reklamsız, izin bağlam içinde istenir [K22] |
 | M5 | Aldatıcı davranış: sahte sayaç, sahte kıtlık | Tüm süreler gerçek takvim ve sunucu saatine bağlı |
 | M6 | Ödüllü reklamlar (kullanılırsa) | İsteğe bağlı, sabit ve önceden gösterilen ödül |
@@ -385,17 +494,34 @@
 
 ## 9. Açık kararlar (sizden beklenenler)
 
-1. ~~Bağlama modeli~~ → **Karar verildi: B + C** (bölüm 1.3).
-2. **Tur mekaniği:** Adaylar `docs/TUR-ADAYLARI.md` dosyasında. Seçiminiz bekleniyor.
-3. **Günlük meydan okumada deneme kuralı:** sınırsız deneme + en iyi skor, ya da yalnızca ilk deneme.
-4. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
-5. **Liderlik tablosu altyapısı:** Google Play Games Services leaderboards, kendi sunucu (ör. Supabase / Firebase), ya da yalnızca yerel rekor + paylaşım kartı (sunucusuz ilk sürüm).
-6. **Analitik ve A/B aracı:** Firebase (Analytics + Remote Config), GameAnalytics, ya da başka bir araç.
-7. **Gelir modeli:** reklamsız ücretli, ödüllü reklam, kozmetik satın alma, ya da ilk sürümde gelir yok. Bu karar M1, M6 ve H3 kapsamını belirler.
-8. **Oyun dili:** yalnızca Türkçe, yalnızca İngilizce, ya da ikisi birden. Türkçe metinler `docs/TURKCE-METIN-KURALLARI.md` kurallarından geçer (bölüm 5.3).
-9. **18+ hedefinin anlamı:** İçerik gerçekten 18+ mı (derecelendirme), yoksa yalnızca hedef pazarlama kitlesi mi?
-10. **Ses kaynakları:** Kenney/OpenGameArt ses paketleri yeterli mi, yoksa eksikte `asset-gen` ile yerel ses üretimine izin var mı?
-11. **Ekip ve süre:** Sprint sürelerindeki "1 geliştirici + Claude" varsayımı doğru mu? Hedef yayın tarihi var mı?
-12. **Metrik hedefleri:** Bölüm 7'deki ek hedefler (oturum süresi 5–8 dk, günlük ≥ 3 oturum vb.) onaylanıyor mu?
-13. **Test cihazı:** Sprint 0'da APK'yı hangi Android cihazda test edeceksiniz (Android sürümü)?
-14. **Varsayılan branch:** GitHub'da varsayılan branch hâlâ `ccr-2005de84-r2ugcc`. `main` yapmanız önerilir (repo Settings → Default branch). Benim bu ayarı değiştirme aracım yok.
+**Karar verilenler:**
+- ~~Tür~~ → 1 + 3 (kesin)
+- ~~Bağlama modeli~~ → B + C
+- ~~Ana metrik~~ → Günlük toplam oynama süresi
+
+**Sprint 0'dan önce:**
+1. **Sprint 0'a başlama onayı.**
+2. **Test cihazı:** APK'yı hangi Android telefonda test edeceksiniz (model ve Android sürümü)? Hedef API seviyesi ve performans hedefi buna göre ayarlanır.
+
+**Sprint 1 sırasında:**
+3. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
+4. **Metrik hedefleri:** Bölüm 7'deki hedefler onaylanıyor mu (ana metrik ≥ 15 dk, günlük ≥ 3 oturum, oturum 5–8 dk)?
+
+**Sprint 1 sonunda:**
+5. **Prototiplenecek 3 aday:** `docs/TUR-ADAYLARI.md` dosyasından veya sizin önereceğiniz yeni adaylar arasından.
+
+**Sprint 3'te (fikir seçimi):**
+6. **Mekanik, isim, tema, görsel kimlik:** Ses modu dahil.
+7. **Oyun dili:** yalnızca Türkçe, yalnızca İngilizce, ya da ikisi birden.
+8. **Ses kaynakları:** Kenney/OpenGameArt ses paketleri yeterli mi, yoksa `asset-gen` ile yerel ses üretimine izin var mı?
+
+**Sprint 4'ten önce:**
+9. **Günlük meydan okumada deneme kuralı:** sınırsız deneme + en iyi skor, ya da yalnızca ilk deneme.
+10. **Liderlik tablosu altyapısı:** Google Play Games Services, kendi sunucu, ya da yalnızca yerel rekor + paylaşım kartı.
+11. **Analitik ve A/B aracı:** Firebase, GameAnalytics veya başka bir araç.
+12. **Gelir modeli:** reklamsız ücretli, ödüllü reklam, kozmetik satın alma, ya da ilk sürümde gelir yok. M1, M6 ve H3 kapsamını belirler.
+13. **18+ hedefinin anlamı:** İçerik derecelendirmesi mi, yoksa yalnızca pazarlama kitlesi mi?
+
+**Genel:**
+14. **Ekip ve süre:** "1 geliştirici + Claude" varsayımı doğru mu? Hedef yayın tarihi var mı?
+15. **Varsayılan branch:** GitHub'da varsayılan branch hâlâ `ccr-2005de84-r2ugcc`. `main` yapmanız önerilir (repo Settings → Default branch). Benim bu ayarı değiştirme aracım yok.
