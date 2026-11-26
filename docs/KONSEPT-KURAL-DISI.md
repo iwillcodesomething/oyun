@@ -1,6 +1,6 @@
 # Konsept: "Kural Dışı" (çalışma adı)
 
-- **Durum (2026-11-26):** Kullanıcı fikri beğendi ("gerçekten tutabilir") ama "hâlâ bir şey eksik" dedi. **Onaylanmadı.** Kod yazılmadı.
+- **Durum (2026-11-26):** **ONAYLANDI.** Kullanıcı üç eksik teşhisinin (A, B, C) hepsine katıldı ve Claude'un önerisini onayladı: **B + C şimdi, A ilk sezon güncellemesinde.** Taslak "his" prototipi kapsamı da aynı mesajla onaylandı (bkz. "İlk prototip kapsamı").
 - **Kökeni:**
   - Sprint 2'deki üç prototip telefon testinde reddedildi (sıkıcı, basit, Aday 2 Chrome Dino'ya benziyor; bkz. `docs/test/SPRINT2-PROTOTIP-TEST.md`).
   - Kullanıcının yön tercihi: fizik + yıkım, kaos, belirsizlik, karşı gelme, oyuncuların birbirinin zihnini okuması.
@@ -21,7 +21,15 @@ Her gün şehirde saçma bir yasa ilan edilir. Oyuncu 60 saniyede o yasayı en b
 - **Rekabet ve paylaşım:** Aynı gün, aynı yasa, aynı meydan. Skor tablosu. Paylaşım kartında kaos zincirinin tekrar görüntüsü ve özeti.
 - **Meta (mevcut altyapı):** İsyanlar takipçi kazandırır. Takipçiler idle üretim yapar (afiş, ortalığı karıştırma). Prestij = isyan seviyesi; yeni mahalle ve yasalar açar.
 
-## "Eksik" için Claude'un önerisi (kullanıcıya sunuldu, cevap bekleniyor)
+## "Eksik" teşhisi ve karar (2026-11-26, onaylı)
+
+| | Teşhis | Çözüm | Zamanlama |
+|---|---|---|---|
+| **B** | 60 saniyenin içinde karar yok | **Sabıka ve kaçış:** Kaos puanı "sabıka" olarak birikir, henüz senin değildir. Saklanma noktasına (çalı) ulaşınca kasaya geçer. Yakalanırsan birikmiş sabıka gider. Tur bittiğinde kasaya girmemiş sabıka sayılmaz. Sabıkası olmayan oyuncuya bekçi dokunmaz. | Çekirdek; ilk prototipte |
+| **C** | Dünya tepki vermiyor | **Yaşayan şehir:** Dün herkesin çıkardığı toplam kaos bugünün yasasını belirler ("Dün 41.230 karpuz patladı. Bugün karpuz yasak."). Sunucuda yalnızca sayaç toplanır. | Sprint 3–4 (sunucu sayaç) |
+| **A** | İnsanlar yok | "Bekçi ol, isyancı ol" (aşağıda) | İlk sezon güncellemesi. Gerekçe: soğuk başlangıç (ilk haftalarda tuzak kuracak oyuncu yok), sunucu, moderasyon ve adalet maliyeti |
+
+## A: "Bekçi ol, isyancı ol" (ilk sezona ertelendi)
 **Diğer insanlar eksik.** Önerilen ekleme: **"Bekçi ol, isyancı ol"** (asenkron, gerçek zamanlı sunucu gerektirmez):
 - Her oyuncu gün sonunda yarının meydanına kendi bekçisini veya tuzağını yerleştirir ("Karpuz tezgâhına pusu kurayım").
 - Ertesi gün herkes, başka oyuncuların kurduğu bekçilere karşı oynar. Tuzağın birini yakalarsa puan.
