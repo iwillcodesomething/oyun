@@ -2,6 +2,7 @@
 
 - **Tarih:** 2026-11-26
 - **Tür kararı:** 1 + 3 birleşimi. Günlük meydan okumalı beceri oyunu ile idle/prestij katmanı.
+- **Bağlama modeli kararı (2026-11-26):** B + C. Günün en iyi turu idle çarpanını belirler (B). Prestij yalnızca tur hedefleriyle açılır (C). Günlük meydan okumada meta bonuslar kapalıdır.
 - **Zorunlu şart:** İki katman birbirine bağlıdır. Kısa turdaki performans, idle/prestij ilerlemesini doğrudan besler.
 - **Kapsam dışı:** Konsept (tema, karakter, oyun adı) sabitlenmedi. Bu doküman tür çerçevesinde konseptten bağımsızdır.
 - **Hedef kitle:** 18+.
@@ -25,7 +26,7 @@
 - **Meta katmanın sağladığı:** Geri dönüş nedeni, D7 ve D30, uzun vadeli hedef.
 - **Bağlantının amacı:** Oyuncunun beceriyle elde ettiği sonuç, kalıcı ilerlemeye dönüşür. Tur "boşa" oynanmaz. Idle katmanı da oyuncuyu yeniden tura çağırır.
 
-### 1.2 Bağlama modelleri (seçim sizindir)
+### 1.2 Bağlama modelleri (değerlendirilen seçenekler)
 
 | Model | Tur → Meta | Meta → Tur | Güçlü yön | Zayıf yön / risk |
 |---|---|---|---|---|
@@ -34,10 +35,40 @@
 | **C. Prestij yakıtı modeli** | Prestij yalnızca tur kilometre taşlarıyla açılır (ör. "tek turda 30 kombo"). Prestij puanı tur performansıyla hesaplanır | Prestij bonusları turun kurallarını değiştirir: yeni mekanik, ek süre, yeni kombo seviyesi | İki katman da birbirine ihtiyaç duyar; en derin bağlantı | Denge en zor model; günlük meydan okuma adaletini bozabilir |
 | **D. Çift yönlü donanım modeli** | Tur skoru kaynak verir (A gibi) | Idle katmanı turda kullanılacak tek seferlik "donanım" üretir: ek can, bonus süre | Sürekli döngü: tur → üretim → güçlü tur | Pay-to-win algısı; günlük liderlik tablosunda ayrım şart |
 
-- **Önerim:** B + C birleşimi.
-  - Günlük çarpan (B) her gün geri gelmeyi sağlar.
-  - Prestij yakıtı (C) haftalık ve uzun vadeli derinlik sağlar.
-  - Günlük meydan okuma, meta bonuslardan bağımsız eşit koşullu oynanır (bkz. 4.1).
+- **Karar: B + C.** A ve D uygulanmayacak.
+
+### 1.3 Seçilen model: B + C tasarım kuralları
+
+**B: Günlük çarpan**
+- **Kaynak:** Günün en iyi tur skoru, o günün tüm turlarından seçilir (serbest mod dahil). Günlük meydan okuma ayrı tutulur (bkz. aşağıdaki kural).
+- **Çarpanın hesabı:** En iyi skor, oyuncunun kendi son 7 günlük ortalamasına göre normalize edilir. Böylece çarpan, mutlak becerinin değil o günkü kişisel performansın ölçüsü olur; yeni oyuncu ile usta oyuncu aynı ölçekte kalır.
+- **Taban ve tavan:**
+  - Taban çarpan ×1,0'dır; kötü gün cezalandırmaz.
+  - Tavan sınırlıdır (ilk ayar ×3,0); uzaktan yapılandırmayla ayarlanır.
+- **Geçerlilik süresi:**
+  - Çarpan, sonraki 24 saat boyunca idle üretime ve çevrimdışı ilerlemeye uygulanır.
+  - Gün içinde daha iyi tur gelirse çarpan anında yükselir; düşmez.
+- **Kalıcı küçük bonus:** Tüm zamanlar rekoru kırıldığında kalıcı +%2 üretim eklenir (ilk ayar, üst sınırlı).
+- **Görünürlük:** Ana ekranda "Bugünkü çarpan ×1,8 → en iyi turunu geç, artsın" bilgisi gösterilir.
+
+**C: Prestij yakıtı**
+- **Tur hedefleri:** Prestij yalnızca tur hedefleri tamamlanınca açılır. Örnekler: "tek turda 30 kombo", "hatasız 45 saniye", "skor X".
+- **Hedefin zorluğu:** Hedefler her prestij katmanında zorlaşır. İdle üretimiyle satın alınamaz.
+- **Prestij puanı:** Puan, tur hedefinin ne kadar aşıldığına ve idle ilerlemesine birlikte bağlıdır. Formül Sprint 1'de simülasyonla belirlenecek.
+- **Prestij bonusları turu değiştirir:**
+  - Yeni kural varyasyonu, ek kombo seviyesi, yeni görsel tema
+  - Ham güç bonusu (ör. ek süre) yalnızca serbest modda etkilidir
+- **İlk prestij:** 3–5. günde hedeflenir.
+
+**Günlük meydan okuma kuralı (eşit koşul)**
+- Günlük meydan okumada çarpan, prestij bonusları ve kural avantajları kapalıdır. Herkes aynı tohum ve aynı kurallarla oynar.
+- Günlük meydan okuma skoru B çarpanını besler, ancak normalize edilmiş haliyle. Böylece günlük meydan okuma oynamak da meta katmana katkı sağlar.
+- Liderlik tablosu yalnızca günlük meydan okuma skorunu gösterir.
+
+**Denge koruması**
+- Idle üretimi, çarpansız durumda tek başına prestij açamaz.
+- Turda gösterilen beceri her zaman en hızlı ilerleme yoludur.
+- Bu iki koşul Sprint 1 ekonomi simülasyonunun kabul kriteridir.
 - **Uyarı (tüm modeller):** Idle katmanının tur becerisinden bağımsız sonsuz büyümesi engellenmelidir. Aksi halde tür, sıradan bir idle oyununa dönüşür.
 
 ---
@@ -61,7 +92,7 @@
 |---|---|
 | Günlük tohum | Herkes aynı gün aynı meydan okumayı oynar (SPD `initSeed`) |
 | Günlük rekor | "Bugünün rekoru" her gün sıfırlanır; sık yeni rekor hissi (lila `StormHigh`) |
-| Günlük çarpan | Model B seçilirse günün en iyi turu idle çarpanını belirler |
+| Günlük çarpan | Günün en iyi turu sonraki 24 saatin idle çarpanını belirler (Model B, bölüm 1.3) |
 | Çevrimdışı ödül ekranı | Dönüşte "sen yokken üretilen" özeti (AD `AwayProgress`) |
 | Seri | Günlük meydan okumayı bitirince seri +1; ücretsiz dondurucu [K7] |
 | Bildirim | Günde en fazla 1–2: "seri bitmek üzere", "depo doldu" |
@@ -71,7 +102,7 @@
 | Kanca | Mekanizma |
 |---|---|
 | Haftalık rekor ve sıralama | Hafta sonunda sıfırlanan tablo |
-| Prestij katmanları | Her katman yeni mekanik açar (AD `big-crunch.js`, `eternity.js`) |
+| Prestij katmanları | Yalnızca tur hedefleriyle açılır; her katman yeni tur mekaniği açar (Model C; AD `big-crunch.js` mantığı) |
 | Koleksiyon / başarım | Başarımlar kalıcı küçük güç verir (AD `_power`) |
 | 7 günlük döngüsel seri hedefi | Haftalık tamamlanan seri halkası (Pokémon GO modeli [K17]) |
 | Süreli etkinlik | Gerçek takvime bağlı, sonra yeniden gelen özel kural setleri |
@@ -105,7 +136,7 @@
 
 ### 3.4 İlk hafta
 - **Gün 2–3:** İlk prestij açılımına yaklaşma. İlerleme barı görünür.
-- **Gün 3–5:** İlk prestij. Yeni bir tur mekaniği açılır (Model C seçilirse).
+- **Gün 3–5:** İlk tur hedefi tamamlanır, ilk prestij yapılır, yeni bir tur kural varyasyonu açılır (Model C).
 - **Gün 7:** 7 günlük seri halkası tamamlanır, büyük ödül verilir, halka yeniden başlar.
 - **Hafta sonu:** Haftalık sıralama kapanır, kişisel haftalık rekor özeti gelir.
 
@@ -143,7 +174,7 @@
 - **Dönüş ekranı:** "Sen yokken" özeti (AD `AwayProgress`).
 - **Prestij:**
   - İlerleme sıfırlanır, kalıcı prestij puanı verilir.
-  - Puan tur performansıyla bağlıdır (seçilen bağlama modeline göre).
+  - Prestij yalnızca tur hedefleriyle açılır; puan tur performansına ve idle ilerlemesine bağlıdır (bölüm 1.3).
   - İlk prestij 3–5. günde hedeflenir.
 
 ### 4.5 Karma içerik modeli
@@ -184,7 +215,7 @@
 - Tüm oyun içi metinler, bildirimler ve mağaza açıklaması önce `humanizer`, sonra `stop-slop` kurallarından geçirilir.
 - **Ton:** Kısa, doğrudan, abartısız. Örnek: "Rekor! 🔥🔥🔥" yerine "Haftanın en iyisi. 3.420."
 - **Bildirim:** Suçlama ve baskı dili kullanılmaz ("seni özledik 😢" yok). Bilgi verilir: "Serin 3 saat sonra bitiyor."
-- **Kısıt:** humanizer ve stop-slop İngilizce kalıplara göre yazılmıştır. Türkçe metinde kuralların yalnızca evrensel kısmı uygulanabilir. Dil kararı açıktır (bölüm 9).
+- **Türkçe tamamlayıcı:** humanizer ve stop-slop İngilizce kalıplara göre yazılmıştır. Türkçe metinler ayrıca `docs/TURKCE-METIN-KURALLARI.md` kurallarından geçer. Sıra: humanizer → stop-slop → Türkçe kurallar.
 
 ---
 
@@ -223,7 +254,7 @@
   2. Görsel kimlik: palet, font, HUD (impeccable kuralları).
   3. Tur cilası (`game-feel` skill'i): ekran sarsıntısı, vuruş anı duraklaması (hit-stop), kombo efektleri, ses (`audio-design`).
   4. Idle katmanı: 2–3 üretici, kaynak, satın alma.
-  5. Seçilen bağlama modelinin (bölüm 1.2) uygulanması.
+  5. B + C bağlantısının uygulanması (bölüm 1.3): günlük çarpan, tur hedefleri, prestij açılımı.
   6. Çevrimdışı ilerleme ve dönüş ekranı.
   7. İlk prestij katmanı (1 adet).
   8. Onboarding: ilk 30 saniye ve ilk 5 dakika akışı (bölüm 3).
@@ -231,6 +262,7 @@
 - **"Bitti" tanımı:**
   - Yeni bir oyuncu, açıklama almadan ilk 5 dakikayı tamamlar (en az 5 kişiyle test).
   - Tur → meta bağlantısını test oyuncularının çoğu kendi cümlesiyle anlatabilir.
+  - Ekonomi simülasyonunda 1.3'teki iki denge koşulu sağlanır.
   - Hedef cihazda sabit 60 FPS (performans profili ile ölçülür).
   - impeccable denetiminde kritik bulgu kalmaz.
 - **Riskler:**
@@ -268,7 +300,7 @@
   1. Google Play Console: uygulama kaydı, içerik derecelendirmesi (18+ hedef), Data safety formu, gizlilik politikası.
   2. Kapalı test (closed testing). Yeni kişisel geliştirici hesaplarında üretime çıkmadan önce kapalı test şartı vardır; güncel kural Play Console'da doğrulanmalıdır.
   3. A/B testleri (en fazla 2–3 eşzamanlı):
-     - Bağlama modeli parametresi
+     - Günlük çarpan tavanı ve normalizasyon penceresi
      - İlk tur zorluğu
      - Bildirim metni ve zamanı
   4. Metrik panosu: D1/D7/D30, oturum süresi, günlük oturum sayısı (bölüm 7).
@@ -353,17 +385,17 @@
 
 ## 9. Açık kararlar (sizden beklenenler)
 
-1. **Bağlama modeli:** A, B, C, D veya birleşim. Önerim B + C (bölüm 1.2).
-2. **Tur mekaniği / konsept:** Sprint 0 başlamadan bir tur mekaniği seçilmelidir. "Tutturamazsan Düşersin" adaylardan biridir. Benden 3–5 aday tur mekaniği önerisi ister misiniz?
+1. ~~Bağlama modeli~~ → **Karar verildi: B + C** (bölüm 1.3).
+2. **Tur mekaniği:** Adaylar `docs/TUR-ADAYLARI.md` dosyasında. Seçiminiz bekleniyor.
 3. **Günlük meydan okumada deneme kuralı:** sınırsız deneme + en iyi skor, ya da yalnızca ilk deneme.
 4. **Çevrimdışı ilerleme üst sınırı:** 8 saat, 12 saat veya başka bir değer.
 5. **Liderlik tablosu altyapısı:** Google Play Games Services leaderboards, kendi sunucu (ör. Supabase / Firebase), ya da yalnızca yerel rekor + paylaşım kartı (sunucusuz ilk sürüm).
 6. **Analitik ve A/B aracı:** Firebase (Analytics + Remote Config), GameAnalytics, ya da başka bir araç.
 7. **Gelir modeli:** reklamsız ücretli, ödüllü reklam, kozmetik satın alma, ya da ilk sürümde gelir yok. Bu karar M1, M6 ve H3 kapsamını belirler.
-8. **Oyun dili:** yalnızca Türkçe, yalnızca İngilizce, ya da ikisi birden. Metin araçlarının etkinliği buna bağlıdır (bölüm 5.3).
+8. **Oyun dili:** yalnızca Türkçe, yalnızca İngilizce, ya da ikisi birden. Türkçe metinler `docs/TURKCE-METIN-KURALLARI.md` kurallarından geçer (bölüm 5.3).
 9. **18+ hedefinin anlamı:** İçerik gerçekten 18+ mı (derecelendirme), yoksa yalnızca hedef pazarlama kitlesi mi?
 10. **Ses kaynakları:** Kenney/OpenGameArt ses paketleri yeterli mi, yoksa eksikte `asset-gen` ile yerel ses üretimine izin var mı?
 11. **Ekip ve süre:** Sprint sürelerindeki "1 geliştirici + Claude" varsayımı doğru mu? Hedef yayın tarihi var mı?
 12. **Metrik hedefleri:** Bölüm 7'deki ek hedefler (oturum süresi 5–8 dk, günlük ≥ 3 oturum vb.) onaylanıyor mu?
 13. **Test cihazı:** Sprint 0'da APK'yı hangi Android cihazda test edeceksiniz (Android sürümü)?
-14. **Varsayılan branch:** GitHub'da varsayılan branch'i `main` yapmanız önerilir. Bu ayar repo Settings'ten yapılır; benim bu ayarı değiştirme aracım yok.
+14. **Varsayılan branch:** GitHub'da varsayılan branch hâlâ `ccr-2005de84-r2ugcc`. `main` yapmanız önerilir (repo Settings → Default branch). Benim bu ayarı değiştirme aracım yok.
