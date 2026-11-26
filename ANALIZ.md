@@ -211,55 +211,144 @@ REA tersine mühendislik aracıdır. Açık kaynak kodda iki modu işe yaradı:
 
 ## 2. Kapalı platformlar: Herkese açık bilgilerle analiz
 
-> Kaynak türü: Şirketlerin resmi blog yazıları, yönetici açıklamaları, yardım sayfaları, yaygın olarak belgelenmiş ürün davranışı. Tersine mühendislik yapılmadı. Kesin sayısal oran içeren iddialara yer verilmedi.
+- Doğrulama tarihi: 2026-11-26, web araması.
+- Tersine mühendislik yapılmadı.
+- Her iddianın yanında kaynak numarası var: [K1], [K2] … Kaynak listesi bölüm sonundadır.
+- **Kaynak türü işaretleri:** (R) resmi şirket kaynağı, (A) akademik çalışma, (İ) ikincil kaynak (basın, rehber, wiki).
+- Doğrulanamayan iddialar çıkarıldı. Çıkarılanlar 2.5'te listelendi.
 
 ### 2.1 TikTok
-- **Resmi açıklama** (TikTok Newsroom, 2020, "How TikTok recommends videos #ForYou"):
-  - Sinyaller: etkileşimler (beğeni, paylaşım, yorum, takip), video bilgisi (ses, hashtag), cihaz ve hesap ayarları (daha düşük ağırlık).
-  - Videonun sonuna kadar izlenmesi güçlü bir ilgi göstergesidir.
-- **Ürün davranışı:**
-  - Tam ekran, otomatik oynatma, dikey kaydırma
-  - Akış sonu yok
-  - Uygulama doğrudan içerikle açılıyor; menü yok
-- **Karar süresi:** Her video ilk saniyelerde kaydırılabilir. Kullanıcının "kalma" kararı sürekli ölçülüyor.
-- **Sorumlu tasarım:** Ekran süresi hatırlatıcıları ve 18 yaş altı için varsayılan süre sınırı herkese açık özelliklerdir.
+- **Öneri sinyalleri** [K1](R):
+  - Her kullanıcının akışı kendine özeldir.
+  - Sinyaller: beğeni, paylaşım, takip, yorum gibi etkileşimler; video bilgisi; cihaz ve hesap ayarları.
+  - Videolar, kullanıcının ilgilenme olasılığına göre sıralanır.
+  - Yeni kullanıcı, popüler videolardan oluşan genel bir akışla başlar.
+- **Tahmin skoru ve çeşitlilik** [K2](R): Her videoya etkileşim olasılığını tahmin eden bir skor verilir. En yüksek skorlu videolar akışa girmeden önce benzerlik kontrolünden geçer, böylece art arda gelen videolar birbirinden farklı olur.
+- **"Bu video neden önerildi" özelliği** [K3](R): 2022'de eklendi; izleme, beğeni, paylaşım, yorum ve aramaları gerekçe olarak gösterir.
+- **Süre sınırı** [K4](İ): 2023-03-01 itibarıyla 18 yaş altındaki hesaplara varsayılan 60 dakikalık günlük sınır getirildi. Sınır dolunca devam etmek için şifre girmek gerekir.
+- **Oyun karşılığı:**
+  - Yeni oyuncu için kanıtlanmış genel içerikle başlangıç
+  - Art arda gelen içerikte çeşitlilik kontrolü
 
 ### 2.2 Instagram
-- **Resmi açıklama** (Instagram başkanı Adam Mosseri'nin 2021 ve 2023 "Instagram ranking explained" yazıları):
-  - Her bölüm (Feed, Stories, Reels, Explore) ayrı algoritma kullanır.
-  - Feed tahminleri: gönderide geçirilecek süre, yorum, beğeni, paylaşma, profile dokunma olasılığı.
-  - Reels: sonuna kadar izleme, beğeni, ses sayfasına gitme olasılığı.
-  - Stories: izleme geçmişi ve yakınlık.
-- **Ürün davranışı:**
-  - 24 saatte kaybolan Stories → FOMO
-  - Okunmamış halka göstergesi → tamamlama dürtüsü
-  - "Hepsini gördün" işareti → akış sonu ve kronolojiye dönüş seçeneği
+- **Kaynak** [K5](R): Adam Mosseri, "Instagram Ranking Explained", 2023-05-31.
+- **Ayrı algoritmalar:** Feed, Stories, Explore, Reels ve Search ayrı algoritmalar kullanır.
+- **Feed sinyalleri (önem sırasına yakın):**
+  1. Kullanıcının etkinliği: beğenilen, paylaşılan, kaydedilen, yorum yapılan gönderiler
+  2. Gönderi bilgisi
+  3. Paylaşan kişi bilgisi
+  4. Etkileşim geçmişi
+- **Stories:** Takip edilen hesaplardan başlar. Bir hesabın hikâyelerini ne sıklıkla izlediğin sinyaldir.
+- **Reels** [K6](İ): Ses, görsel ve popülerlik sinyalleri. Sessiz, çerçeveli veya çoğunlukla yazı içeren Reels'in sıralamada geriye düşürüldüğü yalnızca ikincil kaynakta geçer.
+- **Oyun karşılığı:** Her ekran (günlük meydan okuma, serbest mod, keşif) ayrı seçim kuralına sahip olabilir.
 
-### 2.3 En yüksek retention'a sahip mobil oyunlarda herkese açık mekanikler
-- **Duolingo (oyunlaştırılmış uygulama):**
-  - Seri (streak), seri dondurucu, kaybedilen seriyi onarma
-  - Lig sistemi: haftalık yükselme/düşme
-  - Kişiselleştirilmiş hatırlatma saatleri
-  - Şirket blogu, serinin ana retention aracı olduğunu açıkça yazar.
-- **Snapchat:** Snapstreak, kum saati simgesiyle bitmek üzere olan seri uyarısı.
-- **Candy Crush Saga / Royal Match:**
-  - Can (lives) sistemi
-  - Bölüm haritası (ilerleme barı)
-  - Az farkla kaybedince "5 hamle daha" teklifi (near-miss + devam satışı)
-  - Süreli etkinlikler
-- **Clash Royale / Brawl Stars:**
-  - Sezon kartı (battle pass), kupa yolu (trophy road)
-  - Sandık zamanlayıcıları. Brawl Stars 2024'te ücretli rastgele kutuları kaldırdı; Clash Royale de ücretli rastgele sandıkları azalttı. Gerekçe herkese açık açıklamalarda düzenleyici baskı ve oyuncu tepkisi olarak geçer.
-- **Pokémon GO:**
-  - Günlük ilk yakalama bonusu, 7 günlük seri ödülü
-  - Koleksiyon (Pokédex)
-  - Konum ve zamana bağlı etkinlikler
-- **Vampire Survivors (ve benzeri roguelite'lar):**
-  - 15–30 dk koşu
-  - Koşu sonunda kalıcı yükseltme
-  - Sürekli yeni karakter ve silah açılımı
+### 2.3 Mobil oyunlar ve oyunlaştırılmış uygulamalar
 
-### 2.4 Mekanik tablosu
+#### Duolingo (seri, oyunlaştırılmış uygulama)
+- **Seri ve ertesi gün devamı** [K7](R): 7 günlük seriye ulaşan öğrenenlerin ertesi gün devam etme olasılığı, serisi olmayanlara göre 2,4 kat yüksek.
+- **Seri dondurucu** [K7](R):
+  - Bir günlük ara verme hakkı; aynı anda en fazla 2 adet.
+  - Gerekçe: Esnek hedeflerin katı kurallardan daha motive edici olduğunu gösteren akademik çalışma (Penn ve UCLA).
+- **A/B test sonuçları** [K8](R, şirket içi test, hakemli değil):
+  - Seri mekaniğinin iyileştirilmesi D14 retention'da +%3,3
+  - Seri bahsi (streak wager) testinde D7 retention'da +%14
+- **Bildirim zamanlaması** [K9](A):
+  - Yancey ve Settles, KDD 2020.
+  - Hatırlatıcı seçiminde "recovering bandit" algoritması kullanılır. Ödül tanımı: bildirimden sonraki 2 saat içinde ders tamamlanması.
+  - Aynı mesajın sık tekrarı etkiyi düşürür.
+- **Oyun karşılığı:**
+  - Seri + ücretsiz dondurucu
+  - Bildirim metni rotasyonu
+  - Başarı tanımı: bildirim sonrası 2 saatte oturum açılması
+
+#### Snapchat (Snapstreak)
+- [K10](İ): Seri bitmek üzereyken arkadaşın adının yanında kum saati simgesi çıkar.
+- **Kum saatinin ne zaman göründüğü:** Bitişten "yaklaşık 4 saat önce" bilgisi resmi değil, doğrulanamadı.
+
+#### Candy Crush Saga (King)
+- [K11](İ, fan wiki ve rehber):
+  - Hamle bitince "+5 hamle" devam satın alma teklifi gelir.
+  - Aynı bölümde tekrarlandıkça fiyat artar.
+  - Ek hamleler reklam izleyerek veya çark çevirerek de kazanılabilir.
+- **Can yenilenme süresi:** Resmi kaynakla doğrulanamadı.
+
+#### Brawl Stars (Supercell)
+- **Loot box kaldırıldı** [K12](İ): Aralık 2022'de kaldırıldı, yerine sabit ödüllü "Starr Road" geldi.
+- **Rastgele ödül geri geldi** [K12](İ): Haziran 2023'te "Starr Drops" adıyla geri döndü. Supercell rastgele ödülün etkileşim açısından değerli olduğunu belirtti.
+- **Gelir etkisi:** Kaynaklar çelişkili. Bir analiz kaldırma sonrası 5 ayda −%14 gelir bildiriyor; Supercell sonraki değişikliklerle gelirin 8,8 katına çıktığını söylüyor [K13](İ).
+- **Oyun karşılığı:** Rastgele ödül tamamen kaldırılmamalı; yalnızca oynanışla kazanılmalı.
+
+#### Clash Royale (Supercell)
+- **Lucky Drops** [K14](R): 2024-03-18 güncellemesiyle günlük görevlerle kazanılan "Lucky Drops" geldi.
+- **Sandık anahtarları** [K15](R): 2024-12-20'de kaldırılacakları duyuruldu.
+- **Sandık zamanlayıcıları** [K16](İ): 2025-03'te kaldırıldı; maç sonrası anlık ödüle geçildi. Belirtilen gerekçe: sürtünme ve karmaşıklığı azaltmak.
+- **Oyun karşılığı:** Bekleme zamanlayıcısı yerine anlık ödül.
+
+#### Pokémon GO (Niantic)
+- **Günlük ilk yakalama bonusu ve 7 gün serisi** [K17](R): 7. günden sonra seri sıfırlanır ve yeniden başlar. Günler yerel saatle gece yarısında yenilenir.
+- **Bonus miktarları:** 2016 duyurusu ile güncel yardım sayfası farklı değerler veriyor; güncel değer doğrulanamadı.
+- **Oyun karşılığı:** Döngüsel 7 günlük seri. Seri sonsuz büyümez, her hafta tamamlanır. Seri kaybı baskısını azaltır.
+
+### 2.4 Akademik ve düzenleyici dayanaklar
+- **Near-miss** [K18](A): Clark ve ark., Neuron 61(3), 2009.
+  - Kıl payı kaçırmalar tam kayıptan daha az hoş bulundu ama oynama isteğini artırdı.
+  - Kazançla aynı ödül devrelerini (ventral striatum, insula) çalıştırdı.
+  - Etki, oyuncunun kontrol hissi olduğunda daha güçlüydü.
+  - Çalışma sağlıklı gönüllülerle yapıldı. Bağımlılıkla nedensel bağ doğrudan test edilmedi.
+- **Google Play, loot box** [K19](İ, 2019 basını; güncel politika metni [K20](R) üzerinden kontrol edilmeli):
+  - Satın almayla rastgele sanal öğe veren uygulamalar oranları satın almadan önce açıkça göstermek zorundadır.
+  - Loot box yasak değildir.
+- **Google Play, gerçek para kumarı** [K21](R):
+  - Gerçek para veya gerçek değerli ödüllü oyunlar genel olarak yasaktır.
+  - Yalnızca lisanslı ve Google onaylı uygulamalara istisna tanınır.
+  - Lisanslı olmayan uygulamalar gerçek para oyunu, piyango veya turnuva işlevi sunamaz.
+- **Android 13 bildirim izni** [K22](R):
+  - Yeni kurulan uygulamalarda bildirimler varsayılan olarak kapalıdır.
+  - `POST_NOTIFICATIONS` izni çalışma zamanında istenir.
+  - Google, iznin bağlam içinde ve gerekçesiyle istenmesini önerir.
+- **Belçika** [K23](İ): Oyun Komisyonu Nisan 2018 raporunda Overwatch, FIFA 18 ve CS:GO'daki ücretli loot box'ları kumar yasasına aykırı buldu. Yaptırım: 5 yıla kadar hapis ve 800.000 €'ya kadar para cezası.
+- **AB CPC ağı** [K24](İ):
+  - "Oyun içi sanal para birimleri temel ilkeleri" 2025-03-21'de yayımlandı. ANALIZ.md'nin ilk sürümünde yanlışlıkla 2024 yazılmıştı; düzeltildi.
+  - 7 ilke: fiyatın gerçek parayla açık gösterimi, çok adımlı para dönüşümünden kaçınma, cayma hakkı vb.
+  - Bağlayıcı değildir, ancak tüketici otoritelerinin yorumunu gösterir.
+  - Yalnızca gerçek parayla alınabilen para birimlerini kapsar. Yalnızca oynayarak kazanılan para birimleri kapsam dışıdır.
+
+### 2.5 Çıkarılan veya düzeltilen iddialar
+- **Brawl Stars kaldırma tarihi:** İlk sürümde "2024" yazıyordu; doğrusu Aralık 2022. Düzeltildi.
+- **Supercell'in gerekçesi:** İlk sürümde "düzenleyici baskı" yazıyordu. Resmi kaynakta bulunamadı; çıkarıldı.
+- **"Duolingo blogu serinin ana retention aracı olduğunu yazar":** Genel ifade, ölçülebilir veriyle (K7, K8) değiştirildi.
+- **Royal Match mekanikleri:** Doğrulanamadı, çıkarıldı.
+- **Vampire Survivors koşu süreleri:** Doğrulanamadı, çıkarıldı.
+- **Instagram:** "Okunmamış halka" ve "hepsini gördün" ifadeleri bu aramada resmi kaynakla doğrulanamadı, çıkarıldı.
+- **Duolingo lig sistemi:** Bu aramada kaynakla doğrulanmadı, çıkarıldı.
+
+### 2.6 Kaynaklar
+- [K1] TikTok Newsroom, "How TikTok recommends videos #ForYou" (2020): https://newsroom.tiktok.com/how-tiktok-recommends-videos-for-you/?lang=en
+- [K2] TikTok Transparency, "Introduction to the TikTok recommendation system": https://www.tiktok.com/transparency/recommendation-system/
+- [K3] TikTok Newsroom, "Learn why a video is recommended For You" (2022): https://newsroom.tiktok.com/learn-why-a-video-is-recommended-for-you?lang=en
+- [K4] NPR, 2023-03-01: https://www.npr.org/2023/03/01/1160317717/tiktok-teens-screen-time-limit-mental-health
+- [K5] Instagram, "Instagram Ranking Explained": https://about.instagram.com/blog/announcements/instagram-ranking-explained
+- [K6] Social Media Today: https://www.socialmediatoday.com/news/instagram-shares-new-explainer-on-how-its-feed-reels-and-stories-algorithm/651705/
+- [K7] Duolingo Blog, "How Duolingo streak builds habit": https://blog.duolingo.com/how-duolingo-streak-builds-habit
+- [K8] Duolingo Blog, "Improving the streak": https://blog.duolingo.com/improving-the-streak
+- [K9] Yancey & Settles, KDD 2020: https://research.duolingo.com/papers/yancey.kdd20.pdf
+- [K10] Bustle: https://www.bustle.com/articles/161015-what-does-the-snapchat-hourglass-emoji-mean-folks-on-snapstreaks-will-want-to-pay-attention-to
+- [K11] Candy Crush Wiki, "Extra moves": https://candycrush.fandom.com/wiki/Extra_moves
+- [K12] Game Developer: https://gamedeveloper.com/business/supercell-pulls-loot-boxes-from-brawl-stars-in-favor-of-deterministic-rewards-
+- [K13] Mobilegamer.biz: https://mobilegamer.biz/supercell-explains-brawl-stars-big-comeback-from-an-all-time-low-to-8-8x-revenue/ ; Deconstructor of Fun: https://www.deconstructoroffun.com/blog/why-removing-loot-boxes-in-brawlstars-failed
+- [K14] Supercell, "Game update: Lucky Drops": https://supercell.com/en/games/clashroyale/blog/release-notes/game-update-lucky-drops
+- [K15] Supercell, "Chest key changes": https://supercell.com/en/games/clashroyale/blog/news/chest-key-changes
+- [K16] RoyaleAPI: https://royaleapi.com/blog/rip-chests-2025-q1-update
+- [K17] Niantic Yardım Merkezi, "Daily bonuses": https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/105-daily-bonuses/ ; Pokémon GO: https://pokemongo.com/en/news/daily-bonus
+- [K18] Clark ve ark. (2009), Neuron: https://pmc.ncbi.nlm.nih.gov/articles/PMC2658737
+- [K19] Engadget (2019): https://www.engadget.com/2019/05/30/google-android-apps-odds-loot-boxes/
+- [K20] Google Play, Ödemeler politikası: https://play.google.com/about/monetization-ads/payments
+- [K21] Google Play, "Real-Money Gambling, Games, and Contests": https://support.google.com/googleplay/android-developer/answer/9877032
+- [K22] Android Developers, "Notification runtime permission": https://developer.android.com/develop/ui/views/notifications/notification-permission
+- [K23] PC Gamer (2018): https://www.pcgamer.com/belgiums-gambling-commission-rules-against-loot-boxes-in-overwatch-fifa-18-and-csgo/
+- [K24] Linklaters: https://techinsights.linklaters.com/post/102k6t4/game-changer-eu-introduces-consumer-protection-guidance-for-in-game-virtual-curr ; Avrupa Komisyonu: https://commission.europa.eu/topics/consumers/consumer-rights-and-complaints/enforcement-consumer-protection/coordinated-actions/social-media-online-games-and-search-engines_en
+
+### 2.7 Mekanik tablosu
 
 **Beklenen etki ölçeği:** "+" = olumlu etki, sayısı arttıkça güçlü. "0" = belirgin etki beklenmez. Bu değerler ölçüm değil, tasarım beklentisidir. Gerçek değerler Sprint 3'teki A/B testleriyle ölçülecek.
 
@@ -315,7 +404,7 @@ REA tersine mühendislik aracıdır. Açık kaynak kodda iki modu işe yaradı:
   - Reklam politikası
   - Kullanıcı verileri politikası
   - Aldatıcı davranış politikası
-- AB Tüketici Koruma Ağı (CPC), 2024 "oyun içi sanal para birimleri" ilkeleri
+- AB Tüketici Koruma Ağı (CPC), 2025-03-21 "oyun içi sanal para birimleri" ilkeleri [K24]
 - Belçika Oyun Komisyonu (ücretli loot box yasağı)
 - Türkiye: 6502 sayılı Tüketicinin Korunması Kanunu ve KVKK
 
@@ -323,12 +412,12 @@ REA tersine mühendislik aracıdır. Açık kaynak kodda iki modu işe yaradı:
 
 | Riskli mekanik | Risk | Mağazadan reddedilmeyecek alternatif |
 |---|---|---|
-| ⚠️ Ücretli loot box / gacha (rastgele ödüllü satın alma) | Play: oranlar satın almadan önce açıkça gösterilmeli. Belçika'da yasak. AB CPC ve Hollanda'da düzenleyici baskı var. | Rastgele öğe yalnızca oynanışla kazanılsın. Satın alınan her şey önceden görünür olsun ("ne görürsen onu alırsın" mağazası). |
-| ⚠️ Near-miss + ücretli devam ("5 hamle daha, 0,99 $") | Kumar benzeri tasarım algısı. Yapay olarak üretilmiş near-miss aldatıcı davranış sayılabilir. | Near-miss yalnızca gerçek oyun sonucundan doğsun, oran manipülasyonu olmasın. Devam hakkı oyun içi kazanılan kaynakla veya isteğe bağlı ödüllü reklamla alınsın. |
+| ⚠️ Ücretli loot box / gacha (rastgele ödüllü satın alma) | Play: oranlar satın almadan önce açıkça gösterilmeli [K19][K20]. Belçika'da kumar yasasına aykırı bulundu [K23]. AB CPC ilkeleri gerçek parayla alınan para birimlerinde şeffaflık istiyor [K24]. | Rastgele öğe yalnızca oynanışla kazanılsın. Satın alınan her şey önceden görünür olsun ("ne görürsen onu alırsın" mağazası). |
+| ⚠️ Near-miss + ücretli devam ("5 hamle daha, 0,99 $") | Kumar benzeri tasarım algısı. Yapay olarak üretilmiş near-miss aldatıcı davranış sayılabilir. | Near-miss yalnızca gerçek oyun sonucundan doğsun, oran manipülasyonu olmasın. Near-miss etkisi kumar araştırmalarında belgelenmiştir [K18]; bu nedenle ücretli rastgelelikle birleştirilmemeli. Devam hakkı oyun içi kazanılan kaynakla veya isteğe bağlı ödüllü reklamla alınsın. |
 | ⚠️ Sahte geri sayım / sahte kıtlık | AB CPC ve tüketici mevzuatı yapay aciliyeti yasaklıyor. Play aldatıcı davranış politikası da kapsıyor. | Gerçek takvime bağlı etkinlik olsun. Süre sunucu saatiyle doğrulansın. Bitince içerik daha sonra yeniden gelsin. |
 | ⚠️ Seriyi parayla kurtarma baskısı | Satın alma baskısı ve kayıp korkusunun ticari sömürüsü olarak görülebilir. | Ücretsiz seri dondurucu (haftada 1–2 hak, oynayarak kazanılır). Ücretli seçenek varsa sakin bir dille ve ikincil olarak sunulsun. |
-| ⚠️ Gerçek para veya gerçek değerli ödül | Gerçek para kumarı politikası onay ister. Türkiye'de şans oyunları devlet tekelindedir. | Ödüller yalnızca oyun içi ve aktarılamaz olsun. Oyun içi varlıklar nakde çevrilemesin. |
-| ⚠️ Yoğun / reklam içerikli bildirimler | Android 13+ bildirim izni zorunlu. Play reklam politikası bildirimde reklamı kısıtlıyor. Kullanıcı bildirimi kapatırsa kanal kaybedilir. | Günde en fazla 1–2 bildirim. Yalnızca oyuncu için anlamlı olay gönderilsin (seri bitmek üzere, enerji doldu). Bildirimde reklam olmasın. İzin, değeri gösterildikten sonra istensin. |
+| ⚠️ Gerçek para veya gerçek değerli ödül | Gerçek para kumarı politikası lisans ve Google onayı ister [K21]. Türkiye'de şans oyunları devlet tekelindedir. | Ödüller yalnızca oyun içi ve aktarılamaz olsun. Oyun içi varlıklar nakde çevrilemesin. |
+| ⚠️ Yoğun / reklam içerikli bildirimler | Android 13+ bildirim izni zorunlu; bildirimler yeni kurulumda varsayılan kapalı [K22]. Play reklam politikası bildirimde reklamı kısıtlıyor. Kullanıcı bildirimi kapatırsa kanal kaybedilir. | Günde en fazla 1–2 bildirim. Yalnızca oyuncu için anlamlı olay gönderilsin (seri bitmek üzere, enerji doldu). Bildirimde reklam olmasın. İzin, değeri gösterildikten sonra istensin. |
 | ⚠️ Kişiselleştirilmiş bildirim zamanlaması (davranış verisi) | Play kullanıcı verileri politikası ve Data safety formu. KVKK/GDPR açık rıza ve aydınlatma gerektiriyor. | Zamanlama cihaz içinde hesaplansın (yerel bildirim), ham veri sunucuya gönderilmesin. Gizlilik politikası ve Data safety formu doğru doldurulsun. |
 | ⚠️ Gerçek isimli sosyal karşılaştırma / liderlik tablosu | Kişisel veri ve taciz riski. KVKK. | Takma ad kullanılsın. Varsayılan sıralama "benzer seviyedeki oyuncular" olsun. Profil gizlenebilsin. |
 | ⚠️ Ödüllü reklamla rastgele ödül | Reklam politikası ve loot box algısı birleşir. | Ödüllü reklam sabit ve önceden gösterilen bir ödül versin. Reklam her zaman isteğe bağlı olsun. |
