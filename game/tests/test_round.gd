@@ -11,16 +11,8 @@ static func run(m: RoundModule, seed_value: int, rules: Dictionary, log: InputLo
 	return res
 
 
-## Tohumdan türetilen sabit bir "oyuncu" girdi kaydı.
 static func scripted_log(seed_value: int, ticks: int) -> InputLog:
-	var r := DetRng.new(seed_value ^ 0x5bd1e995)
-	var log := InputLog.new()
-	var next := r.range_int(20, 60)
-	for tick in ticks:
-		if tick == next:
-			log.record(tick, InputLog.ACTION_TAP)
-			next += r.range_int(25, 70)
-	return log
+	return DeterminismCheck.scripted_log(seed_value, ticks)
 
 
 func test_determinism_1000_runs() -> bool:
@@ -34,7 +26,8 @@ func test_determinism_1000_runs() -> bool:
 			break
 	t.eq(all_same, true, "1000 tekrarda aynı skor ve durum karması")
 	t.ok(int(ref["stats"]["attempts"]) > 10, "senaryo yeterli deneme içerir")
-	print("    referans: skor=%d karma=%d" % [ref["score"], ref["hash"]])
+	t.eq([ref["score"], ref["hash"]], [DeterminismCheck.EXPECTED_SCORE, DeterminismCheck.EXPECTED_HASH], "masaüstü referans değerleri")
+	t.eq(DeterminismCheck.run()["match"], true, "DeterminismCheck.run eşleşir")
 	return true
 
 
