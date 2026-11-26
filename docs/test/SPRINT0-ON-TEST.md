@@ -40,3 +40,15 @@ En kolay yol: Her iki uygulamada tur sonunda ölçüm panelinin ekran görüntü
 | Kıl payı ağır çekimi anlaşılır mı, rahatsız edici mi? | |
 | Yazı boyutları okunaklı mı? | |
 | Gördüğünüz hata, donma veya çökme | |
+
+---
+
+## Sonuçlar
+
+### 2026-11-26 · S25+ (Android 17) · ön test
+- **Kullanıcı bildirimi:** "çalışıyor". Uygulama telefonda açılıyor ve çalışıyor (A1).
+- **Henüz bildirilmeyenler:**
+  - A2–A9 maddelerinin ayrı ayrı sonucu
+  - Determinizm kontrolü sonucu (A9)
+  - B tablosu ölçümleri (iki arka uç)
+  - C izlenimleri
