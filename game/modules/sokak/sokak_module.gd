@@ -2273,7 +2273,7 @@ func _ghost_frame() -> void:
 	var yaw := snappedf(atan2(-f.x, -f.z), PI / 2)   # ön cephe oyuncuya baksın
 	_ghost_plot = -1
 	var mp := my_plot()
-	if mp >= 0 and (plots[mp]["pos"] as Vector3).distance_to(pos) < 12.0:
+	if mp >= 0 and ((plots[mp]["pos"] as Vector3).distance_to(pos) < 12.0 or (plots[mp]["pos"] as Vector3).distance_to(player.global_position) < 14.0):
 		pos = plots[mp]["pos"]
 		yaw = plots[mp]["yaw"]
 		_ghost_plot = mp
