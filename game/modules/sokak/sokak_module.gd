@@ -203,7 +203,7 @@ func _build() -> void:
 	player = SokakPlayer.new()
 	world.add_child(player)
 	player.global_position = Vector3(7, 0.2, 7)
-	player.threw.connect(func(p: SokakProp): _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
+	player.threw.connect(func(p: SokakProp): p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
 		_play("jump", -8.0)
@@ -558,7 +558,7 @@ func _physics_process(delta: float) -> void:
 		if _dance_acc >= 0.5:
 			_dance_acc -= 0.5
 			var law_d: bool = politics.law["id"] == "dans"
-			_event("dance", player.global_position, V_DANCE, 1.5 if law_d else 0.3, false, law_d)
+			_event("dance", player.global_position, V_DANCE, 1.5 if law_d else 0.0, false, law_d)   # yasal dans aranma vermez
 	# Karpuz taşımak yasaksa: elde karpuz = yasa çiğneme
 	if politics.law["id"] == "karpuz" and player.held and is_instance_valid(player.held) and player.held.kind == "karpuz":
 		_law_acc += delta
@@ -696,7 +696,17 @@ func _play(key: String, db: float = 0.0, pitch_var: float = 0.08) -> void:
 
 # --- Olaylar → izlenme, ısı, his ---------------------------------------------------------------
 ## Kaos olayı. base: taban izlenme. h: aranma ısısı. show: yüzen sayı göster.
+## Olayı tetikleyen kaynak oyuncu mu? Çağırandan önce ayarlanır; varsayılan true (oyuncu eylemleri).
+var _mine := true
+
+
 func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, law: bool = false) -> void:
+	if not _mine:
+		# Başkasının kaosu: vatandaşlar yine bakar ama izlenme ve aranma sana yazılmaz
+		for n in npcs:
+			if (n as SokakNpc).global_position.distance_to(pos) < 18.0:
+				(n as SokakNpc).notice(pos, big)
+		return
 	if _t < 2.0 and is_inside_tree():
 		return   # eşyalar yerine otururken olan çarpışmalar kaos sayılmaz
 	calm = 0.0
@@ -731,12 +741,20 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 	if not is_instance_valid(p) or _t < 2.0:
 		return
 	var pos := p.global_position
+	# W2: kaos yalnızca oyuncunun eseriyse sayılır (zincirleme çarpışmalar da ona geçer)
+	var other_mine: bool = other is SokakProp and (other as SokakProp).by_player()
+	var mine: bool = p.by_player() or other_mine or other == player or (player.vehicle != null and other == player.vehicle)
+	if mine:
+		p.touch(0)
+		if other is SokakProp: (other as SokakProp).touch(0)
+	_mine = mine
 	if speed >= 99.0:   # araba devrildi
 		stats["flips"] += 1
 		_event("flip", pos, V_FLIP, 10.0, true)
 		_play("crunch", 2.0)
 		_trauma = minf(1.0, _trauma + 0.6)
 		_burst(pos, Color(0.9, 0.9, 0.85), 30, 7.0, 0.5)
+		_mine = true
 		return
 	var mat: String = SokakProp.KINDS[p.kind]["mat"]
 	var k := clampf(speed / 14.0, 0.15, 1.0)
@@ -755,7 +773,7 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 		_event("bonk", pos, V_BONK, 4.0)
 		if politics.coup_actor == bt.id:
 			politics.fail_coup("DEVRİLDİ")
-		elif politics.is_president(bt.id):
+		elif politics.is_president(bt.id) and mine:
 			_event("bonk_baskan", pos, V_BONK_ZABITA * 2, 15.0)
 			politics.gain(0, 6.0)
 	elif other is SokakNpc and speed > 4.0:
@@ -766,7 +784,7 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 		_trauma = minf(1.0, _trauma + 0.25)
 		if npc.role == "zabita":
 			_event("bonk_zabita", pos, V_BONK_ZABITA, 12.0)
-			if p.kind == "karpuz":
+			if p.kind == "karpuz" and mine:
 				_trend("karpuz_zabita", pos)
 		else:
 			_event("bonk", pos, V_BONK, 5.0)
@@ -778,10 +796,12 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 			_event("alarm", car.global_position, V_ALARM, 4.0)
 	if speed > 8.0:
 		_burst(pos, Color(1, 1, 1, 0.8), 6, 3.0, 0.25)
+	_mine = true
 
 
 func _on_prop_broke(p: SokakProp) -> void:
 	var pos := p.global_position
+	_mine = p.by_player()
 	stats["breaks"] += 1
 	_play("splat", 2.0, 0.15)
 	_trauma = minf(1.0, _trauma + 0.3)
@@ -789,9 +809,11 @@ func _on_prop_broke(p: SokakProp) -> void:
 	_burst(pos, Color(0.35, 0.75, 0.3), 10, 4.0, 0.2)
 	_splat(pos)
 	_event("break", pos, V_BREAK, 3.0)
+	_mine = true
 
 
 func _on_pushed(p: SokakProp, spd: float) -> void:
+	p.touch(0)
 	var id := p.get_instance_id()
 	if _push_cd.has(id) or spd < 4.0:
 		return
@@ -923,7 +945,7 @@ func _spawn_level(lvl: int) -> void:
 			t.caught_player.connect(_on_caught)
 			t.fire.connect(_tank_fire)
 			t.crushed.connect(_on_crushed)
-			t.rammed.connect(func(b: Node): if b.has_meta("bina"): damage_building(int(b.get_meta("bina")), 200.0, t.global_position))
+			t.rammed.connect(_tank_rammed.bind(t))
 			units.append(t)
 			_trauma = 0.8
 			_play("boom2", 0.0, 0.0)
@@ -972,7 +994,10 @@ func _on_crushed(p: SokakProp) -> void:
 	_push_cd[id] = 1.5
 	_play("crunch", 0.0)
 	_trauma = minf(1.0, _trauma + 0.35)
+	_mine = player.vehicle != null and player.vehicle.global_position.distance_to(p.global_position) < 7.0
+	if _mine: p.touch(0)
 	_event("crush", p.global_position, V_CRUSH, 0.0, true)
+	_mine = true
 	if p.kind == "karpuz":
 		p.shatter()
 
@@ -984,6 +1009,9 @@ func _tank_fire(from: Vector3, dir: Vector3) -> void:
 	var shell := SokakProp.make("karpuz")
 	world.add_child(shell)
 	shell.global_position = from
+	if player.vehicle is SokakVehicle and player.vehicle.global_position.distance_to(from) < 7.0:
+		shell.touch(0)
+		shell.owner_ms = Time.get_ticks_msec() + 6000   # uçuş boyunca oyuncunun
 	shell.linear_velocity = dir * 15.0 + Vector3.UP * 7.0
 	shell.angular_velocity = Vector3(8, 3, 0)
 	shell.body_entered.connect(func(_o): _explode(shell), CONNECT_ONE_SHOT)
@@ -993,6 +1021,8 @@ func _explode(shell: SokakProp) -> void:
 	if not is_instance_valid(shell):
 		return
 	var pos := shell.global_position
+	var by_me := shell.by_player()
+	_mine = by_me
 	shell.queue_free()
 	_play("boom", 3.0, 0.1)
 	_trauma = 1.0
@@ -1018,6 +1048,7 @@ func _explode(shell: SokakProp) -> void:
 		if (buildings[i]["pos"] as Vector3).distance_to(pos) < 10.0:
 			damage_building(i, 45.0, pos)
 	_event("boom", pos, V_BOOM, 0.0, true)
+	_mine = true
 
 
 # --- Görsel efektler ---------------------------------------------------------------------------
@@ -1405,6 +1436,7 @@ func _make_building(bn: String, p: Vector3, yaw: float, awning: bool) -> void:
 
 
 func damage_building(i: int, dmg: float, at: Vector3) -> void:
+	var by_me := _mine
 	if i < 0 or i >= buildings.size() or _t < 2.0:
 		return
 	var b: Dictionary = buildings[i]
@@ -1420,7 +1452,9 @@ func damage_building(i: int, dmg: float, at: Vector3) -> void:
 	tw.tween_property(m, "position", base_pos + Vector3(0.25, 0, 0.15), 0.05)
 	tw.tween_property(m, "position", base_pos, 0.08)
 	if b["hp"] <= 0.0:
+		_mine = by_me
 		_collapse(i)
+		_mine = by_me
 
 
 func _collapse(i: int) -> void:
@@ -1694,8 +1728,17 @@ func _spawn_president_tank() -> void:
 	t.yaw = PI / 4
 	t.fire.connect(_tank_fire)
 	t.crushed.connect(_on_crushed)
-	t.rammed.connect(func(b: Node): if b.has_meta("bina"): damage_building(int(b.get_meta("bina")), 200.0, t.global_position))
+	t.rammed.connect(_tank_rammed.bind(t))
 	rides.append(t)
 	var l := _sign("BAŞKAN TANKI", Vector3(0, 4.2, 0), Color(1, 0.85, 0.3), 70)
 	l.reparent(t, false)
 	if hud: hud.toast("BAŞKAN TANKIN SARAYDA", Color(1, 0.85, 0.3))
+
+
+
+func _tank_rammed(b: Node, t: SokakVehicle) -> void:
+	if not b.has_meta("bina"):
+		return
+	_mine = player.vehicle == t
+	damage_building(int(b.get_meta("bina")), 200.0, t.global_position)
+	_mine = true

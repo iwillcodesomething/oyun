@@ -79,3 +79,21 @@ func test_citizen_becomes_follower_and_scatters_on_bonk() -> bool:
 	t.ok(not z.admire(0, leader, 5.0, "Sen"), "zabıta hayran olmaz")
 	c.free(); z.free(); leader.free()
 	return true
+
+
+func test_chaos_attribution_only_player() -> bool:
+	var p := SokakProp.make("koni")
+	t.ok(not p.by_player(), "kimse dokunmadı: oyuncunun değil")
+	p.touch(3)
+	t.ok(not p.by_player(), "bot tekmeledi: oyuncunun değil")
+	p.touch(0)
+	t.ok(p.by_player(), "oyuncu dokundu: oyuncunun")
+	var m := SokakModule.new()
+	m._mine = false
+	m._event("bonk", Vector3.ZERO, 1000, 5.0)
+	t.eq([m.live, m.heat], [0, 0.0], "başkasının kaosu izlenme ve aranma yazmaz")
+	m._mine = true
+	m._event("dance", Vector3.ZERO, 900, 0.0, false, false)
+	t.eq(m.heat, 0.0, "yasal dans aranma vermez")
+	p.free(); m.free()
+	return true

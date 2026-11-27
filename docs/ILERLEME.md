@@ -104,7 +104,7 @@ Tasarım kararları:
 - W5: Kenney UI Pack + Game Icons ile ikonlu düğmeler.
 - Doğrulama: telefon çözünürlüğünde (1080x2340, dpi 505) rehberi oynayan bot + adım adım ekran görüntüsü; kullanıcıya APK'dan önce gösterilir.
 Adımlar:
-- [ ] W2/W3 hata düzeltmeleri + testler
+- [x] W2/W3 hata düzeltmeleri + testler
 - [ ] Kenney UI + ikon asset'leri
 - [ ] HUD yeniden tasarım (ölçek, joystick, bağlamsal düğme, ikonlar, ayarlar, hedef oku)
 - [ ] Darbe rehberi (W4)

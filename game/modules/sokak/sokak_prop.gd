@@ -29,6 +29,9 @@ var holdable := true
 var flipped := false        # araba ters döndü mü (bir kez sayılır)
 ## Sürüş (A2): oyuncu bu arabadaysa joystick yönü + şiddet
 var driven := false
+## Kaos atfı (A2.1 · W2): en son kim dokundu? 0 = oyuncu, 1+ = bot, -1 = kimse
+var owner_id := -1
+var owner_ms := 0
 var drive_dir := Vector3.ZERO   # dünya uzayında istenen yön (y=0)
 var drive_mag := 0.0
 var _upright_t := 0.0
@@ -217,3 +220,14 @@ func _drive(delta: float) -> void:
 	# Yanal kaymayı sönümle (araba gibi tutunsun)
 	var lat := v.dot(right)
 	linear_velocity -= right * lat * minf(1.0, delta * 5.0)
+
+
+
+func touch(id: int) -> void:
+	owner_id = id
+	owner_ms = Time.get_ticks_msec()
+
+
+## Bu eşyanın şu anki hareketi oyuncunun eseri mi (son 4 sn içinde oyuncu dokundu ya da sürüyor)?
+func by_player() -> bool:
+	return driven or (owner_id == 0 and Time.get_ticks_msec() - owner_ms < 4000)

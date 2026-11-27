@@ -198,6 +198,7 @@ func _physics_process(delta: float) -> void:
 				if d.length() < 1.4:
 					# Tekme: eşyayı uçur, olay olarak bildir
 					target_prop.apply_central_impulse((d.normalized() * 9.0 + Vector3.UP * 4.0) * minf(target_prop.mass, 12.0))
+					target_prop.touch(id)
 					mod.bot_chaos(id, target_prop.global_position)
 					if anim and anim.has_animation("attack-kick-right"):
 						_cur = "attack-kick-right"
