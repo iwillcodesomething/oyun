@@ -204,3 +204,4 @@ Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda
 ## PROJE BEKLEMEDE (2026-11-27)
 - Kullanıcı kararı: "Burada dur". Absürdiye (A6) ve ÖFKE prototipi testleri eğlence 1–2. Son durum ve dönüş seçenekleri: `docs/DEVIR-PROMPT.md` en üst.
 - Son teslimler: build/absurdiye-a6-arm64.apk, build/ofke-arm64.apk (git dışı); kod ve belgeler main + ccr-21bb64b1-p0h4rn.
+- 2026-11-27: Kullanıcı projeyi yeniden açtı: 3D ragdoll işkence odası (ISTEKLER T1–T7). Brief: prototypes/oda/BRIEF.md (onay bekliyor; kod yok).
