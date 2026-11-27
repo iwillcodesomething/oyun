@@ -131,3 +131,26 @@ func test_event_schedule() -> bool:
 	t.eq(bad, 0, "100 tohumda 2–3 farklı olay, sıralı, deterministik")
 	t.eq(seen.size(), SokakSohret.OLAYLAR.size(), "her olay türü bir dönemde çıkabiliyor")
 	return true
+
+
+## A5.1 · Z11: ev içi düzeni kaydedilir ve geri yüklenir; bozuk veri güvenle reddedilir.
+func test_house_layout_roundtrip() -> bool:
+	var e := SokakEv.new()
+	e.layout = SokakEv.VARSAYILAN.duplicate(true)
+	e.gizli_duvar = "dogu"
+	e.layout.append({"m": "toilet", "x": 5.0, "z": 3.0, "r": 1})
+	var d := e.to_data()
+	var json := JSON.stringify(d)
+	var back: Dictionary = JSON.parse_string(json)
+	var e2 := SokakEv.new()
+	e2.from_data(back)
+	t.eq(e2.gizli_duvar, "dogu", "gizli duvar korunur")
+	t.eq(e2.layout.size(), e.layout.size(), "eşya sayısı korunur")
+	t.eq(int(e2.layout[-1]["r"]), 1, "dönüş korunur (JSON float → int)")
+	var e3 := SokakEv.new()
+	e3.from_data({"v": 1, "duvar": "tavan", "esya": [{"m": "roket", "x": 0, "z": 0}, {"m": "chair", "x": 99, "z": -99, "r": 6}]})
+	t.eq(e3.gizli_duvar, "kuzey", "geçersiz duvar → kuzey")
+	t.eq(e3.layout.size(), 1, "bilinmeyen eşya atılır")
+	t.ok(absf(float(e3.layout[0]["x"])) < SokakEv.W / 2, "konum odaya kırpılır")
+	e.free(); e2.free(); e3.free()
+	return true

@@ -628,6 +628,7 @@ func _physics_process(delta: float) -> void:
 	_vehicle_frame(delta, mv)
 	_transit_frame(delta)
 	_olay_frame(delta)
+	_ev_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -716,6 +717,12 @@ func _place_camera(delta: float) -> void:
 	if player == null:
 		return
 	var portrait := get_viewport_rect().size.x < get_viewport_rect().size.y
+	if baskin_kamera():
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		cam.fov = 55.0 if portrait else 50.0
+		cam.global_position = SokakEv.ORIGIN + Vector3(0, 13.5, 11.0)
+		cam.look_at(SokakEv.ORIGIN + Vector3(0, 0, -1.5), Vector3.UP)
+		return
 	var veh := player.vehicle
 	if veh == null and transit and transit.ride_node() != null:
 		veh = transit.ride_node()
@@ -759,7 +766,7 @@ func _place_camera(delta: float) -> void:
 	player.model.visible = true
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.fov = 55.0 if portrait else 50.0
-	var zoom := 1.0 + stars * 0.18 + (0.12 if player.held else 0.0)
+	var zoom := (1.0 + stars * 0.18 + (0.12 if player.held else 0.0)) * (0.62 if in_house else 1.0)
 	var off := Vector3(0, 22.0, 17.0).rotated(Vector3.UP, cam_yaw) * zoom
 	var pv := Vector3(player.velocity.x, 0, player.velocity.z)
 	var target := player.global_position + off + pv * 0.35
@@ -1467,7 +1474,7 @@ func _crowd_frame(delta: float) -> void:
 		# A5.1 · Y12: büyük şehirde kalabalık oyuncunun çevresinde kalır.
 		# Uzakta kalan (takipçi olmayan, yürüyen) vatandaş görüş dışından yakına taşınır.
 		var pp := player.global_position
-		for n in npcs:
+		for n in (npcs if not in_house else []):
 			var c := n as SokakNpc
 			if c.role != "vatandas" or c.leader != null or c.state != SokakNpc.S.WALK:
 				continue
@@ -2378,34 +2385,43 @@ func buy_plot(k: int) -> void:
 func enter_house() -> void:
 	if my_house() < 0:
 		return
+	_ev_hazirla()
 	in_house = true
-	player.frozen = true
-	player.model.visible = false
-	player.collision_layer = 0
 	if player.held:
 		player.grab_or_throw(props)
+	player.global_position = ev.door_pos() + Vector3(0, 0.3, -0.8)
+	player.velocity = Vector3.ZERO
+	ev.door_open = 0.0
 	if hud:
-		hud.panel = "ev"
+		hud.panel = ""
 		hud.ev_unlocked = false
 		hud.keypad = ""
+		hud.toast("EVİNDESİN · POLİS GİREMEZ", Color(0.6, 1, 0.6))
+	_card_once("ev3d", "EVİN", "Mobilyaları DÜZENLE ile yerleştir.\nKitaplığın arkası gizli oda: şifre koy,\nkasaya para sakla. Kayyum ve vergi göremez.")
 
 
 func exit_house() -> void:
 	if not in_house:
 		return
 	in_house = false
-	player.frozen = false
-	player.model.visible = true
-	player.collision_layer = 8
+	if ev_edit:
+		ev_toggle_edit()
+	_ev_kaydet()
 	if my_house() >= 0:
 		player.global_position = house_door(my_house()) + Vector3(0, 0.3, 0)
-	if hud: hud.panel = ""
+	player.velocity = Vector3.ZERO
+	city.load_around_now()
+	if hud:
+		hud.panel = ""
+		hud.ev_unlocked = false
 
 
 # --- Konum eylemleri (sol, damganın altındaki hap) -------------------------------------------------
 func location_action() -> Dictionary:
-	if player == null or player.vehicle != null or in_house or build_mode or _tut >= 0 or riding():
+	if player == null or player.vehicle != null or build_mode or _tut >= 0 or riding():
 		return {}
+	if in_house:
+		return _ev_location()
 	var pp := player.global_position
 	if transit:
 		var b := transit.boardable()
@@ -2434,6 +2450,14 @@ func location_action() -> Dictionary:
 
 
 func location_press(id: String) -> void:
+	if id == "ev_cik":
+		exit_house()
+		return
+	if id == "gizli" or id == "kasa":
+		if hud:
+			hud.panel = "ev"
+			hud.keypad = ""
+		return
 	if id.begins_with("bin:"):
 		var b := transit.boardable()
 		if not b.is_empty():
@@ -2706,8 +2730,8 @@ func _bot_econ_frame(delta: float) -> void:
 			if int(a2["id"]) != pres and float(a2["nufuz"]) > float(politics.actor(best)["nufuz"]):
 				best = int(a2["id"])
 		var res := economy.ev_aramasi(best)
-		if best == 0 and hud:
-			hud.toast("EV ARAMASI: GİZLİ ODANDAN %d P ALINDI" % res["miktar"] if res["buldu"] else "EV ARAMASI: GİZLİ ODA BULUNAMADI", Color(1, 0.4, 0.3) if res["buldu"] else Color(0.6, 1, 0.6))
+		if best == 0:
+			_baskin_baslat(res)
 
 
 # --- Görev zinciri (A3) ---------------------------------------------------------------------------
@@ -3228,3 +3252,164 @@ func _olay_bitir(id: String) -> void:
 			if hud: hud.toast("KRİZ BİTTİ · FİYATLAR NORMAL", Color(0.6, 1, 0.6))
 		"festival":
 			if hud: hud.toast("FESTİVAL BİTTİ", Color(1, 0.85, 0.3))
+
+
+# =================================================================================================
+# A5.1 · Z11: 3D düzenlenebilir ev içi, gizli oda, görünür ev araması
+# =================================================================================================
+var ev: SokakEv
+var ev_edit := false
+var ev_sel := 0
+var ev_rot := 0
+var _ev_mark: MeshInstance3D
+var _baskin := {}         # {t, found, miktar, npc, label, cut}
+
+
+func _ev_hazirla() -> void:
+	if ev != null:
+		return
+	ev = SokakEv.new()
+	var d: Variant = _save_get("ev_duzen", {})
+	if d is Dictionary:
+		ev.from_data(d)
+	world.add_child(ev)
+	_ev_mark = MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = Vector3(1.0, 0.05, 1.0)
+	_ev_mark.mesh = bm
+	var m := _mat(Color(0.85, 0.1, 0.15, 0.5), 0.6)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ev_mark.material_override = m
+	_ev_mark.visible = false
+	world.add_child(_ev_mark)
+
+
+func _ev_kaydet() -> void:
+	if ev:
+		_save_set("ev_duzen", ev.to_data())
+
+
+func ev_yer() -> Vector3:
+	var f := player.facing if player.facing.length() > 0.1 else Vector3(0, 0, -1)
+	return player.global_position + Vector3(f.x, 0, f.z).normalized() * 1.6
+
+
+func ev_toggle_edit() -> void:
+	ev_edit = not ev_edit
+	if _ev_mark: _ev_mark.visible = ev_edit
+	if not ev_edit:
+		_ev_kaydet()
+
+
+func ev_cycle(d: int) -> void:
+	ev_sel = (ev_sel + d + SokakEv.MOBILYA.size()) % SokakEv.MOBILYA.size()
+
+
+func ev_koy() -> void:
+	if ev and ev.place(String(SokakEv.MOBILYA[ev_sel]), ev_yer(), ev_rot):
+		_play("grab", -4.0)
+	elif hud:
+		hud.toast("BURAYA SIĞMAZ", Color(1, 0.4, 0.3))
+
+
+func ev_sil() -> void:
+	if ev:
+		var m := ev.remove_near(ev_yer())
+		if m != "" and hud: hud.toast("KALDIRILDI: " + String(SokakEv.AD.get(m, m)), Color(1, 0.85, 0.3))
+
+
+func ev_duvar_degistir() -> void:
+	if ev == null:
+		return
+	var i := SokakEv.DUVARLAR.find(ev.gizli_duvar)
+	ev.set_wall(SokakEv.DUVARLAR[(i + 1) % SokakEv.DUVARLAR.size()])
+	if hud: hud.ev_unlocked = false
+	if hud: hud.toast("GİZLİ ODA: %s DUVAR" % SokakEv.DUVAR_AD[ev.gizli_duvar], Color(1, 0.85, 0.3))
+
+
+func _ev_frame(delta: float) -> void:
+	if ev and in_house and hud:
+		if hud.ev_unlocked:
+			ev.door_open = 1.0
+		elif _baskin.is_empty():
+			ev.door_open = 0.0
+	if ev_edit and _ev_mark:
+		var p := ev_yer()
+		_ev_mark.global_position = Vector3(roundf(p.x - SokakEv.ORIGIN.x) + SokakEv.ORIGIN.x, 0.05, roundf(p.z - SokakEv.ORIGIN.z) + SokakEv.ORIGIN.z)
+	_baskin_frame(delta)
+
+
+func _ev_location() -> Dictionary:
+	var pp := player.global_position
+	if ev == null:
+		return {}
+	if ev_edit:
+		return {}
+	if pp.distance_to(ev.door_pos()) < 2.0:
+		return {"id": "ev_cik", "label": "EVDEN ÇIK", "short": "ÇIK"}
+	var me := politics.actor(0)
+	if ev.door_open < 0.5 and pp.distance_to(ev.bookcase_front()) < 2.4:
+		if String(me["kod"]) == "":
+			return {"id": "gizli", "label": "GİZLİ ODA YAP · %d P" % SokakEconomy.FIYAT["gizli_oda"], "short": "GİZLİ ODA"}
+		return {"id": "gizli", "label": "ŞİFREYİ GİR", "short": "KİTAPLIK"}
+	if ev.door_open > 0.5 and pp.distance_to(ev.safe_pos()) < 2.4:
+		return {"id": "kasa", "label": "KASA · %d P" % int(me["gizli"]), "short": "KASA"}
+	return {}
+
+
+## Ev araması: polis eve girer, kitaplığa yürür, arar. Oyuncu dışarıdaysa kamera eve geçer.
+func _baskin_baslat(res: Dictionary) -> void:
+	if my_house() < 0:
+		if hud: hud.toast("EV ARAMASI: EVİN YOK, BULACAK BİR ŞEY YOK", Color(0.6, 1, 0.6))
+		return
+	_ev_hazirla()
+	var npc: Node3D = SokakProp.model("res://assets/kenney3d/chars/character-male-c.glb").instantiate()
+	npc.scale = Vector3.ONE * SokakPlayer.CHAR_SCALE
+	world.add_child(npc)
+	npc.global_position = ev.door_pos()
+	var l := _sign("POLİS · ARAMA EMRİ", Vector3(0, 2.6, 0), Color(0.6, 0.75, 1), 34)
+	l.reparent(npc, false)
+	_baskin = {"t": 0.0, "found": res["buldu"], "miktar": res["miktar"], "npc": npc, "label": l, "cut": not in_house}
+	if not in_house:
+		player.frozen = true
+	if hud:
+		hud.flash(Color(0.2, 0.3, 0.8), "EVİNE BASKIN")
+
+
+func _baskin_frame(delta: float) -> void:
+	if _baskin.is_empty():
+		return
+	var t := float(_baskin["t"]) + delta
+	_baskin["t"] = t
+	var npc: Node3D = _baskin["npc"]
+	var lab: Label3D = _baskin["label"]
+	if t < 3.0:
+		var a := ev.door_pos()
+		var b := ev.bookcase_front()
+		npc.global_position = a.lerp(b, t / 3.0)
+		npc.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	elif t < 5.0:
+		lab.text = "ARANIYOR" + ".".repeat(int(t * 3) % 4)
+	elif t < 5.2 and not _baskin.has("ilan"):
+		_baskin["ilan"] = true
+		if bool(_baskin["found"]):
+			ev.door_open = 1.0
+			lab.text = "BULDU! −%d P" % int(_baskin["miktar"])
+			lab.modulate = Color(1, 0.4, 0.3)
+			_play("alarm", -2.0, 0.0)
+		else:
+			lab.text = "BULAMADI"
+			lab.modulate = Color(0.6, 1, 0.6)
+		if hud:
+			hud.toast("EV ARAMASI: GİZLİ ODANDAN %d P ALINDI" % int(_baskin["miktar"]) if bool(_baskin["found"]) else "EV ARAMASI: GİZLİ ODA BULUNAMADI",
+				Color(1, 0.4, 0.3) if bool(_baskin["found"]) else Color(0.6, 1, 0.6))
+	elif t > 7.5:
+		npc.queue_free()
+		if bool(_baskin["cut"]):
+			player.frozen = false
+		if hud and not hud.ev_unlocked:
+			ev.door_open = 0.0
+		_baskin = {}
+
+
+func baskin_kamera() -> bool:
+	return not _baskin.is_empty() and bool(_baskin["cut"])

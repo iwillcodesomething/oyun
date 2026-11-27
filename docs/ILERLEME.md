@@ -157,7 +157,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [x] 2×2 km chunk'lı prosedürel şehir, 8 semt, kalabalık oyuncu çevresinde, araba 13 m/sn (Z2–Z4); trafik 2. adımda
 - [x] Mini harita + GPS (yerde kırmızı şerit), tam harita (taksi + işaretle), taksi, dolmuş (D–B) ve tramvay (K–G) hatları, trafik (12 araç, kaza = izlenme) (Z5–Z8)
 - [x] Şöhret seviyesi (10 seviye, unvan, açılanlar: para, ev tipleri, kendi araban, kostüm, nüfuz, taksi indirimi), dönem sonu özetinde; dönem olayları (kriz, deprem, festival, skandal, karpuz yağmuru; dönemde 2–3) (Z9, Z10)
-- [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)
+- [x] 3D düzenlenebilir ev içi (Kenney mobilya, KOY/ÇEVİR/SİL, gizli duvar seçimi, kalıcı düzen), kitaplık arkasında gizli oda + kasa, görünür ev araması (dışarıdaysan kamera eve geçer) (Z11)
 - [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR
 ### A5.1 mimari kararları (devam için)
 - Şehir 2×2 km ada (deniz ±1000 dışı). Çekirdek ±64 elle yapılmış kalır (kurumlar, arsalar, saray). Dışarısı `game/modules/sokak/sokak_city.gd`: 160 m chunk, tohumlu, MultiMesh + chunk başına tek StaticBody; oyuncu çevresinde yüklenir/boşaltılır.

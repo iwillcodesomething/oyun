@@ -513,7 +513,7 @@ func _draw() -> void:
 	var obj := mod.objective()
 	if not obj.is_empty() and mod.cam:
 		_objective_arrow(obj["pos"], obj["label"], vs)
-	if panel == "" and mod.player and not mod.tutorial_active():
+	if panel == "" and mod.player and not mod.tutorial_active() and not mod.in_house and not mod.baskin_kamera():
 		_minimap(vs)
 	_transit_info(vs)
 	if have_pol and pol.coup_actor == 0:
@@ -690,6 +690,8 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 	# Konum düğmesi (ARSA AL, EVE GİR, kurumlar, rüşvet)
 	if mod.build_mode and panel == "":
 		_build_ui(vs)
+	if mod.in_house and panel == "":
+		_ev_ui(vs)
 	# Siyasi damga (kırmızı, eğik)
 	var pp := _politic_pill()
 	if not pp.is_empty() and panel == "":
@@ -976,7 +978,7 @@ func _draw_ev(vs: Vector2) -> void:
 			ev_unlocked = false
 			me["kod"] = ""
 			keypad = "", 18)
-	_pill(Rect2(px + pw / 2 - 110, r.end.y - 76, 220, 58), "EVDEN ÇIK", "ink", true, func(): mod.exit_house(), 24)
+	_pill(Rect2(px + pw / 2 - 110, r.end.y - 76, 220, 58), "KAPAT", "ink", true, func(): panel = "", 24)
 
 
 ## A5.1 · Z15: kurum paneli kompakt alt sayfa. Tek satır açıklama, en fazla iki işlem satırı + KAPAT.
@@ -1317,3 +1319,27 @@ func _card_strip(vs: Vector2) -> void:
 	var more := " +%d" % (_cards.size() - 1) if _cards.size() > 1 else ""
 	_b("TAMAM ×" + more, Vector2(r.end.x - 14, r.position.y + 34), 18, Color(INK, 0.6 * al), HORIZONTAL_ALIGNMENT_RIGHT)
 	_hits.append([r, func(): if not _cards.is_empty(): _cards.pop_front()])
+
+
+## A5.1 · Z11: evde DÜZENLE düğmesi ve düzenleme araç çubuğu.
+func _ev_ui(vs: Vector2) -> void:
+	if not mod.ev_edit:
+		_pill(Rect2(14, _top() + 250, 230, 58), "EVİ DÜZENLE", "paper", true, func(): mod.ev_toggle_edit(), 24)
+		return
+	var pw := minf(vs.x - 40.0, 620.0)
+	var px := (vs.x - pw) / 2
+	var y := vs.y - 640.0
+	var r := Rect2(px, y, pw, 250)
+	_clip(r, 5)
+	var m: String = SokakEv.MOBILYA[mod.ev_sel]
+	_pill(Rect2(px + 14, y + 14, 70, 58), "<", "paper", true, func(): mod.ev_cycle(-1), 26)
+	_pill(Rect2(r.end.x - 84, y + 14, 70, 58), ">", "paper", true, func(): mod.ev_cycle(1), 26)
+	_h(String(SokakEv.AD.get(m, m)), Vector2(px + pw / 2, y + 54), 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var bw := (pw - 48) / 3.0
+	_pill(Rect2(px + 14, y + 86, bw, 58), "KOY", "red", true, func(): mod.ev_koy(), 24)
+	_pill(Rect2(px + 24 + bw, y + 86, bw, 58), "ÇEVİR", "paper", true, func(): mod.ev_rot = (mod.ev_rot + 1) % 4, 24)
+	_pill(Rect2(px + 34 + bw * 2, y + 86, bw, 58), "SİL", "paper", true, func(): mod.ev_sil(), 24)
+	var bw2 := (pw - 38) / 2.0
+	_pill(Rect2(px + 14, y + 158, bw2, 58), "GİZLİ DUVAR: " + String(SokakEv.DUVAR_AD[mod.ev.gizli_duvar]), "paper", true, func(): mod.ev_duvar_degistir(), 20)
+	_pill(Rect2(px + 24 + bw2, y + 158, bw2, 58), "BİTTİ", "ink", true, func(): mod.ev_toggle_edit(), 24)
+	_b("Yürü, kırmızı kare eşyanın yeri.", Vector2(px + pw / 2, y + 240), 18, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)

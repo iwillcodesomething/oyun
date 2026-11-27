@@ -258,7 +258,7 @@ func _traffic(delta: float) -> void:
 				c["crash_t"] = 2.5
 				crash.emit(n.global_position)
 	_spawn_t -= delta
-	if _spawn_t <= 0.0 and cars.size() < TRAFFIC_N:
+	if _spawn_t <= 0.0 and cars.size() < TRAFFIC_N and SokakCity.on_island(pp):
 		_spawn_t = 0.4
 		_spawn_car()
 
