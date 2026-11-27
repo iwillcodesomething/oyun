@@ -49,5 +49,15 @@
 
 ---
 
-## Sonuçlar
-(Test sonrası doldurulacak.)
+## Sonuçlar: 2026-11-27 · S25+ · kullanıcı testi (arm64 APK)
+- **Genel:** "Biraz daha iyi" (Sprint 2'ye göre). Ama hâlâ **sıkıcı**.
+- **His:** "Çok dandik bir uygulama hissi veriyor." Kullanıcı bunu kısmen prototip olmasına bağlıyor.
+- **Format:** "Konuştuğumuz TAM oyun formatında değil."
+- **Döngü:** "Sürekli güvercin toplamak???" Tek baskın strateji ortaya çıktı.
+- **Karar:** Mekanik bu hâliyle kabul edilmedi. Kod yazılmadan önce yön yeniden belirlenecek.
+
+**Kök neden değerlendirmesi (Claude):**
+1. **Yasa hedefe dönüştü:** Güvercin başına 100 × kombo puanı, yasayı bir ikilem olmaktan çıkarıp toplanacak bir nesneye çevirdi. Yasa çiğnemenin anlamı "yasak bir şeyi bekçinin burnunun dibinde yapmak" olmalıydı; bu prototipte "güvercine çarp" oldu.
+2. **Hedef çeşitliliği yok:** 60 saniye boyunca aynı eylem. Komik, özgül görevler ("bekçinin şapkasını çeşmeye düşür") ve tırmanan bir yay (küçük şaka → meydan isyanı) yok.
+3. **Tam format eksik:** Günün değişen yasası, şehrin tepkisi (C), ilerleme, karakter ve kimlik yok. Tek ekranlık deneme, oyun değil mini oyun gibi duruyor.
+4. **Ucuz his:** Varsayılan font, sabit kamera, animasyonsuz karakterler, müzik ve kalabalık yok.

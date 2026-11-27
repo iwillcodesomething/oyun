@@ -21,3 +21,7 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 - [x] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
 - [x] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
 - [x] DUR: kullanıcıya APK ve form sunuldu (2026-11-26). Kullanıcının telefon testi bekleniyor.
+
+## 2026-11-27: Test sonucu
+- Kural Dışı his prototipi telefonda **kabul edilmedi** ("biraz daha iyi ama sıkıcı, sürekli güvercin toplamak, tam oyun formatında değil, dandik his"). Ayrıntı: `docs/test/KURAL-DISI-PROTOTIP-TEST.md` Sonuçlar.
+- Sıradaki: Kod yok. Kullanıcıya yön seçenekleri ve sorular sunuldu, cevap bekleniyor.
