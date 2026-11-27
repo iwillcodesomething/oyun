@@ -1,5 +1,44 @@
 # Kullanıcı istekleri takip listesi
 
+## Yol haritası sırası (2026-11-27, onay bekliyor)
+Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda APK + test + DUR.
+
+| Sıra | Aşama | Kod | İstek | Durum |
+|---|---|---|---|---|
+| 1 | A2 · Kontrol + araç | U1 | Kontrol ve kamera kolay olsun | ⏳ |
+| 2 | A2 | R18 | Dikey ve yatay oynanabilsin | ⏳ |
+| 3 | A2 | R19 | POV'da etraf görünsün (geniş görüş, radar) | ⏳ |
+| 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ⏳ |
+| 5 | A2 | T2 | Polis ve tank daha ilginç olsun (araçla kovalamaca, tankla bina yıkma) | 🟡 |
+| 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | 🟡 |
+| 7 | A3 · Şehir + hedef | V2a | Amerikan görünümlü şehir (geniş cadde, banliyö, merkezde gökdelen) | ⏳ |
+| 8 | A3 | U8 | Daha büyük şehir | ⏳ |
+| 9 | A3 | U3 | Hedef belirsiz → her an "sıradaki görev" ve ok | ⏳ |
+| 10 | A3 | U4 | Yapacak şey az → görev zinciri ve şehirde etkinlikler | ⏳ |
+| 11 | A3 | T7 | Görsel "dandik" hissi: yeni şehirde görsel cila | 🟡 |
+| 12 | A4 · Ev + inşa | V3 | Herkesin evi; istediği yere istediği evi kurabilsin | ⏳ |
+| 13 | A4 | U6 | İnşa etmek (Minecraft hissinin oyuncu tarafı) | ⏳ |
+| 14 | A4 | V9 | Evde gizli, şifreli bölüm/oda | ⏳ |
+| 15 | A4 | V4 | TR'deki gibi kanunlar: imar izni, kaçak yapı, imar affı (hiciv) | ⏳ |
+| 16 | A5 · Ekonomi + kurumlar | R10 / U7 | Kurumlara girip çalışmak (polis, belediye, TV, vergi dairesi, esnaf) | ⏳ |
+| 17 | A5 | V8 | Normal yaşam: meslek, maaş | ⏳ |
+| 18 | A5 | V6 | Vergi kaçırmak (denetim riski, gizli odayla bağlantılı) | ⏳ |
+| 19 | A5 | V7 | Belediyede tanıdık (torpil) | ⏳ |
+| 20 | A5 | R9 | Kayyumlara talimat: ürün yasağı (çarşı ile) | ⏳ |
+| 21 | A5 | T4 / T3 | Vatandaş neyi çektiğine göre farklı tepki verir (TV kurumu ile) | ⏳ |
+| 22 | A6 · Meclis + kanun | V1 | Modüler kanun: [kim] → [ne] → [süre] → [yasakla / vergi / zorunlu görev]; yalnızca "Ekstra"da | ⏳ |
+| 23 | A6 | V5 | Meclis: herkesin kuralını değiştirmek, mecliste oylama | ⏳ |
+| 24 | A6 | U2 | Başkanlık boş olmasın: kanun, bütçe, polis yönetimi şehirde görünür etki yapar | ⏳ |
+| 25 | A6 | R12 | Mekanik genişletilebilir: yeni yasa/ürün/eylem tek tablodan | 🟡 |
+| 26 | A7 · Rejimler | R2 | Monarşi ve sosyalizm haritaları | 🟡 |
+| 27 | A7 | V2b | Federal yönetim seçeneği (eyalet, senato) | ⏳ |
+| 28 | B · Online | R14 | Online oda + bot ekleme | 🟡 |
+| 29 | B | R15 | Bedava sunucu (Firebase/Supabase lobi + telefon sunucu) | ⏳ |
+| 30 | C · Kalıcı şehir | R17 | Büyük kalıcı şehir (MMO), Oracle Always Free denemesi | ⏳ |
+
+**Tamamlananlar (✅):** R1 darbe · R3 herkes yönetici · R4 5 dk'da seçim · R5 kargaşa ile aday · R6 darbe denemesi · R7 şafak operasyonu · R8 kayyum · R11 yeniden doğan şehir · R13 POV · R16 hayali ülke · T1 zabıtadan kaçış · T5 duvara takılma · T6 düğme/kamera uzaklığı · V10 aşamalara bölme · V11 araştırma · K1–K4.
+
+
 Her istek tek satır, durumuyla. Yeni istek gelince buraya eklenir; sprint sonunda kullanıcıya bu liste gösterilir.
 Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (hangi aşama)
 
@@ -34,7 +73,7 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | # | İstek | Durum | Plan |
 |---|---|---|---|
 | V1 | Modüler kanun: [kişi/görevli/meslek seç] → [ürün veya eylem] → [süre] → yasakla / zorunlu görev ver; yalnızca panelde "Ekstra" seçilince görünsün | ⏳ | A6 |
-| V2 | "Amerika gibi bir yer" | ❓ | Kullanıcıya soruldu: görünüm (banliyö, geniş cadde, downtown) mi, yönetim (eyalet, senato) mi |
+| V2 | "Amerika gibi bir yer": ikisi birden, ama görünüm (a) veya yönetim (b) ayrı ayrı seçilebilmeli | ⏳ | V2a Amerikan görünüm → A3; V2b federal yönetim (eyalet, senato) → A7; oyun/oda ayarında seçilir |
 | V3 | PK XD gibi ama çok farklı: herkesin evi olsun, istediği yere istediği evi kurabilsin | ⏳ | A4 |
 | V4 | TR'deki gibi kanunlar (imar, ruhsat vb.; hayali ülkede hiciv olarak) | ⏳ | A4–A5 |
 | V5 | Meclis: bütün oyuncuların kuralını değiştirebilmek; mecliste oylama | ⏳ | A6 |
