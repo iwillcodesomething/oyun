@@ -183,3 +183,6 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 - [x] Chunk takılması (Q6): açılışta shader ısınması, önden yükleme (300 m), ağır karede yükleme ertelenir
 - [x] Testler (483), telefon bot doğrulaması (zincir, meclis, eylem, sokak, ulaşım; dikey + yatay), ekran görüntüleri a6-*, APK build/absurdiye-a6-arm64.apk, docs/test/A6-TEST.md → DUR
 - A6 + Çekirdek tamam (2026-11-27): APK `build/absurdiye-a6-arm64.apk`, form `docs/test/A6-TEST.md`. Kullanıcı testi bekleniyor; sonra B (online oda + bot).
+
+## A6 testi işlendi (2026-11-27): eğlence 1–2 → çekirdek yeniden düşünülecek
+- Bulgular ISTEKLER S1–S15. Kullanıcı: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil". Karar: yeni sistem ekleme durdu; çekirdek prototip önerisi kullanıcı onayında.

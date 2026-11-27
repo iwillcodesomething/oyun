@@ -44,18 +44,18 @@ A5.1 testinin bulguları (P1–P28) ve A6 (meclis, kanun, bütçe) tek sürümde
 ## Sorular
 | # | Soru | Cevap |
 |---|---|---|
-| E1 | Eğlence (1–5) | |
-| E2 | "Bir dönem daha" oynamak istedin mi? Neden? | |
-| U1 | Arayüz (1–5): artık sade mi? MENÜ ve tek satır görev anlaşılır mı? | |
-| B1 | Başkanlık artık dolu mu? (kanun, meclis, bütçe) | |
-| B2 | Kanun kurucu (KİM → NE → SÜRE → YAPTIRIM) kolay mı, komik mi? | |
-| B3 | Kanun seni de bağladı mı? Panolar ve aranma fark edildi mi? | |
-| K1 | EYLEM satırı (devir, miting, afiş): kaos çeşitlendi mi? | |
-| K2 | Vuruş hissi (sarsıntı, duraklama): tatmin edici mi, fazla mı? | |
-| Ş1 | Sokak olayları ve semt işleri şehri canlandırdı mı? | |
-| Ş2 | Ulaşım: bekleme ve ×4 hızlanma yeterli mi? | |
-| D1 | FPS / semt geçişinde takılma | |
-| X1 | Hata, donma, çökme | |
+| E1 | Eğlence (1–5)  | 1–2 (önceki 3) |
+| E2 | "Bir dönem daha" oynamak istedin mi? Neden?  | Dönemi bitirmedim |
+| U1 | Arayüz (1–5): artık sade mi? MENÜ ve tek satır görev anlaşılır mı?  | 4–5, sade |
+| B1 | Başkanlık artık dolu mu? (kanun, meclis, bütçe)  | Başkan olmadım (denemedi) |
+| B2 | Kanun kurucu (KİM → NE → SÜRE → YAPTIRIM) kolay mı, komik mi?  | Denenmedi |
+| B3 | Kanun seni de bağladı mı? Panolar ve aranma fark edildi mi?  | Denenmedi |
+| K1 | EYLEM satırı (devir, miting, afiş): kaos çeşitlendi mi?  | Kullandım, sıkıcı |
+| K2 | Vuruş hissi (sarsıntı, duraklama): tatmin edici mi, fazla mı?  | Fazla (sarsıntı/duraklama yordu) |
+| Ş1 | Sokak olayları ve semt işleri şehri canlandırdı mı?  | Gördüm, ilgisiz kaldım |
+| Ş2 | Ulaşım: bekleme ve ×4 hızlanma yeterli mi?  | Hâlâ yavaş |
+| D1 | FPS / semt geçişinde takılma  | Takılıyor |
+| X1 | Hata, donma, çökme  | Hata belirtilmedi |
 
 ---
 
@@ -79,4 +79,6 @@ A5.1 testinin bulguları (P1–P28) ve A6 (meclis, kanun, bütçe) tek sürümde
 - Görsel his kutu modellerle sınırlı; yeni asset üretimi yapılmadı.
 
 ## Sonuçlar
-(Test sonrası doldurulacak.)
+Test tarihi: 2026-11-27 (soru-cevap). Bulgular `docs/ISTEKLER.md` → "A6 testi" (S1–S14).
+
+**Teşhis:** Arayüz düzeldi (4–5), ama eğlence 3'ten 1–2'ye düştü ve dönem yarıda bırakıldı. Kullanıcının sözleri: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil". Amaç hissedilmiyor, konsept uymuyor, sarsıntı ve takılma yordu, gerçek oyuncu yok. Kullanıcı kararı: **yeni sistem eklemeyi durdur, çekirdeği yeniden düşün.**

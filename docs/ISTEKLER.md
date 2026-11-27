@@ -1,5 +1,25 @@
 # Kullanıcı istekleri takip listesi
 
+## A6 testi (2026-11-27): eğlence 1–2, dönem yarıda bırakıldı → ÇEKİRDEK YENİDEN DÜŞÜNÜLECEK
+Kaynak: `docs/test/A6-TEST.md`. Kullanıcı kararı: yeni sistem eklemeyi durdur, çekirdeği yeniden düşün.
+| # | Geri bildirim | Kategori | Durum |
+|---|---|---|---|
+| S1 | Eğlence 1–2 (önceki 3, geriledi) | Genel | 📌 bilgi |
+| S2 | Dönemi bitirmedim | Motivasyon | ⏳ çekirdek |
+| S3 | Arayüz 4–5, sade (P19–P23 kapandı) | Arayüz | ✅ |
+| S4 | Başkan olmadım; meclis/kanun/bütçe denenmedi | Başkanlık | 📌 bilgi |
+| S5 | EYLEM satırı: kullandım, sıkıcı | Kaos | ⏳ çekirdek |
+| S6 | Vuruş hissi fazla (sarsıntı, duraklama yordu) | His | ⏳ |
+| S7 | Sokak olayları ve semt işleri: gördüm, ilgisiz kaldım | Şehir | ⏳ çekirdek |
+| S8 | Ulaşım hâlâ yavaş | Ulaşım | ⏳ |
+| S9 | Takılma var | Performans | ⏳ |
+| S10 | Bırakma sebebi: amacı hissetmedim | Çekirdek | ⏳ çekirdek |
+| S11 | Bırakma sebebi: konsept bana uymuyor | Çekirdek | ⏳ çekirdek |
+| S12 | Bırakma sebebi: sarsıntı / takılma yordu | His | ⏳ |
+| S13 | Bırakma sebebi: gerçek oyuncu yok | Çekirdek | ⏳ B |
+| S14 | Kullanıcının sözleri: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil" | Çekirdek | ⏳ çekirdek |
+| S15 | Yön kararı: dur, çekirdeği yeniden düşünelim (yeni sistem ekleme) | Süreç | 🔨 öneri hazırlanıyor |
+
 ## A5.1 testi (2026-11-27): eğlence 3, arayüz 1–2, "bir dönem daha" hayır
 Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.
 | # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
