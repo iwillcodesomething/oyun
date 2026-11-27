@@ -32,5 +32,17 @@
 
 ---
 
-## Sonuçlar
-(Test sonrası doldurulacak.)
+## Sonuçlar: 2026-11-27 · kullanıcı testi (telefon + tablet)
+**Kullanıcının kendiliğinden bildirdikleri:**
+- Sadece tablette oynanabilir olmuş; **telefonda yönetmek çok zor**.
+- **Zabıta her şeye 5 sn'de bir geliyor, hiçbir şey yapmasam bile.**
+- **Yasak değilken dans ediyorum, yine de yakalıyor.**
+- **Darbeyi nasıl yapacağımı anlamadım; "halkayı tut" ne demek?**
+- Arayüz hâlâ biraz dandik; neredeyse tüm tuşlar.
+
+**Claude'un kök neden tespiti (kod incelemesi):**
+1. Zabıta: Botların tekmelediği eşyaların çarpışmaları da oyuncunun "kaosu" sayılıyor; ısı (aranma) oyuncuya yazılıyor. Hiçbir şey yapmasan da botlar yüzünden zabıta geliyor. (Hata)
+2. Yasal dans: Dans yasak değilken de az da olsa ısı veriyordu; birikince zabıta geliyor. (Tasarım hatası)
+3. Darbe: "Halka" yalnızca yerde soluk bir daire; ne yapılacağı ekranda adım adım söylenmiyor.
+4. Telefon: Düğmeler ve yazılar telefon ekranında çok küçük/kalabalık; tek elde 6+ düğme.
+5. Arayüz: Düz renkli daireler ve metin etiketleri; ikon ve tutarlı görsel dil yok.
