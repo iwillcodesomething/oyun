@@ -1,0 +1,34 @@
+# A2.1 · Oynanabilirlik test formu (önce telefon)
+
+- **Dosya:** `absurdiye-a21-arm64.apk` (uygulama adı **Kural Dışı 3D**; öncekinin üstüne kurulur).
+- **Amaç:** Tek soru: **Telefonda rahat oynanıyor mu?** Yeni özellik yok; kontrol, hata ve anlaşılırlık düzeltmeleri var.
+- **İlk açılışta rehber başlar** (6 adım: yürü, karpuz al, fırlat, arabaya bin, sür, in). Atlayabilirsin; ayarlardan (sağ üstteki dişli) yeniden başlatılır.
+
+## Değişenler
+- **Düğmeler ekranın fiziksel boyutuna göre büyüdü.** Solda her zaman görünen büyük joystick. Sağda **tek ana düğme**: ne yapabiliyorsan onu gösterir (TUT, AT, BİN, KORNA, ATEŞ). Yanında ZIPLA (araçta İN), üstünde küçük DANS.
+- **Kamera:** Yürürken sabit; sürüklemen gerekmez. Araçta arkaya geçer.
+- **Radar kalktı;** gerektiğinde ekranda tek bir hedef oku çıkar.
+- **POV** ayarlarda (dişli).
+- **Zabıta hatası düzeltildi:** Yalnızca senin çıkardığın kaos aranma yazar; botların kaosu sana yazılmaz. **Yasal dans aranma vermez.**
+- **Darbe adım adım:** DARBE'ye basınca "1/2 oku izle, saraya git"; sarayda gökyüzüne uzanan altın ışık sütunu; çemberin içindeyken ortada büyük geri sayım.
+- **İlk kez gerektiğinde açıklama kartları:** aday olabilirsin, darbe yapabilirsin, başkansın.
+
+## Sorular (önce telefonda, sonra istersen tablette)
+| # | Soru | Cevap |
+|---|---|---|
+| K1 | Telefonda rahat oynanıyor mu? (1–5) | |
+| K2 | Düğme boyutları telefonda yeterli mi? Yanlış düğmeye basıyor musun? | |
+| K3 | Ana düğmenin değişmesi (TUT/AT/BİN) anlaşılır mı? | |
+| R1 | Rehberi bitirebildin mi? Takıldığın adım? | |
+| R2 | Araba sürebildin mi? Nasıldı? (1–5) | |
+| Z1 | Zabıta artık sebepsiz geliyor mu? | |
+| D1 | Darbeyi bu kez yapabildin mi? Anlaşılır mıydı? | |
+| U1 | Arayüz hâlâ "dandik" mi? En çok hangi kısım? | |
+| E1 | Eğlence (1–5) | |
+| F1 | FPS kaç (sol altta)? Takılma? | |
+| X1 | Hata, donma, çökme | |
+
+---
+
+## Sonuçlar
+(Test sonrası doldurulacak.)

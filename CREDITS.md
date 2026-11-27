@@ -49,3 +49,10 @@ Aynı kaynak (Kenney, CC0, `series-ai/jam-ready-assets` aynası). Her kit kendi 
 | `assets/fonts/LuckiestGuy-Regular.ttf` | Luckiest Guy (Astigmatic) | Apache 2.0 (`LuckiestGuy-LICENSE.txt`) | `github.com/google/fonts` (apache/luckiestguy) |
 
 Türkçe karakterlerin (ğ, ş, ı, İ) tamamını içerdiği doğrulandı. ROADMAP 5.2 SIL OFL der; Apache 2.0 da ticari kullanıma izin veren serbest bir lisanstır.
+
+## Arayüz (A2.1)
+| Dosya (`game/assets/kenney/ui/`) | Kenney paketi | Özgün dosya |
+|---|---|---|
+| `round_<renk>.png`, `rect_<renk>.png` | UI Pack | `PNG/<Renk>/Double/button_round_depth_gradient.png`, `button_rectangle_depth_gradient.png` |
+| `ic_target`, `ic_exit`, `ic_arrowUp`, `ic_musicOn`, `ic_gear`, `ic_exclamation`, `ic_star`, `ic_question` | Game Icons | `PNG/White/2x/*.png` |
+| `ic_car`, `ic_fightFist`, `ic_flag`, `ic_pointer` | Game Icons Expansion | `PNG/White/2x/*.png` |

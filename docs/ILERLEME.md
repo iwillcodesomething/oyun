@@ -105,9 +105,9 @@ Tasarım kararları:
 - Doğrulama: telefon çözünürlüğünde (1080x2340, dpi 505) rehberi oynayan bot + adım adım ekran görüntüsü; kullanıcıya APK'dan önce gösterilir.
 Adımlar:
 - [x] W2/W3 hata düzeltmeleri + testler
-- [ ] Kenney UI + ikon asset'leri
-- [ ] HUD yeniden tasarım (ölçek, joystick, bağlamsal düğme, ikonlar, ayarlar, hedef oku)
-- [ ] Darbe rehberi (W4)
-- [ ] Oyun içi rehber (W6) + bağlamsal kartlar
-- [ ] Telefon çözünürlüğünde bot oynatma + ekran görüntüleri → kullanıcıya göster
-- [ ] APK + docs/test/A21-TEST.md → DUR
+- [x] Kenney UI + ikon asset'leri
+- [x] HUD yeniden tasarım (ölçek, joystick, bağlamsal düğme, ikonlar, ayarlar, hedef oku)
+- [x] Darbe rehberi (W4)
+- [x] Oyun içi rehber (W6) + bağlamsal kartlar
+- [x] Telefon çözünürlüğünde bot oynatma + ekran görüntüleri → kullanıcıya göster
+- [x] APK (build/absurdiye-a21-arm64.apk) + docs/test/A21-TEST.md → DUR, kullanıcı testi bekleniyor

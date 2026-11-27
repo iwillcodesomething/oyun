@@ -203,7 +203,7 @@ func _build() -> void:
 	player = SokakPlayer.new()
 	world.add_child(player)
 	player.global_position = Vector3(7, 0.2, 7)
-	player.threw.connect(func(p: SokakProp): p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
+	player.threw.connect(func(p: SokakProp): _tut_throws += 1; p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
 		_play("jump", -8.0)
@@ -236,6 +236,8 @@ func _build() -> void:
 		bots.append(b)
 	_raise_statue(politics.president)
 	_update_tv()
+	_build_beam()
+	_tutorial_start_if_new()
 	# Ses
 	for k in SFX:
 		_streams[k] = load(SFX[k])
@@ -540,6 +542,8 @@ func _physics_process(delta: float) -> void:
 	player.cam_yaw = cam_yaw
 	_vehicle_frame(delta, mv)
 	_pick_auto_target()
+	_tutorial_frame(delta)
+	_cards_frame()
 	if pov:
 		var fwd := -cam.global_transform.basis.z
 		player.aim_dir = fwd
@@ -607,6 +611,7 @@ func _process(delta: float) -> void:
 		return
 	_trauma = maxf(0.0, _trauma - delta * 1.4)
 	_place_camera(delta)
+	_process_beam()
 
 
 func _place_camera(delta: float) -> void:
@@ -1626,6 +1631,9 @@ func toggle_vehicle() -> void:
 func main_action() -> void:
 	var v := player.vehicle
 	if v == null:
+		if player.held == null and nearby_vehicle() != null:
+			toggle_vehicle()
+			return
 		player.grab_or_throw(props)
 		return
 	if v is SokakVehicle and (v as SokakVehicle).kind == "tank":
@@ -1742,3 +1750,173 @@ func _tank_rammed(b: Node, t: SokakVehicle) -> void:
 	_mine = player.vehicle == t
 	damage_building(int(b.get_meta("bina")), 200.0, t.global_position)
 	_mine = true
+
+
+# --- A2.1: rehber, kartlar, hedef oku, saray ışık sütunu ------------------------------------------
+const TUT_STEPS := [
+	{"text": "SOL BAŞPARMAKLA YÜRÜ", "check": "walk"},
+	{"text": "KARPUZA GİT, ANA DÜĞMEYE BAS", "check": "hold", "target": "karpuz"},
+	{"text": "TEKRAR BAS: FIRLAT!", "check": "throw"},
+	{"text": "ARABAYA GİT, YEŞİL DÜĞMEYE BAS", "check": "car", "target": "car"},
+	{"text": "JOYSTICK'İ İT: SÜR", "check": "drive"},
+	{"text": "İN DÜĞMESİYLE İN", "check": "exit"},
+]
+var _tut := -1
+var _tut_origin := Vector3.ZERO
+var _tut_throws := 0
+var _tut_drive := 0.0
+var _tut_last := Vector3.ZERO
+var _cards_seen := {}
+var _beam: MeshInstance3D
+
+
+func _save_get(key: String, def: Variant) -> Variant:
+	var sv := get_node_or_null("/root/Save")
+	return sv.setting(key, def) if sv else def
+
+
+func _save_set(key: String, val: Variant) -> void:
+	var sv := get_node_or_null("/root/Save")
+	if sv: sv.set_setting(key, val)
+
+
+func tutorial_active() -> bool:
+	return _tut >= 0
+
+
+func tutorial_step() -> Dictionary:
+	if _tut < 0:
+		return {}
+	return {"n": _tut + 1, "of": TUT_STEPS.size(), "text": TUT_STEPS[_tut]["text"]}
+
+
+func _tutorial_start_if_new() -> void:
+	if not bool(_save_get("rehber_bitti", false)):
+		tutorial_restart()
+
+
+func tutorial_restart() -> void:
+	_tut = 0
+	_tut_origin = player.global_position
+	_tut_throws = 0
+	_tut_drive = 0.0
+
+
+func tutorial_skip() -> void:
+	_tut = -1
+	_save_set("rehber_bitti", true)
+
+
+func _tutorial_frame(_delta: float) -> void:
+	if _tut < 0:
+		return
+	# Rehber sürerken sana kimse karışmaz
+	heat = minf(heat, STAR_AT[0] - 1.0)
+	politics.op_cd = maxf(politics.op_cd, 20.0)
+	politics.kayyum_cd = maxf(politics.kayyum_cd, 20.0)
+	var done := false
+	match String(TUT_STEPS[_tut]["check"]):
+		"walk": done = player.global_position.distance_to(_tut_origin) > 6.0
+		"hold": done = player.held != null
+		"throw": done = _tut_throws > 0
+		"car":
+			done = player.vehicle != null
+			_tut_last = player.global_position
+		"drive":
+			_tut_drive += player.global_position.distance_to(_tut_last)
+			_tut_last = player.global_position
+			done = _tut_drive > 25.0
+		"exit": done = player.vehicle == null
+	if done:
+		_play("coin", -2.0, 0.0)
+		_tut += 1
+		if _tut >= TUT_STEPS.size():
+			_tut = -1
+			_save_set("rehber_bitti", true)
+			_play("trend", 0.0, 0.0)
+			if hud: hud.show_card("HAZIRSIN", "Kaos çıkar → izlenme → nüfuz\nNüfuz 40: ADAY OL\nNüfuz 70: DARBE YAP\nBaşkan ol, şehri yönet!")
+
+
+## İlk kez gereken anda kısa açıklama kartları.
+func _cards_frame() -> void:
+	if hud == null or hud.panel != "" or _tut >= 0 or politics.actors.size() == 0:
+		return
+	if politics.can_candidate(0):
+		_card_once("aday", "ADAY OLABİLİRSİN", "Soldaki ADAY OL'a bas.\nSeçim her 5 dakikada bir.\nOylamada bir adaya dokun.")
+	elif politics.can_coup(0):
+		_card_once("darbe", "DARBE YAPABİLİRSİN", "1. Soldaki DARBE'ye bas\n2. Oku izle, saraya git\n3. Altın çemberde 20 sn kal\nTakipçilerin hızlandırır.")
+	elif politics.is_president(0):
+		_card_once("baskan", "BAŞKANSIN", "Soldaki YÖNETİM: yasa koy,\nşafak operasyonu, kayyum.\nSarayın önünde tankın var!")
+
+
+func _card_once(key: String, title: String, body: String) -> void:
+	if _cards_seen.has(key) or bool(_save_get("kart_" + key, false)):
+		return
+	_cards_seen[key] = true
+	_save_set("kart_" + key, true)
+	hud.show_card(title, body)
+	_play("trend", -4.0, 0.0)
+
+
+func nearby_holdable() -> bool:
+	for p in props:
+		if not is_instance_valid(p):
+			continue
+		var pr := p as SokakProp
+		if pr.holdable and pr.global_position.distance_to(player.global_position) < 2.6:
+			return true
+	return false
+
+
+func _nearest_prop(kind: String) -> Node3D:
+	var best: Node3D = null
+	var bd := 1e9
+	for p in props:
+		if not is_instance_valid(p):
+			continue
+		var pr := p as SokakProp
+		var ok := pr.kind == kind if kind != "car" else (pr.is_car and not pr.flipped)
+		if ok and pr.global_position.distance_to(player.global_position) < bd:
+			bd = pr.global_position.distance_to(player.global_position)
+			best = pr
+	return best
+
+
+## Ekranda gösterilecek tek hedef.
+func objective() -> Dictionary:
+	if player == null:
+		return {}
+	if _tut >= 0:
+		var tg := String(TUT_STEPS[_tut].get("target", ""))
+		if tg == "karpuz" and player.held == null:
+			var k := _nearest_prop("karpuz")
+			if k: return {"pos": k.global_position + Vector3(0, 1.2, 0), "label": "KARPUZ", "col": Color(1, 0.55, 0.6)}
+		elif tg == "car" and player.vehicle == null:
+			var c := _nearest_prop("car")
+			if c: return {"pos": c.global_position + Vector3(0, 2.2, 0), "label": "ARABA", "col": Color(0.6, 1, 0.6)}
+		return {}
+	if politics.actors.size() > 0 and politics.coup_actor == 0 and not in_palace(player):
+		return {"pos": palace_pos + Vector3(0, 2, 0), "label": "SARAY", "col": Color(1, 0.82, 0.2)}
+	return {}
+
+
+## Sarayın üstünde gökyüzüne uzanan altın ışık sütunu (darbe hedefi).
+func _build_beam() -> void:
+	_beam = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.4; cm.bottom_radius = PALACE_R; cm.height = 70.0
+	_beam.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1, 0.82, 0.25, 0.28)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_beam.material_override = m
+	_beam.position = palace_pos + Vector3(0, 35, 0)
+	_beam.visible = false
+	world.add_child(_beam)
+
+
+func _process_beam() -> void:
+	if _beam and politics.actors.size() > 0:
+		_beam.visible = politics.can_coup(0) or politics.coup_actor == 0

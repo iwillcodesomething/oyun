@@ -3,13 +3,13 @@
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
 |---|---|---|
-| W1 | Telefonda yönetmek çok zor (yalnızca tablette oynanıyor): düğmeler küçük, çok fazla düğme, kamera ve joystick zor | ⏳ A2.1 |
-| W2 | Zabıta hiçbir şey yapmasam da 5 sn'de bir geliyor | ⏳ A2.1 (hata: botların kaosu oyuncuya yazılıyor) |
-| W3 | Dans yasak değilken de yakalanıyorum | ⏳ A2.1 |
-| W4 | Darbeyi nasıl yapacağımı anlamadım ("halkayı tut"?) | ⏳ A2.1 |
-| W5 | Arayüz dandik, neredeyse tüm tuşlar | ⏳ A2.1 |
-| W6 | Araba sürülebildiğini fark etmedim (oyun bozuk olunca deneyemedim) | ⏳ A2.1 (oyun içi öğretim) |
-| W7 | POV ve radar işe yaramadı | ⏳ A2.1 |
+| W1 | Telefonda yönetmek çok zor (yalnızca tablette oynanıyor): düğmeler küçük, çok fazla düğme, kamera ve joystick zor | ✅ test bekliyor: dpi'a göre ölçek, sabit büyük joystick, tek bağlamsal ana düğme, sabit yaya kamerası |
+| W2 | Zabıta hiçbir şey yapmasam da 5 sn'de bir geliyor | ✅ hata düzeltildi (yalnızca senin kaosun sayılır) |
+| W3 | Dans yasak değilken de yakalanıyorum | ✅ yasal dans aranma vermez |
+| W4 | Darbeyi nasıl yapacağımı anlamadım ("halkayı tut"?) | ✅ test bekliyor: adım adım rehber, ok, altın ışık sütunu, büyük sayaç |
+| W5 | Arayüz dandik, neredeyse tüm tuşlar | 🟡 test bekliyor: Kenney UI düğmeleri + ikonlar |
+| W6 | Araba sürülebildiğini fark etmedim (oyun bozuk olunca deneyemedim) | ✅ test bekliyor: 6 adımlı oyun içi rehber + bağlamsal kartlar |
+| W7 | POV ve radar işe yaramadı | ✅ radar kalktı (tek hedef oku), POV ayarlara taşındı |
 
 ## Yol haritası sırası (2026-11-27, onay bekliyor)
 Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda APK + test + DUR.
