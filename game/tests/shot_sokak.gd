@@ -23,6 +23,8 @@ func _initialize() -> void:
 	root.add_child(m)
 	r.begin(m, 42, {})
 	m.bot = _bot
+	Engine.time_scale = 3.0
+	Engine.max_physics_steps_per_frame = 12
 
 
 func _bot(mod: SokakModule) -> Dictionary:

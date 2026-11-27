@@ -218,17 +218,18 @@ func _env() -> void:
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_energy = 0.45
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.9
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.86, 0.95)
-	env.fog_density = 0.006
+	env.fog_density = 0.0015
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.0
 	sun.light_color = Color(1.0, 0.96, 0.88)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 45.0
@@ -456,7 +457,7 @@ func _place_camera(delta: float) -> void:
 	if player == null:
 		return
 	var zoom := 1.0 + stars * 0.18 + (0.12 if player.held else 0.0)
-	var off := Vector3(0, 13.0, 11.0) * zoom
+	var off := Vector3(0, 17.0, 13.5) * zoom
 	var pv := Vector3(player.velocity.x, 0, player.velocity.z)
 	var target := player.global_position + off + pv * 0.35
 	cam.global_position = cam.global_position.lerp(target, minf(1.0, delta * 5.0)) if delta < 1.0 else target
