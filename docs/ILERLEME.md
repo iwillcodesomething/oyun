@@ -92,3 +92,22 @@ Adımlar:
 - [x] Kontrol: joystick tabanı, kamera geri dönüşü, otomatik nişan, FPS
 - [x] Araçlar: bin/in, araba sürüşü, polis arabası ve tank kaçırma, tank ateşi, başkan tankı
 - [x] Test (307), görsel kontrol (dikey + yatay + sürüş), APK (build/absurdiye-a2-arm64.apk), docs/test/A2-TEST.md → DUR, kullanıcı testi bekleniyor
+
+## Aktif iş: A2.1 · Oynanabilirlik (2026-11-27, onaylı)
+Kapsam: docs/ISTEKLER.md W1–W7. Kural: A2.1 bitip kullanıcı "telefonda oynanıyor" demeden A3'e geçilmez.
+Tasarım kararları:
+- W2/W3: Kaos yalnızca oyuncunun dokunduğu (fırlattığı/ittiği/sürdüğü, son 4 sn) eşyalardan sayılır; botların kaosu oyuncuya ısı yazmaz. Yasal dans ısı vermez.
+- W1: HUD fiziksel ölçüye göre ölçeklenir (ekran dpi → mm; ana düğme ~22 mm). Solda sabit büyük joystick; sağda tek bağlamsal ana düğme (TUT/AT/BİN/KORNA/ATEŞ) + ZIPLA (araçta İN) + küçük DANS. Siyasi düğme tek hap (ADAY OL / DARBE / YÖNETİM).
+- W7: Radar kaldırıldı; tek hedef oku. Yaya kamerası sabit yönlü (sürükleme gerekmez); araçta arkaya döner. POV ayarlar menüsünde.
+- W4: Darbe adım adım: "1/2 SARAYA GİT" + ok + altın ışık sütunu; "2/2 ÇEMBERDE KAL · N SN" + ortada büyük ilerleme halkası.
+- W6: İlk açılışta oynayarak öğreten rehber (yürü, karpuz al, fırlat, arabaya bin, sür, in); siyaset ilk gerektiği anda kartla anlatılır. Atlanabilir, ayarlardan yeniden başlatılır.
+- W5: Kenney UI Pack + Game Icons ile ikonlu düğmeler.
+- Doğrulama: telefon çözünürlüğünde (1080x2340, dpi 505) rehberi oynayan bot + adım adım ekran görüntüsü; kullanıcıya APK'dan önce gösterilir.
+Adımlar:
+- [ ] W2/W3 hata düzeltmeleri + testler
+- [ ] Kenney UI + ikon asset'leri
+- [ ] HUD yeniden tasarım (ölçek, joystick, bağlamsal düğme, ikonlar, ayarlar, hedef oku)
+- [ ] Darbe rehberi (W4)
+- [ ] Oyun içi rehber (W6) + bağlamsal kartlar
+- [ ] Telefon çözünürlüğünde bot oynatma + ekran görüntüleri → kullanıcıya göster
+- [ ] APK + docs/test/A21-TEST.md → DUR
