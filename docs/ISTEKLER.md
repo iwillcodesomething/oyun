@@ -30,6 +30,21 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | R18 | Hem dikey hem yatay oynanabilsin (tablette dikey zorluyor, telefonda da yatay isteyebilirim) | ⏳ sıradaki | Ekran yönü serbest; HUD ve kontroller her iki yöne yerleşir |
 | R19 | POV'da etraf pek görünmüyor, çözüm düşün | ⏳ sıradaki | Kök neden: Godot kamerası dikey ekranda yatay görüş açısını daraltıyor (dikeyde ~45°). Çözüm önerisi aşağıda |
 
+## Büyük vizyon eklemesi (2026-11-27, kullanıcı: "bu cidden tutar")
+| # | İstek | Durum | Plan |
+|---|---|---|---|
+| V1 | Modüler kanun: [kişi/görevli/meslek seç] → [ürün veya eylem] → [süre] → yasakla / zorunlu görev ver; yalnızca panelde "Ekstra" seçilince görünsün | ⏳ | A6 |
+| V2 | "Amerika gibi bir yer" | ❓ | Kullanıcıya soruldu: görünüm (banliyö, geniş cadde, downtown) mi, yönetim (eyalet, senato) mi |
+| V3 | PK XD gibi ama çok farklı: herkesin evi olsun, istediği yere istediği evi kurabilsin | ⏳ | A4 |
+| V4 | TR'deki gibi kanunlar (imar, ruhsat vb.; hayali ülkede hiciv olarak) | ⏳ | A4–A5 |
+| V5 | Meclis: bütün oyuncuların kuralını değiştirebilmek; mecliste oylama | ⏳ | A6 |
+| V6 | Vergi kaçırabilmek | ⏳ | A5 |
+| V7 | Belediyede tanıdık edinmek (torpil) | ⏳ | A5 |
+| V8 | Normal şekilde yaşamak da mümkün olsun | ⏳ | A5 (meslek, maaş) |
+| V9 | Evin istediğin yerine gizli ve şifreli bölüm/oda | ⏳ | A4 |
+| V10 | Gerekirse tek seferde değil A2, A3 diye bölünsün | ✅ | Aşama planı: docs/KONSEPT-SEHIR-HAYATI.md |
+| V11 | İşlemeden önce benzer mekaniğe sahip popüler oyun var mı bak | ✅ | Araştırma: docs/KONSEPT-SEHIR-HAYATI.md |
+
 ## 3A.1c testi (2026-11-27): eğlence 1–2
 | # | İstek / geri bildirim | Durum |
 |---|---|---|
