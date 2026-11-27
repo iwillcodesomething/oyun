@@ -28,6 +28,7 @@ var lines := {}            # "tramvay"/"dolmus" → {path, cum, len, stops:[{s, 
 var ride := {}             # {"kind": "tramvay"/"dolmus"/"taksi", "line": .., "veh": i}
 var taxi := {}             # {node, phase: "gel"/"bekle"/"git", path, cum, s, dest, wait}
 var _spawn_t := 0.0
+var devriye := 1             # A6 · M5: bütçeden gelen devriye arabası sayısı
 
 
 # --- Yol (polyline) yardımcıları ---------------------------------------------------------------
@@ -289,13 +290,15 @@ func _spawn_car() -> void:
 		if (c["node"] as Node3D).global_position.distance_to(pos) < 12.0:
 			return
 	var b := _body(Vector3(2.1, 1.6, 4.3), 0.9)
-	var m: Node3D = SokakProp.model("res://assets/kenney3d/car/%s.glb" % CAR_MODELS[rng.randi() % CAR_MODELS.size()]).instantiate()
+	var polis_say := cars.filter(func(c): return bool(c.get("devriye", false))).size()
+	var devriye_mi := polis_say < devriye     # A6 · M5: polis bütçesi = devriye arabası
+	var m: Node3D = SokakProp.model("res://assets/kenney3d/car/%s.glb" % ("police" if devriye_mi else CAR_MODELS[rng.randi() % CAR_MODELS.size()])).instantiate()
 	m.scale = Vector3.ONE * 1.5
 	b.add_child(m)
 	add_child(b)
 	b.global_position = pos
 	b.rotation.y = atan2(dir.x, dir.z)
-	cars.append({"node": b, "dir": dir, "speed": CAR_SPEED * 0.6, "crash_t": 0.0})
+	cars.append({"node": b, "dir": dir, "speed": CAR_SPEED * 0.6, "crash_t": 0.0, "devriye": devriye_mi})
 
 
 # ---- Hatlar (tramvay, dolmuş)

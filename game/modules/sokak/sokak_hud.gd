@@ -507,7 +507,8 @@ func _draw() -> void:
 	_masthead(vs, have_pol)
 	# Yasa bandı
 	if have_pol:
-		_h("YASA: " + String(pol.law["text"]).to_upper(), Vector2(vs.x / 2, STRIP_H + 21), 17, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+		var kn := mod.meclis.kanunlar.size()
+		_h("YASA: " + String(pol.law["text"]).to_upper() + (" · +%d KANUN" % kn if kn > 0 else ""), Vector2(vs.x / 2, STRIP_H + 21), 17, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	# Şeridin altı: canlı video, nüfuz/takipçi çipi, gündem, siyasi damga
 	_under_strip(vs, have_pol)
 	# Açılış: gazetenin ilk sayısı
@@ -521,6 +522,8 @@ func _draw() -> void:
 	if panel == "" and mod.player and not mod.tutorial_active() and not mod.in_house and not mod.baskin_kamera():
 		_minimap(vs)
 	_transit_info(vs)
+	if mod.politics.actors.size() > 0:
+		_oylama_bandi(vs)
 	if have_pol and pol.coup_actor == 0:
 		_coup_guide(vs)
 	if have_pol and pol.actor(0)["jail"] > 0.0:
@@ -597,6 +600,7 @@ func _draw() -> void:
 		"kurum": _draw_kurum(vs)
 		"harita": _draw_harita(vs)
 		"menu": _draw_menu(vs)
+		"meclis": _draw_meclis(vs)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -860,11 +864,19 @@ func _draw_admin(vs: Vector2) -> void:
 	var px := (vs.x - pw) / 2.0
 	var top := _top() + 6
 	_sheet(Rect2(px, top, pw, vs.y - top - 24), "BAŞKANLIK MAKAMI")
-	_pill(Rect2(px + 20, top + 78, (pw - 50) / 2, 40), "YASA VE OPERASYON", "ink" if admin_tab == "yasa" else "paper", true, func(): admin_tab = "yasa", 18)
-	_pill(Rect2(px + 30 + (pw - 50) / 2, top + 78, (pw - 50) / 2, 40), "EKONOMİ", "ink" if admin_tab == "eko" else "paper", true, func(): admin_tab = "eko", 18)
+	var tw3 := (pw - 60) / 3.0
+	_pill(Rect2(px + 20, top + 78, tw3, 40), "YASA · OPERASYON", "ink" if admin_tab == "yasa" else "paper", true, func(): admin_tab = "yasa", 16)
+	_pill(Rect2(px + 30 + tw3, top + 78, tw3, 40), "EKONOMİ · BÜTÇE", "ink" if admin_tab == "eko" else "paper", true, func(): admin_tab = "eko", 16)
+	_pill(Rect2(px + 40 + tw3 * 2, top + 78, tw3, 40), "EKSTRA KANUN", "ink" if admin_tab == "ekstra" else "red", true, func(): admin_tab = "ekstra", 16)
 	top += 50
 	if admin_tab == "eko":
 		_admin_eko(vs, px, top, pw)
+		return
+	if admin_tab == "ekstra":
+		var y3 := top + 92
+		y3 += _yururluk(px, y3, pw)
+		_kanun_kurucu(px, y3 + 6, pw)
+		_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
 		return
 	var colw := (pw - 60) / 2.0 if wide else pw - 40
 	var x1 := px + 20
@@ -1061,12 +1073,27 @@ func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
 		var rt: float = rates[i]
 		_pill(Rect2(px + 24 + i * (bw + 10), y + 12, bw, 50), "%%%d" % int(rt * 100), "ink" if absf(eco.vergi_orani - rt) < 0.01 else "paper", true, func(): eco.vergi_belirle(0, rt), 22)
 	y += 92
-	_b("ÜRÜN YASAKLARI (YASAKLI ÜRÜN KARABORSAYA DÜŞER)", Vector2(px + 24, y), 18, RED)
+	_b("ÜRÜN YASAĞI (KIRMIZI = YASAK, KARABORSAYA DÜŞER)", Vector2(px + 24, y), 18, RED)
 	y += 12
+	var ui := 0
 	for u in SokakEconomy.URUNLER:
-		_pill(Rect2(px + 24, y, pw - 48, 50), String(SokakEconomy.URUNLER[u]["ad"]) + (" · YASAK" if eco.yasakli.has(u) else " · SERBEST"), "red" if eco.yasakli.has(u) else "paper", true, func(): eco.yasakla(0, u, not eco.yasakli.has(u)), 20)
-		y += 58
-	y += 10
+		var uu: String = u
+		_pill(Rect2(px + 24 + ui * (bw + 10), y, bw, 50), String(SokakEconomy.URUNLER[uu]["ad"]), "red" if eco.yasakli.has(uu) else "paper", true, func(): eco.yasakla(0, uu, not eco.yasakli.has(uu)), 18)
+		ui += 1
+	y += 70
+	# A6 · M5: bütçe
+	var mc := mod.meclis
+	_b("BÜTÇE (VERGİ GELİRİ NEREYE?)", Vector2(px + 24, y), 18, RED)
+	y += 12
+	var etki := {"polis": "DEVRİYE %d ARABA" % mc.devriye(), "belediye": "YENİDEN YAPIM ×%.1f" % (1.0 / mc.yeniden_yapim_carpani()), "tv": "PROPAGANDA +%.0f NÜFUZ/DK" % mc.propaganda()}
+	for kalem in ["polis", "belediye", "tv"]:
+		var kl: String = kalem
+		_h("%s %%%d" % [{"polis": "POLİS", "belediye": "BELEDİYE", "tv": "TV"}[kl], int(mc.butce[kl])], Vector2(px + 24, y + 34), 22, INK)
+		_b(etki[kl], Vector2(px + 200, y + 32), 17, Color(INK, 0.7))
+		_pill(Rect2(px + pw - 154, y, 60, 46), "−", "paper", true, func(): mc.butce_ayarla(0, kl, -10), 24)
+		_pill(Rect2(px + pw - 84, y, 60, 46), "+", "paper", true, func(): mc.butce_ayarla(0, kl, 10), 24)
+		y += 54
+	y += 6
 	_pill(Rect2(px + 24, y, pw - 48, 56), "İMAR AFFI ÇIKARILDI" if eco.imar_affi else "İMAR AFFI ÇIKAR", "ink" if eco.imar_affi else "red", not eco.imar_affi, func(): eco.imar_affi_cikar(0), 22)
 	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
 
@@ -1382,3 +1409,118 @@ func _draw_menu(vs: Vector2) -> void:
 	y += 68
 	_pill(Rect2(px + 24, y, bw, 56), "AYARLAR", "paper", true, func(): panel = "settings", 22)
 	_pill(Rect2(px + 34 + bw, y, bw, 56), "KAPAT", "ink", true, func(): panel = "", 22)
+
+
+# =================================================================================================
+# A6 · Meclis paneli, Ekstra kanun kurucu, oylama bandı, bütçe
+# =================================================================================================
+var k_sec := {"kim": 0, "ne": 0, "sure": 1, "yaptirim": 0}
+
+
+func _k_listesi(alan: String) -> Array:
+	match alan:
+		"kim": return SokakMeclis.KIM.keys()
+		"ne": return SokakMeclis.NE.keys()
+		"sure": return SokakMeclis.SURE.keys()
+	return SokakMeclis.YAPTIRIM.keys()
+
+
+func _k_tablo(alan: String) -> Dictionary:
+	match alan:
+		"kim": return SokakMeclis.KIM
+		"ne": return SokakMeclis.NE
+		"sure": return SokakMeclis.SURE
+	return SokakMeclis.YAPTIRIM
+
+
+func secili_kanun() -> Dictionary:
+	return SokakMeclis.yap(_k_listesi("kim")[k_sec["kim"]], _k_listesi("ne")[k_sec["ne"]], _k_listesi("sure")[k_sec["sure"]], _k_listesi("yaptirim")[k_sec["yaptirim"]])
+
+
+## [KİM] → [NE] → [SÜRE] → [YAPTIRIM] cümle kurucu + MECLİSE GÖNDER. Dönüş: kullanılan yükseklik.
+func _kanun_kurucu(px: float, y: float, pw: float) -> float:
+	var mc := mod.meclis
+	var y0 := y
+	for alan in ["kim", "ne", "sure", "yaptirim"]:
+		var L := _k_listesi(alan)
+		var ad := String(_k_tablo(alan)[L[k_sec[alan]]]["ad"])
+		var etiket: String = {"kim": "KİM", "ne": "NE", "sure": "SÜRE", "yaptirim": "YAPTIRIM"}[alan]
+		_b(etiket, Vector2(px + 24, y + 34), 17, Color(INK, 0.6))
+		var al: String = alan
+		_pill(Rect2(px + 110, y, 60, 50), "<", "paper", true, func(): k_sec[al] = (int(k_sec[al]) - 1 + _k_listesi(al).size()) % _k_listesi(al).size(), 24)
+		_h(ad, Vector2(px + 110 + (pw - 200) / 2.0, y + 36), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		_pill(Rect2(px + pw - 84, y, 60, 50), ">", "paper", true, func(): k_sec[al] = (int(k_sec[al]) + 1) % _k_listesi(al).size(), 24)
+		y += 58
+	var k := secili_kanun()
+	var t := String(k["metin"])
+	var fs := 20
+	if _w(F_HEAD, t, fs) > pw - 48: fs = int(fs * (pw - 48) / _w(F_HEAD, t, fs))
+	_h(t, Vector2(px + pw / 2, y + 26), fs, RED, HORIZONTAL_ALIGNMENT_CENTER)
+	y += 40
+	var ok := mc.teklif_edebilir(0)
+	var neden := "" if ok else ("OYLAMA SÜRÜYOR" if not mc.oylama.is_empty() else ("NÜFUZ %d GEREKİR" % int(SokakMeclis.MV_NUFUZ) if not mc.vekil_mi(0) else "BİRAZ BEKLE"))
+	_pill(Rect2(px + 24, y, pw - 48, 58), "MECLİSE GÖNDER" if ok else neden, "red", ok, func():
+		if mod.meclis_teklif(secili_kanun()):
+			toast("TEKLİF MECLİSTE · 20 SN", Color(0.6, 0.85, 1)), 24)
+	return y + 66 - y0
+
+
+func _yururluk(px: float, y: float, pw: float) -> float:
+	var mc := mod.meclis
+	_b("YÜRÜRLÜKTEKİ KANUNLAR (EN FAZLA %d)" % SokakMeclis.EN_FAZLA_KANUN, Vector2(px + 24, y), 17, RED)
+	y += 8
+	if mc.kanunlar.is_empty():
+		y += 26
+		_b("Yok.", Vector2(px + 24, y), 18, Color(INK, 0.6))
+	for k in mc.kanunlar:
+		y += 28
+		var kal := float(k["kalan"])
+		_b(String(k["metin"]) + ("" if kal > 3000.0 else " · " + _mmss(kal)), Vector2(px + 24, y), 18, INK)
+	return y + 18
+
+
+func _draw_meclis(vs: Vector2) -> void:
+	var mc := mod.meclis
+	var pw := minf(vs.x - 30.0, 640.0)
+	var px := (vs.x - pw) / 2
+	var top := _top() + 10
+	_sheet(Rect2(px, top, pw, vs.y - top - 24), "MECLİS")
+	var y := top + 96
+	var vek := mc.vekiller()
+	var adlar := PackedStringArray()
+	for id in vek:
+		adlar.append("SEN" if id == 0 else String(mod.politics.actor(id)["name"]).to_upper())
+	var vl := _wrap("VEKİLLER (%d/8): %s" % [vek.size(), ", ".join(adlar)], 17, pw - 48)
+	for i in vl.size():
+		_b(vl[i], Vector2(px + 24, y + i * 22), 17, INK)
+	y += 12 + vl.size() * 22
+	y += _yururluk(px, y, pw)
+	draw_rect(Rect2(px + 20, y, pw - 40, 2), INK)
+	y += 14
+	if mc.vekil_mi(0):
+		_kanun_kurucu(px, y, pw)
+	else:
+		_b("Nüfuzun %d olunca milletvekili olursun:" % int(SokakMeclis.MV_NUFUZ), Vector2(px + 24, y + 30), 20, INK)
+		_b("kanun teklif eder, oylamaya katılırsın.", Vector2(px + 24, y + 56), 20, INK)
+	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+
+
+## Oylama bandı: oyunu durdurmaz. Vekilsen EVET / HAYIR.
+func _oylama_bandi(vs: Vector2) -> void:
+	var mc := mod.meclis
+	if mc.oylama.is_empty() or panel != "":
+		return
+	var oy_var: bool = (mc.oylama["oylar"] as Dictionary).has(0)
+	var vekil := mc.vekil_mi(0)
+	var r := Rect2(14, vs.y - 600, vs.x - 28, 96 if vekil and not oy_var else 50)
+	draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(INK, 0.6))
+	draw_rect(r, PAPER)
+	draw_rect(r, INK, false, 2.5)
+	var t := "MECLİS %d SN · %s" % [int(ceil(float(mc.oylama["kalan"]))), String(mc.oylama["kanun"]["metin"])]
+	var fs := 18
+	if _w(F_HEAD, t, fs) > r.size.x - 24: fs = int(fs * (r.size.x - 24) / _w(F_HEAD, t, fs))
+	_h(t, Vector2(r.position.x + 12, r.position.y + 32), fs, INK)
+	if vekil and not oy_var:
+		var bw := (r.size.x - 36) / 2
+		_pill(Rect2(r.position.x + 12, r.position.y + 44, bw, 42), "EVET", "green", true, func(): mc.oy_ver(0, true), 20)
+		_pill(Rect2(r.position.x + 24 + bw, r.position.y + 44, bw, 42), "HAYIR", "red", true, func(): mc.oy_ver(0, false), 20)

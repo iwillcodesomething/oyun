@@ -235,6 +235,7 @@ func _build() -> void:
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
 		_play("jump", -8.0)
+		_kanun_eylem("zipla")
 		if politics.law["id"] == "zipla":
 			_event("law", player.global_position, V_DANCE * 2, 2.0, false, true))
 	player.landed.connect(_on_landed)
@@ -266,6 +267,7 @@ func _build() -> void:
 		bots.append(b)
 	_econ_setup()
 	_sohret_setup()
+	_meclis_setup()
 	_raise_statue(politics.president)
 	_update_tv()
 	_build_beam()
@@ -632,6 +634,7 @@ func _physics_process(delta: float) -> void:
 	_transit_frame(delta)
 	_olay_frame(delta)
 	_ev_frame(delta)
+	_meclis_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -662,6 +665,7 @@ func _physics_process(delta: float) -> void:
 		_dance_acc += delta
 		if _dance_acc >= 0.5:
 			_dance_acc -= 0.5
+			_kanun_eylem("dans")
 			var law_d: bool = politics.law["id"] == "dans" and not olay_aktif.has("festival")
 			_event("dance", player.global_position, V_DANCE * (2 if olay_aktif.has("festival") else 1), 1.5 if law_d else 0.0, false, law_d)   # yasal dans aranma vermez
 	# Karpuz taşımak yasaksa: elde karpuz = yasa çiğneme
@@ -1643,7 +1647,7 @@ func _collapse(i: int) -> void:
 	b["rubble"] = rubble
 	_event("collapse", p, V_COLLAPSE, 20.0, true)
 	if hud: hud.toast("BİNA YIKILDI", Color(1, 0.6, 0.3))
-	get_tree().create_timer(REBUILD_SECONDS).timeout.connect(func(): _rebuild(i))
+	get_tree().create_timer(REBUILD_SECONDS * meclis.yeniden_yapim_carpani()).timeout.connect(func(): _rebuild(i))   # A6 · M5: belediye bütçesi
 
 
 func _rebuild(i: int) -> void:
@@ -2342,7 +2346,7 @@ func _build_spot_ok(pos: Vector3) -> bool:
 		return false   # yola ev kurulmaz
 	if city and city.blocked(pos, 5.0):
 		return false   # semt binasının üstüne kurulmaz
-	for lm in [PALACE_B, palace_pos, tv_pos, karakol_pos, cell_pos, belediye_pos, vergi_pos, market_pos, statue_pos]:
+	for lm in [PALACE_B, palace_pos, tv_pos, karakol_pos, cell_pos, belediye_pos, vergi_pos, market_pos, statue_pos, MECLIS_POS]:
 		if (lm as Vector3).distance_to(pos) < 12.0:
 			return false
 	for h in houses:
@@ -2364,6 +2368,7 @@ func confirm_build() -> void:
 	var pos := _ghost.global_position
 	var yaw := _ghost.rotation.y
 	var permit := economy.izin_suresi(0) if _ghost_legal else 0.0
+	_kanun_eylem("ev")
 	var idx := _spawn_house(0, pos, yaw, ev_tipleri()[build_tip], not _ghost_legal, _ghost_plot, permit)
 	if _ghost_plot >= 0:
 		plots[_ghost_plot]["house"] = idx
@@ -2444,6 +2449,8 @@ func location_action() -> Dictionary:
 				return {"id": "arsa:%d" % k, "label": "ARSA AL · %d" % SokakEconomy.FIYAT["arsa"]}
 			if int(plots[k]["owner"]) == 0 and plots[k]["house"] == null and mh < 0:
 				return {"id": "insa", "label": "EVİNİ KUR", "short": "EV KUR"}
+	if pp.distance_to(MECLIS_POS) < 4.0:
+		return {"id": "meclis", "label": "MECLİSE GİR", "short": "MECLİS"}
 	if pp.distance_to(LIMAN_KB) < 4.5:
 		return {"id": "liman", "label": "LİMAN KARABORSASI", "short": "KARABORSA"}
 	var kk := kurum_kapilari()
@@ -2482,6 +2489,9 @@ func location_press(id: String) -> void:
 		if hud:
 			hud.kurum = id.split(":")[1]
 			hud.panel = "kurum"
+	elif id == "meclis":
+		if hud:
+			hud.panel = "meclis"
 	elif id == "liman":
 		if hud:
 			hud.kurum = "liman"
@@ -2515,6 +2525,7 @@ func _give_item(u: String) -> void:
 			if hud: hud.toast("MEGAFON: 45 SN BOYUNCA ÇİFT HAYRAN", Color(0.6, 1, 0.6))
 		"fisek":
 			_firework(player.global_position + player.facing * 3.0)
+			_kanun_eylem("fisek")
 	if hud: hud.panel = ""
 
 
@@ -3423,3 +3434,139 @@ func _baskin_frame(delta: float) -> void:
 
 func baskin_kamera() -> bool:
 	return not _baskin.is_empty() and bool(_baskin["cut"])
+
+
+# =================================================================================================
+# A6 · Meclis + modüler kanun (M1–M4, M6) + bütçe (M5): şehirde görünür etkiler
+# =================================================================================================
+var meclis := SokakMeclis.new()
+const MECLIS_POS := Vector3(-31, 0, -12)       # kapı önü (saray yanında)
+var _son_eylem := {}          # eylem → _t (zorunlu kanun kontrolü)
+var _kanun_uyari_t := 0.0
+var _zorunlu_t := 1.0
+var _kanun_panolari: Array = []   # [Node3D, metin]
+var _arac_kanun_t := 0.0
+
+
+func _meclis_setup() -> void:
+	meclis.setup(politics, seed_value if seed_value != 0 else 1)
+	meclis.toast.connect(func(tx, c): if hud: hud.toast(tx, c))
+	meclis.oylama_bitti.connect(func(k, gecti, _e, _h):
+		if gecti:
+			_kanun_panosu(k)
+			if hud: hud.show_card("YENİ KANUN", String(k["metin"]) + "\nHerkesi bağlar. Çiğneyen aranır."))
+	meclis.oylama_basladi.connect(func(_k):
+		if hud and meclis.vekil_mi(0) and not (meclis.oylama["oylar"] as Dictionary).has(0):
+			hud.toast("MECLİSTE OYLAMA · OYUNU VER", Color(0.6, 0.85, 1)))
+	# Bina: beyaz gövde, kırmızı kubbe, sütunlar, tabela
+	var b := BoxMesh.new(); b.size = Vector3(10, 5, 7)
+	_mesh(b, MECLIS_POS + Vector3(0, 2.5, -5.5), Color(0.9, 0.88, 0.82))
+	_static_box(Vector3(10, 5, 7), MECLIS_POS + Vector3(0, 2.5, -5.5))
+	var dome := SphereMesh.new(); dome.radius = 2.6; dome.height = 2.6
+	_mesh(dome, MECLIS_POS + Vector3(0, 5.6, -5.5), Color(0.72, 0.12, 0.16))
+	for i in 5:
+		var col := CylinderMesh.new(); col.top_radius = 0.3; col.bottom_radius = 0.3; col.height = 5
+		_mesh(col, MECLIS_POS + Vector3(-4 + i * 2.0, 2.5, -1.7), Color(0.98, 0.97, 0.94))
+	_sign("MECLİS", MECLIS_POS + Vector3(0, 9.5, -5.5), Color(1, 0.6, 0.6), 110, 90.0)
+
+
+## Eylem kanuna takıldı mı? Yasaksa aranırsın, vergiyse 10 P hazineye.
+func _kanun_eylem(ne: String) -> void:
+	_son_eylem[ne] = _t
+	if politics.actors.size() == 0:
+		return
+	var v := meclis.ihlal(0, ne)
+	if v.is_empty():
+		return
+	var ad: String = SokakMeclis.NE[ne]["ad"]
+	if v.has("yasak"):
+		_event("law", player.global_position, V_DANCE, 2.5, false, true)
+		if _t - _kanun_uyari_t > 3.0:
+			_kanun_uyari_t = _t
+			if hud: hud.toast("KANUNA AYKIRI: %s · ARANIYORSUN" % ad, Color(1, 0.4, 0.3))
+	if v.has("vergi"):
+		if economy.harca(0, SokakMeclis.VERGI):
+			economy.hazine += SokakMeclis.VERGI
+			if hud and _t - _kanun_uyari_t > 3.0:
+				_kanun_uyari_t = _t
+				hud.toast("%s VERGİSİ · −%d P" % [ad, SokakMeclis.VERGI], Color(1, 0.85, 0.3))
+
+
+func _meclis_frame(delta: float) -> void:
+	if politics.actors.size() == 0:
+		return
+	politics.actor(0)["ev"] = my_house() >= 0
+	meclis.update(delta)
+	# Araba kullanmak: sürdükçe saniyede bir
+	if player.vehicle != null:
+		_arac_kanun_t -= delta
+		if _arac_kanun_t <= 0.0:
+			_arac_kanun_t = 1.0
+			_kanun_eylem("araba")
+	# Karpuz taşımak
+	if player.held and is_instance_valid(player.held) and player.held.kind == "karpuz":
+		_arac_kanun_t -= delta
+		if _arac_kanun_t <= 0.0:
+			_arac_kanun_t = 1.0
+			_kanun_eylem("karpuz")
+	# Zorunlu kanunlar: 60 sn'de bir yapılmalı
+	_zorunlu_t -= delta
+	if _zorunlu_t <= 0.0:
+		_zorunlu_t = 1.0
+		for k in meclis.zorunlular(0):
+			var ne := String(k["ne"])
+			var gecen := float(SokakMeclis.SURE[k["sure"]]["sn"]) - float(k["kalan"])
+			if gecen > 60.0 and _t - float(_son_eylem.get(ne, -999.0)) > 60.0:
+				_son_eylem[ne] = _t
+				heat = minf(HEAT_MAX, heat + 25.0)
+				if hud: hud.toast("ZORUNLU %s YAPMADIN · ARANIYORSUN" % String(SokakMeclis.NE[ne]["ad"]), Color(1, 0.4, 0.3))
+	# Bütçe: TV propagandası başkana nüfuz; devriye sayısı trafiğe
+	politics.gain(politics.president, meclis.propaganda() * delta / 60.0)
+	if transit:
+		transit.devriye = meclis.devriye()
+	# Süresi dolan kanunun panoları kalkar
+	for i in range(_kanun_panolari.size() - 1, -1, -1):
+		var still := meclis.kanunlar.any(func(k): return String(k["metin"]) == String(_kanun_panolari[i][1]))
+		if not still:
+			if is_instance_valid(_kanun_panolari[i][0]): (_kanun_panolari[i][0] as Node).queue_free()
+			_kanun_panolari.remove_at(i)
+
+
+## Kanun şehirde görünür: merkezdeki dört kavşağa ve oyuncunun yanına sarı pano.
+func _kanun_panosu(k: Dictionary) -> void:
+	var yerler: Array = [Vector3(6, 0, -6), Vector3(-6, 0, 6), Vector3(46, 0, -6), Vector3(-46, 0, 6)]
+	yerler.append(SokakCity.sidewalk_near(rng, player.global_position, 8.0, 14.0))
+	for p in yerler:
+		var root := Node3D.new()
+		world.add_child(root)
+		root.global_position = p
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new(); pm.size = Vector3(0.2, 3.0, 0.2)
+		post.mesh = pm
+		post.material_override = _mat(Color(0.25, 0.25, 0.25))
+		post.position = Vector3(0, 1.5, 0)
+		root.add_child(post)
+		var board := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(4.4, 1.6, 0.12)
+		board.mesh = bm
+		board.material_override = _mat(Color(1, 0.85, 0.15))
+		board.position = Vector3(0, 3.4, 0)
+		root.add_child(board)
+		var l := Label3D.new()
+		l.text = "KANUN\n" + String(k["metin"])
+		l.font = FONT
+		l.font_size = 40
+		l.outline_size = 0
+		l.modulate = Color(0.1, 0.1, 0.1)
+		l.pixel_size = 0.0055
+		l.width = 700
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.position = Vector3(0, 3.4, 0.08)
+		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		l.visibility_range_end = 38.0
+		root.add_child(l)
+		_kanun_panolari.append([root, String(k["metin"])])
+
+
+func meclis_teklif(k: Dictionary) -> bool:
+	return meclis.teklif(0, k)
