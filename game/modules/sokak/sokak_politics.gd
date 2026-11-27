@@ -293,11 +293,9 @@ func dawn_op(by: int, targets: Array) -> bool:
 		return false
 	op_cd = OP_COOLDOWN
 	repression += 1.0
-	var names := PackedStringArray()
-	for i in ids:
-		names.append(String(actors[i]["name"]))
 	jailed.emit(ids, true)
-	toast.emit("ŞAFAK OPERASYONU: %s GÖZALTINDA" % ", ".join(names).to_upper(), Color(0.55, 0.7, 1))
+	var who := "SEN DAHİL %d KİŞİ" % ids.size() if ids.has(0) else "%d KİŞİ" % ids.size()
+	toast.emit("ŞAFAK OPERASYONU: %s GÖZALTINDA" % who, Color(0.55, 0.7, 1))
 	return true
 
 

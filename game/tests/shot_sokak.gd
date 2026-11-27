@@ -70,7 +70,17 @@ func _process(_d: float) -> bool:
 		m._t = 5.0
 		m.heat = 90.0   # ★3: zabıta + polis + tank birlikte
 		m.bot = Callable()
-	if frame == 28 and OS.get_cmdline_user_args().size() > 2:
+	var mode: String = OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else ""
+	if frame == 20 and mode == "admin":
+		m.politics.president = 0
+		m.hud._press("admin")
+	if frame == 20 and mode == "vote":
+		m.politics.actors[0]["nufuz"] = 75.0
+		m.politics.register_candidate(0)
+		m.politics.next_election = m.politics.elapsed + 1.0
+	if frame == 20 and mode == "saray":
+		m.player.global_position = Vector3(-10, 0.3, -9)
+	if frame == 28 and mode == "tank":
 		var k := 0
 		for u in m.units:
 			if u is SokakVehicle:

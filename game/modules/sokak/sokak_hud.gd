@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 		_pops[i]["life"] -= delta
 		_pops[i]["pos"] += Vector3(0, 2.2 * delta, 0)
 		if _pops[i]["life"] <= 0.0: _pops.remove_at(i)
-	if panel == "vote" and mod and not mod.politics.voting:
+	if panel == "vote" and mod and (not mod.politics.voting or mod.politics.actor(0)["jail"] > 0.0):
 		panel = ""
 	if panel == "result":
 		_result_t -= delta
