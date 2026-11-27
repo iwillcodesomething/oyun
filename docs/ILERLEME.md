@@ -2,26 +2,26 @@
 
 Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu dosyayı ve `git log`'u okur.
 
-## Aktif iş: "Kural Dışı" his prototipi (2026-11-26)
-- Konsept onaylı: B (sabıka ve kaçış) + C (yaşayan şehir, sonra). A ilk sezona ertelendi.
-- Prototip kapsamı onaylı:
-  - Tek meydan, tek yasa ("Güvercinleri korkutmak suçtur"), iki bekçi (dönen gözcü, sese giden devriye), saklanma noktaları (çalılar)
-  - Sabıka birikimi, çalıda kasaya geçme, yakalanınca kaybetme
-  - Kenney görsel ve ses; sarsıntı, parçacık, devrilme. Ağır çekim yok
-  - Mevcut tur modülü yuvasına takılır (`game/modules/kural/`)
-- Asset kaynağı: kenney.nl ağ politikasında kapalı (mobil uygulama izin istemini gösteremedi). Kenney CC0 paketleri GitHub aynasından alındı: `series-ai/jam-ready-assets` (LFS, `media.githubusercontent.com`). Kaynaklar `CREDITS.md`'de.
+## Aktif iş: "Kural Dışı 3D" his prototipi (2026-11-27)
+- Konsept onaylı: `docs/KONSEPT-KURAL-DISI-3D.md`. Kullanıcı: "absürtlük ana tema, tank polis vs abartabiliriz, başla".
+- Kural: Her adımda ilgili skill yüklenir (gamedev-router çıktısı: godot-3d-essentials, godot-physics, camera-systems, input-systems, game-ai, game-feel, godot-animation, game-ui-ux/godot-ui-control, godot-audio, performance-optimization, prototype-fast; metinler humanizer → stop-slop → TR kuralları).
+- Modül: `game/modules/sokak/` (module id `sokak`). Asset: Kenney 3D kitleri, `series-ai/jam-ready-assets` aynası (LFS: media.githubusercontent.com).
+- APK: telefon için `ARM64_ONLY=1 scripts/build-apk.sh` (31 MB; 62 MB'lık dosya indirilemedi).
+
+## Kapsam (his prototipi)
+- Tek sokak bloğu, tek yasa, 3 dk
+- Tut/fırlat/it/zıpla, ~25 fizikli eşya (karpuz parçalanır), arabalar
+- 8 vatandaş telefonla çeker → izlenme; canlı video → sakin kalınca yüklenir; yakalanınca silinir
+- Aranma ★1 zabıta, ★2 polis arabası, ★3 tank
+- 3 gündem görevi, takip kamerası, sarsıntı, parçacık, Kenney ses + müzik, Türkçe destekli font
 
 ## Adımlar
-- [x] Konsept onayı ve dokümantasyon
-- [x] Asset'ler (`game/assets/kenney/`) ve CREDITS.md
-- [x] RoundRunner: sürükle-bırak fırlatma girdisi (InputLog bitlerine paketli)
-- [x] NearMissDirector: ağır çekim kapalı
-- [x] KuralSim (mantık) + KuralModule (görünüm, oyun hissi)
-- [x] Testler (`scripts/test.sh`) yeşil
-- [x] APK (`scripts/build-apk.sh`, `build/prototip-kural-disi.apk`)
-- [x] Test formu `docs/test/KURAL-DISI-PROTOTIP-TEST.md`
-- [x] DUR: kullanıcıya APK ve form sunuldu (2026-11-26). Kullanıcının telefon testi bekleniyor.
-
-## 2026-11-27: Test sonucu
-- Kural Dışı his prototipi telefonda **kabul edilmedi** ("biraz daha iyi ama sıkıcı, sürekli güvercin toplamak, tam oyun formatında değil, dandik his"). Ayrıntı: `docs/test/KURAL-DISI-PROTOTIP-TEST.md` Sonuçlar.
-- Sıradaki: Kod yok. Kullanıcıya yön seçenekleri ve sorular sunuldu, cevap bekleniyor.
+- [x] Konsept ve ROADMAP güncellemesi
+- [ ] Asset'ler (3D GLB, ses, müzik, font) + CREDITS.md
+- [ ] Sahne: mahalle, oyuncu, kamera, joystick + düğmeler
+- [ ] Fizik eşyalar, tut/fırlat, karpuz parçalanma, oyun hissi
+- [ ] Vatandaş (çekme), izlenme ve video yükleme
+- [ ] Aranma: zabıta, polis, tank
+- [ ] Gündem görevleri, HUD, tur sonu
+- [ ] Testler, ekran görüntüsü kontrolü, performans
+- [ ] APK (arm64) + test formu → DUR
