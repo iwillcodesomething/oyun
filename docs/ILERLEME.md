@@ -171,3 +171,14 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 ## A6 kapsamı onaylandı (2026-11-27), kod başlamadı
 - Kararlar ISTEKLER M1–M6: nüfuza göre 8 koltuklu meclis; Ekstra kanun yapıcı; kanun herkesi bağlar; mecliste oylama; bütçe paneli; tek tablo veri modeli.
 - Başlama: kullanıcı "başla" deyince. Önerilen sıra: önce A5.1 testi ("sor sorularını"), bulgular A6 ile birlikte tek sprintte.
+
+## Aktif iş: A6 + Çekirdek sprinti (2026-11-27, onaylı, TEK SEFERDE)
+Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm64.apk) + docs/test/A6-TEST.md + ISTEKLER tablosu → DUR. Sonraki aşama B (online).
+- [ ] Sade arayüz (Q2)
+- [ ] Meclis + Ekstra kanun yapıcı + oylama + kanun herkesi bağlar + tek tablo veri modeli (M1–M4, M6)
+- [ ] Bütçe paneli ve şehirde görünür etkisi (M5)
+- [ ] Kaos çeşitliliği + vuruş hissi (Q3)
+- [ ] Yaşayan sokak olayları + semt işleri + bina çeşitliliği (Q4)
+- [ ] Ulaşım: kısa bekleme, HIZLAN, şoför yorumları (Q5)
+- [ ] Chunk takılması (Q6)
+- [ ] Testler, telefon bot doğrulaması, ekran görüntüleri, APK, test formu → DUR

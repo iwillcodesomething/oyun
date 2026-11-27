@@ -33,6 +33,17 @@ Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.
 | P27 | Kök neden: gerçek oyuncu yok | Çekirdek | ⏳ B |
 | P28 | Kök neden: görsel / his zayıf | Çekirdek | ⏳ |
 
+### A6 + Çekirdek sprint kararları (2026-11-27, kullanıcı onaylı)
+| # | Karar | Karşıladığı | Durum |
+|---|---|---|---|
+| Q1 | A6 (M1–M6) ve çekirdek düzeltmeleri tek sprint, tek APK | P1–P28 | 🔨 |
+| Q2 | Sade arayüz varsayılan: tek satır görev (dokununca açılır), MENÜ düğmesi (gündem, ayar, inşa), küçük mini harita, dünyadaki yazılar yalnız yakında, kartlar 3 sn manşet bandı, tek bildirim | P19–P23 | 🔨 |
+| Q3 | Kaos çeşitliliği ve his: vuruş hissi (sarsıntı, duraklama, parçacık) + yeni kaos eylemleri (araba devirme, megafonla miting, afiş, havai fişek) | P26, P28 | 🔨 |
+| Q4 | Yaşayan sokak: yakında 30–45 sn'de bir sokak olayı (kavga, protesto, kaza, seyyar satıcı, düğün konvoyu); semte özel işler (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi); bina renk/boy çeşitliliği | P6, P10–P14 | 🔨 |
+| Q5 | Ulaşım: bekleme ≤ ~20 sn, yolculukta HIZLAN (4×, ışınlanma değil), şoför yorumları | P7–P9 | 🔨 |
+| Q6 | Semt geçişinde takılma: chunk yüklemeye kare bütçesi + önceden yükleme | P24 | 🔨 |
+| Q7 | Yol haritası: A6 → B (online oda + bot) → A7 (rejimler) → C (kalıcı şehir) | P27 | ✅ karar |
+
 ## A3–A5 testi (2026-11-27): eğlence 3, "bir dönem daha" hayır
 Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltme sprinti kapsamı onay bekliyor.
 | # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
