@@ -12,7 +12,7 @@ TIMEBOX:    tek sprint; sonunda tek APK + 4 soruluk test.
 KEEP IF:    kullanıcı "öfke attım" sorusuna ≥ 4 der VE turu kendiliğinden en az bir kez daha oynar.
 KILL IF:    ≤ 2 der ya da ilk turu bitirmez.
 RETUNE IF:  "tatmin var ama X zayıf" (ör. ateş yavaş, binalar sağlam): tek ayarı değiştir, yeniden oynat.
-RESULT:     (test sonrası)
+RESULT:     (test sonrası) · APK build/ofke-arm64.apk, form docs/test/OFKE-TEST.md
 ```
 
 ## İçerik (yalnızca soruya hizmet eden)

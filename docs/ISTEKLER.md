@@ -19,15 +19,15 @@ Kaynak: `docs/test/A6-TEST.md`. Kullanıcı kararı: yeni sistem eklemeyi durdur
 | S13 | Bırakma sebebi: gerçek oyuncu yok | Çekirdek | ⏳ B |
 | S14 | Kullanıcının sözleri: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil" | Çekirdek | ⏳ çekirdek |
 | S15 | Yön kararı: dur, çekirdeği yeniden düşünelim (yeni sistem ekleme) | Süreç | ✅ karar: öfke boşaltma prototipi |
-| S16 | "HEPSİ! KAOTİKLİK OLSUN İSTİYORUM SONUNA KADAR" → A (isyan kalabalığı) + B (zincirleme fizik kaosu) + C (çılgın başkan güçleri) birlikte | Çekirdek | 🔨 prototip brief'i onayda |
-| S17 | "O KAOSU, İÇİMDEKİ GÜNÜN ÖFKESİNİ ÇIKARTMAK İSTİYORUM" → oyunun amacı öfke boşaltma (rage / stres atma) | Çekirdek | 🔨 |
+| S16 | "HEPSİ! KAOTİKLİK OLSUN İSTİYORUM SONUNA KADAR" → A (isyan kalabalığı) + B (zincirleme fizik kaosu) + C (çılgın başkan güçleri) birlikte | Çekirdek | ✅ test bekliyor (ofke-arm64.apk) |
+| S17 | "O KAOSU, İÇİMDEKİ GÜNÜN ÖFKESİNİ ÇIKARTMAK İSTİYORUM" → oyunun amacı öfke boşaltma (rage / stres atma) | Çekirdek | ✅ test bekliyor |
 | S18 | "SEN BUNU NORMAL OYUN SANDIN" → görev zinciri, ekonomi, bürokrasi çekirdek değil | Çekirdek | 📌 ders |
 | S19 | "OLAYI ZATEN BAŞKASINI SİNİR ETMEK, ACINI ÇIKARTMAK" → başkasını kızdırmak (online'da başka oyuncuların şehrini/evini dağıtmak) | Çekirdek | ⏳ B (online) |
-| S20 | Referanslar: GTA'da ortalığı karıştırmak, Goat Simulator, kalabalık savaşı (TABS), Teardown yıkımı | Çekirdek | 🔨 |
-| S21 | "DAHA GERÇEKÇİ OLMALI, ÇIĞLIKLAR, ALEVLER, CEHENNEM" → yayılan ateş, duman, çığlıklar, parçalanan binalar | Çekirdek | 🔨 |
-| S22 | Gerçeklik: çığlık + alev + kaçış + ragdoll + kan ("yaş sınırı çok umrumda değil, asıl amacım benim öfkemi çıkaracağım bi ürün") | Çekirdek | 🔨 |
-| S23 | Sesler yerel ve ücretsiz üretilsin (çığlık, ateş, patlama) | Ses | 🔨 |
-| S24 | Öfke prototipi planı onaylandı (prototypes/ofke/BRIEF.md) | Süreç | 🔨 |
+| S20 | Referanslar: GTA'da ortalığı karıştırmak, Goat Simulator, kalabalık savaşı (TABS), Teardown yıkımı | Çekirdek | ✅ test bekliyor |
+| S21 | "DAHA GERÇEKÇİ OLMALI, ÇIĞLIKLAR, ALEVLER, CEHENNEM" → yayılan ateş, duman, çığlıklar, parçalanan binalar | Çekirdek | ✅ test bekliyor |
+| S22 | Gerçeklik: çığlık + alev + kaçış + ragdoll + kan ("yaş sınırı çok umrumda değil, asıl amacım benim öfkemi çıkaracağım bi ürün") | Çekirdek | ✅ test bekliyor |
+| S23 | Sesler yerel ve ücretsiz üretilsin (çığlık, ateş, patlama) | Ses | ✅ sentez (GPU yok, model yok) |
+| S24 | Öfke prototipi planı onaylandı (prototypes/ofke/BRIEF.md) | Süreç | ✅ test bekliyor (docs/test/OFKE-TEST.md) |
 
 ## A5.1 testi (2026-11-27): eğlence 3, arayüz 1–2, "bir dönem daha" hayır
 Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.

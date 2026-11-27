@@ -894,8 +894,8 @@ func _patlama_efekti(pos: Vector3, r: float) -> void:
 	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1, 0.6, 0.2)
-	l.light_energy = 6.0
-	l.omni_range = r * 3.0
+	l.light_energy = 3.0
+	l.omni_range = r * 2.0
 	dunya.add_child(l)
 	l.global_position = pos + Vector3(0, 2, 0)
 	var tw := create_tween()

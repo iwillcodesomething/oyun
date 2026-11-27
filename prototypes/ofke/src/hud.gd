@@ -132,10 +132,10 @@ func _draw() -> void:
 	draw_rect(Rect2(12, 100, (vs.x - 24) * ok, 16), oc.lerp(Color.WHITE, 0.3 * absf(sin(_t * 8.0))) if ok >= 1.0 else oc)
 	_yazi(FB, "ÖFKE" if ok < 1.0 else "ÖFKE DOLU · KIYAMET!", Vector2(18, 114), 15, KAGIT)
 	# olay bandı
-	if ana._son_olay_t > 0.0:
+	if ana._son_olay_t > 0.0 and not _bitis:
 		var al := clampf(ana._son_olay_t / 0.4, 0.0, 1.0)
 		_yazi(F, ana.son_olay, Vector2(vs.x / 2, vs.y * 0.3), 34, Color(1, 0.85, 0.3, al), HORIZONTAL_ALIGNMENT_CENTER, -1, 10)
-	if ana.gozalti > 0.0:
+	if ana.gozalti > 0.0 and not _bitis:
 		draw_rect(Rect2(0, vs.y * 0.45, vs.x, 70), Color(0, 0, 0, 0.7))
 		_yazi(F, "GÖZALTI · %d" % int(ceil(ana.gozalti)), Vector2(vs.x / 2, vs.y * 0.45 + 50), 38, KAGIT, HORIZONTAL_ALIGNMENT_CENTER)
 	# joystick

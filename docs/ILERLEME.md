@@ -190,12 +190,12 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 
 ## Aktif iş: ÖFKE prototipi (2026-11-27, onaylı, TEK SEFERDE)
 Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda tek APK + 4 soruluk test → DUR.
-- [ ] Sahne: 120 m sıkışık mahalle, kutu-parça binalar (çökebilir), arabalar, tüpler, tezgâhlar
-- [ ] Oyuncu + dağıt eylemleri (fırlat, vur, patlat, ateşe ver)
-- [ ] Ateş yayılımı + duman + zincirleme patlama
-- [ ] İnsanlar: panik, çığlık, ragdoll, kan, yanarak koşma, karşılık verme
-- [ ] İsyan kalabalığı + SALDIR
-- [ ] Tırmanma: polis → çevik kuvvet → tank → helikopter
-- [ ] ÖFKE barı + KIYAMET (meteor / deprem / ateş yağmuru)
-- [ ] Sesler (yerel üretim) + HUD (HASAR ₺, ÖFKE %) + tur sonu
-- [ ] Telefon doğrulaması, APK, test formu → DUR
+- [x] Sahne, yıkılabilir binalar, araçlar, tüpler
+- [x] VUR, KALDIR/AT (araba dahil), MOLOTOF, BOMBA
+- [x] Ateş yayılımı, duman, zincirleme patlama, cehennem göğü
+- [x] Panik, çığlık, ragdoll, kan, yanarak koşma, polisle dövüş
+- [x] İsyan kalabalığı + SALDIR
+- [x] Tırmanma: polis → çevik kuvvet → tank → helikopter
+- [x] ÖFKE barı + KIYAMET (meteor, deprem, ateş yağmuru)
+- [x] Sesler (yerel sentez) + HUD + tur sonu
+- [x] Telefon doğrulaması (1080x2340), APK build/ofke-arm64.apk, docs/test/OFKE-TEST.md → DUR
