@@ -59,4 +59,4 @@ Adımlar:
 - [x] Politika çekirdeği + testler (test_politics.gd)
 - [x] Bot oyuncular (sokak_bot.gd)
 - [x] HUD/panel (sokak_hud.gd içinde elle çizilmiş paneller; ayrı sokak_panel.gd yok)
-- [ ] Görsel kontrol, APK, docs/test/SPRINT3A1-TEST.md → DUR
+- [x] Görsel kontrol, APK (build/absurdiye-3a1-arm64.apk, 34 MB), docs/test/SPRINT3A1-TEST.md → DUR, kullanıcı testi bekleniyor

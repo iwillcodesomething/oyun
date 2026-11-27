@@ -1,0 +1,44 @@
+# Sprint 3A.1 · "Dönem · botlarla" test formu (telefon)
+
+- **Amaç:** Güç döngüsü eğlenceli mi? Kaos → nüfuz → aday/darbe → başkanlık → baskı → yeni darbe.
+- **Dosya:** `absurdiye-3a1-arm64.apk` (uygulama adı **Kural Dışı 3D**; önceki sürümün üstüne kurulur). Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
+- **Açılış:** Üretim ekranı → **Serbest tur**. Bir dönem 15 dakika.
+
+## Nasıl oynanır
+- **Absürdiye Cumhuriyeti.** Sen + 7 bot (isyancı, siyasetçi, polis). Başkan başta **Bulut Bey** (taçlı).
+- **Kaos çıkar, video yükle → NÜFUZ** (sol üstteki mavi çubuk). Altın çizgiler: 40 = aday olabilirsin, 70 = darbe yapabilirsin.
+- **Seçim her 5 dakikada bir** (orta üstte sayaç). 25 sn kala uyarı gelir; sol ortadaki **ADAY OL** düğmesine bas. Oylamada (12 sn) bir adaya dokunarak oy ver. Hapisteysen oy kullanamazsın.
+- **DARBE** (nüfuz 70+): Düğmeye bas, **saraya** (sol üst köşedeki altın kubbeli bina, önündeki altın halka) koş, halkada **20 sn** kal. Polis gelir; yakalanırsan 30 sn nezarethane, −30 nüfuz.
+- **Başkan olunca:** Sol ortada **YÖNETİM**:
+  - Günün yasasını değiştir (dans / karpuz taşımak / zıplamak yasak).
+  - **Şafak operasyonu:** en fazla 3 kişiyi seç, 30 sn nezarethane (90 sn bekleme).
+  - **Kayyum:** bir kişinin parasının yarısı sana, 60 sn gelirine ve nüfuz kazancına el konur.
+  - Botlar sana darbe dener: darbeciye eşya fırlatıp devir, ya da gözaltına al.
+- **Bot başkan da aynısını sana yapar.** Nüfuzun yükselince şafak operasyonu gelebilir.
+- **Yasa çiğnemek** izlenmeyi ×2 yapar ama polis bot seni kovalar.
+- **Skor:** izlenme + başkanlık süresi.
+
+**Bilinçli olarak YOK (3A.2'de):** Kurumlarda çalışmak, çarşı/ürün yasağı, yeniden doğan şehir, POV kamera, monarşi/sosyalizm haritaları, online.
+
+## Sorular (en az 1 tam dönem, 15 dk)
+
+| # | Soru | Cevap |
+|---|---|---|
+| E1 | Eğlence (1–5) | |
+| E2 | Bir dönem daha oynamak istedin mi? | |
+| P1 | Başkan olabildin mi? Nasıl (seçim / darbe)? Kaç dakikada? | |
+| P2 | Başkanken panelden en çok neyi kullandın, keyif verdi mi? | |
+| P3 | Şafak operasyonuna uğradın mı? Ne hissettin (komik / sinir / haksız)? | |
+| P4 | Darbe denemesi heyecanlı mıydı? 20 sn uzun mu, kısa mı? | |
+| P5 | Botlar canlı ve "rakip" gibi hissettirdi mi? | |
+| P6 | Seçim sıklığı (5 dk) iyi mi? | |
+| K1 | Düğmelerin yeni yeri ve kamera uzaklığı daha iyi mi? | |
+| K2 | Zabıtadan artık kaçabiliyor musun? | |
+| H1 | Görsel olarak hâlâ "dandik" his var mı? En çok nerede? | |
+| D1 | Takılma azaldı mı? | |
+| X1 | Hata, donma, çökme | |
+
+---
+
+## Sonuçlar
+(Test sonrası doldurulacak.)
