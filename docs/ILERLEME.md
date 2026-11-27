@@ -60,3 +60,19 @@ Adımlar:
 - [x] Bot oyuncular (sokak_bot.gd)
 - [x] HUD/panel (sokak_hud.gd içinde elle çizilmiş paneller; ayrı sokak_panel.gd yok)
 - [x] Görsel kontrol, APK (build/absurdiye-3a1-arm64.apk, 34 MB), docs/test/SPRINT3A1-TEST.md → DUR, kullanıcı testi bekleniyor
+
+## 2026-11-27: "İçime oturmadı" teşhisi ve Sprint 3A.1b (kullanıcı: "ne eksik bul ve tamamlamaya başla")
+**Teşhis (Claude):** Güç döngüsü kâğıt üzerinde var ama dünyada hissedilmiyor.
+1. **Nüfuz soyut bir sayı.** Fantezi "kalabalığı arkana takmak"; şu an yalnızca çubuk dolüyor. → **Takipçiler:** seni çeken vatandaşlar hayranın olur, pankartla peşinden yürür, tezahürat yapar. Nüfuz = takipçi.
+2. **Başkanlığın fiziksel karşılığı yok.** Panel menüsünden ibaret. → Meydana **dev heykelin** dikilir, başkan değişince **heykel devrilir**; **korumalar** peşinden gelir; TV kulesinde adın yazar.
+3. **Şafak operasyonuna karşı hamle yok** (yalnızca sinir). → Yanında 6+ takipçi varsa **"halk engelledi"**, operasyon sana işlemez (takipçilerin bir kısmı içeri girer).
+4. **Darbe tek kişilik.** → Takipçilerin saray halkasına girer, **darbeyi hızlandırır**; zabıtaya karşı **kalabalık korur** (zabıtayı devirir).
+5. **Yön bulma yok.** → Ekran kenarında **saray ve darbeci okları**.
+6. Vatandaş sayısı az (10) → 22, eksilen yeniden doğar (3A.2'nin bir parçası öne çekildi).
+Adımlar:
+- [ ] NPC: FOLLOW durumu, pankart, tezahürat; dönüşüm (hayranlık)
+- [ ] Nüfuz = takipçi; jail/caught takipçi kaybı; bot liderlerin de takipçisi
+- [ ] Kalabalık: darbe hızı, zabıtayı devirme, operasyonu engelleme
+- [ ] Heykel (dikilir/devrilir), korumalar, TV kulesi yazısı
+- [ ] HUD: takipçi sayısı, kenar okları
+- [ ] Test, görsel kontrol, APK, form → DUR
