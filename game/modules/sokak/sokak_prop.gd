@@ -35,7 +35,7 @@ var owner_ms := 0
 var drive_dir := Vector3.ZERO   # dünya uzayında istenen yön (y=0)
 var drive_mag := 0.0
 var _upright_t := 0.0
-const DRIVE_MAX := 18.0
+const DRIVE_MAX := 13.0          # A5.1 · Y13: şehir büyüdü, araç yavaşladı
 const DRIVE_ACCEL := 16.0
 var alarm_cd := 0.0
 var _prev_vel := Vector3.ZERO

@@ -133,11 +133,8 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 func _pick_target(rng: RandomNumberGenerator) -> void:
 	# Kaldırımlar: yol ızgarasının iki yanı (A3 büyük şehir)
 	var cur := global_position if is_inside_tree() else Vector3.ZERO
-	target = SokakModule.sidewalk_point(rng, 58.0)
-	# Çok uzağa değil: bulunduğu yerin 35 m çevresinde kalmaya çalış
-	for k in 3:
-		if target.distance_to(cur) < 35.0: break
-		target = SokakModule.sidewalk_point(rng, 58.0)
+	# A5.1: büyük şehir; bulunduğu yerin 35 m çevresinde bir kaldırım noktası
+	target = SokakCity.sidewalk_near(rng, cur, 6.0, 35.0)
 	timer = rng.randf_range(4.0, 9.0)
 
 

@@ -46,6 +46,7 @@ const SFX := {
 }
 
 var world: Node3D
+var city: SokakCity
 var player: SokakPlayer
 var cam: Camera3D
 var hud: SokakHud
@@ -61,7 +62,7 @@ var tv_pos := Vector3(-26, 0, 26)
 var karakol_pos := Vector3(28, 0, 30)
 var cell_pos := Vector3(14, 0, 30)
 const PALACE_R := 4.5
-const CITIZENS := 22
+const CITIZENS := 28           # A5.1 · Y12: daha kalabalık
 var followers := {}        # lider id → takipçi sayısı (her kare)
 var _respawn_t := 0.0
 var _fan_t := 0.0
@@ -199,11 +200,16 @@ func _build() -> void:
 	world = Node3D.new()
 	sv.add_child(world)
 	_env()
+	city = SokakCity.new()
+	city.seed_v = 7
+	city.setup(world)
 	_ground()
 	_city()
 	player = SokakPlayer.new()
 	world.add_child(player)
 	player.global_position = Vector3(7, 0.2, 7)
+	city.follow = player
+	city.load_around_now()
 	player.threw.connect(func(p: SokakProp): _tut_throws += 1; p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
@@ -214,7 +220,7 @@ func _build() -> void:
 	player.pushed.connect(_on_pushed)
 	cam = Camera3D.new()
 	cam.fov = 55.0
-	cam.far = 160.0
+	cam.far = 220.0
 	world.add_child(cam)
 	cam.current = true
 	_place_camera(1.0)
@@ -275,9 +281,13 @@ func _env() -> void:
 	env.ambient_light_color = Color(0.62, 0.62, 0.66)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.fog_enabled = false
+	# A5.1: büyük şehir; uzaktaki chunk yüklemesi sisle örtülür
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color(0.78, 0.86, 0.95)
-	env.fog_density = 0.0015
+	env.fog_depth_begin = 110.0
+	env.fog_depth_end = 215.0
+	env.fog_density = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
@@ -329,7 +339,6 @@ func _ground() -> void:
 	g.mesh = pm
 	g.material_override = _mat(Color(0.55, 0.56, 0.58))
 	world.add_child(g)
-	_static_box(Vector3(HALF * 2 + 40, 2, HALF * 2 + 40), Vector3(0, -1, 0))
 	# Banliyö çimleri (güney, doğu, batı şeritleri) ve park
 	var lawn := Color(0.42, 0.62, 0.32)
 	for r in [Rect2(-HALF, 44, HALF * 2, 20), Rect2(44, -36, 20, 80), Rect2(-HALF, -36, 20, 80), Rect2(-36, 4, 32, 32)]:
@@ -354,17 +363,10 @@ func _ground() -> void:
 				_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(c, 0.01, t), T)
 				_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(t, 0.012, c), T, PI / 2)
 			t += T
-	# Sınır duvarları (görünmez)
-	for sgn in [-1, 1]:
-		_static_box(Vector3(2, 8, HALF * 2 + 8), Vector3(sgn * (HALF + 2), 4, 0))
-		_static_box(Vector3(HALF * 2 + 8, 8, 2), Vector3(0, 4, sgn * (HALF + 2)))
 
 
 func _near_road(v: float) -> bool:
-	for g in GRID:
-		if absf(v - g) < 9.0:
-			return true
-	return false
+	return SokakCity.road_dist(v) < 9.0
 
 
 func _city() -> void:
@@ -573,10 +575,8 @@ func _spawn_citizen(at_edge := false) -> void:
 	world.add_child(c)
 	c.setup("vatandas", player, rng)
 	c.global_position = sidewalk_point(rng, 50.0) + Vector3(0, 0.2, 0)
-	if at_edge:   # yeniden doğan: bir yol ucundan yürüyerek girer
-		var line: float = GRID[rng.randi() % 3]
-		var e: Vector3 = [Vector3(line + 5, 0.2, 60), Vector3(line - 5, 0.2, -60), Vector3(60, 0.2, line - 5), Vector3(-60, 0.2, line + 5)][rng.randi() % 4]
-		c.global_position = e
+	if at_edge:   # yeniden doğan: oyuncunun görüş alanı dışından yürüyerek girer
+		c.global_position = SokakCity.sidewalk_near(rng, player.global_position, 50.0, 80.0) + Vector3(0, 0.2, 0)
 	npcs.append(c)
 
 
@@ -982,15 +982,14 @@ func _dismiss(u: Node) -> void:
 
 
 func _road_entry() -> Vector3:
-	# Oyuncuya en uzak yol ucundan gir
-	var best := Vector3(1.8, 0.3, 60)
-	var bd := -1.0
-	for line in GRID:
-		for e in [Vector3(line + 1.8, 0.3, 60), Vector3(line - 1.8, 0.3, -60), Vector3(60, 0.3, line - 1.8), Vector3(-60, 0.3, line + 1.8)]:
-			var d: float = e.distance_to(player.global_position)
-			if d > bd:
-				bd = d; best = e
-	return best
+	# A5.1: büyük şehir; oyuncunun ~70 m çevresindeki bir yoldan gir
+	var pp := player.global_position
+	for k in 8:
+		var a := rng.randf() * TAU
+		var e := SokakCity.snap_to_road(pp + Vector3(cos(a), 0, sin(a)) * 70.0)
+		if e.distance_to(pp) > 45.0 and not (city and city.blocked(e)):
+			return e + Vector3(0, 0.3, 0)
+	return SokakCity.snap_to_road(pp + Vector3(60, 0, 0)) + Vector3(0, 0.3, 0)
 
 func _spawn_level(lvl: int) -> void:
 	match lvl:
@@ -1001,7 +1000,7 @@ func _spawn_level(lvl: int) -> void:
 				z.setup("zabita", player, rng)
 				var dir := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
 				z.global_position = player.global_position + dir * 18.0
-				z.global_position = z.global_position.clamp(Vector3(-58, 0.2, -58), Vector3(58, 0.2, 58))
+				z.global_position = z.global_position.clamp(Vector3(-950, 0.2, -950), Vector3(950, 0.2, 950))
 				z.caught_player.connect(_on_caught)
 				units.append(z)
 		2:
@@ -1436,6 +1435,16 @@ func _crowd_frame(delta: float) -> void:
 		var cnt := npcs.filter(func(n): return (n as SokakNpc).role == "vatandas").size()
 		if cnt < CITIZENS:
 			_spawn_citizen(true)
+		# A5.1 · Y12: büyük şehirde kalabalık oyuncunun çevresinde kalır.
+		# Uzakta kalan (takipçi olmayan, yürüyen) vatandaş görüş dışından yakına taşınır.
+		var pp := player.global_position
+		for n in npcs:
+			var c := n as SokakNpc
+			if c.role != "vatandas" or c.leader != null or c.state != SokakNpc.S.WALK:
+				continue
+			if c.global_position.distance_to(pp) > 110.0:
+				c.global_position = SokakCity.sidewalk_near(rng, pp, 45.0, 85.0) + Vector3(0, 0.2, 0)
+				c.target = SokakCity.sidewalk_near(rng, c.global_position, 6.0, 30.0)
 
 
 func _stone(root: Node) -> void:
@@ -2291,11 +2300,12 @@ func _ghost_frame() -> void:
 
 
 func _build_spot_ok(pos: Vector3) -> bool:
-	if absf(pos.x) > 58 or absf(pos.z) > 58:
+	if maxf(absf(pos.x), absf(pos.z)) > SokakCity.RING - 10.0:
 		return false
-	for g in GRID:
-		if absf(pos.x - g) < 7.0 or absf(pos.z - g) < 7.0:
-			return false   # yola ev kurulmaz
+	if SokakCity.road_dist(pos.x) < 7.0 or SokakCity.road_dist(pos.z) < 7.0:
+		return false   # yola ev kurulmaz
+	if city and city.blocked(pos, 5.0):
+		return false   # semt binasının üstüne kurulmaz
 	for lm in [PALACE_B, palace_pos, tv_pos, karakol_pos, cell_pos, belediye_pos, vergi_pos, market_pos, statue_pos]:
 		if (lm as Vector3).distance_to(pos) < 12.0:
 			return false

@@ -1,0 +1,87 @@
+extends RefCounted
+## A5.1 · 2×2 km ada şehri: semtler, yol ağı, GPS rotası, kaldırım, chunk determinizmi.
+var t
+
+
+func test_districts_cover_all_eight() -> bool:
+	var seen := {}
+	var x := -980.0
+	while x <= 980.0:
+		var z := -980.0
+		while z <= 980.0:
+			seen[SokakCity.district(Vector3(x, 0, z))] = true
+			z += 20.0
+		x += 20.0
+	for d in ["merkez", "gokdelen", "carsi", "banliyo", "liman", "sanayi", "gecekondu", "cevreyolu"]:
+		t.ok(seen.has(d), "semt var: " + d)
+	t.eq(SokakCity.district(Vector3.ZERO), "merkez", "merkez ortada")
+	t.eq(SokakCity.district(Vector3(400, 0, 600)), "sanayi", "GD sanayi")
+	t.eq(SokakCity.district(Vector3(600, 0, -100)), "liman", "doğu liman")
+	t.eq(SokakCity.district(Vector3(-400, 0, 600)), "gecekondu", "GB gecekondu")
+	t.eq(SokakCity.district_name(Vector3(-500, 0, 0)), "BANLİYÖ", "semt adı Türkçe")
+	return true
+
+
+func test_road_grid_and_snap() -> bool:
+	t.ok(SokakCity.on_road(Vector3(80, 0, 13)), "x=80 yol")
+	t.ok(not SokakCity.on_road(Vector3(100, 0, 100)), "blok ortası yol değil")
+	t.ok(not SokakCity.on_road(Vector3(990, 0, 0)), "kıyıda yol yok")
+	var s := SokakCity.snap_to_road(Vector3(97, 0, 13))
+	t.ok(SokakCity.on_road(s), "yola oturtma yol üstünde")
+	t.ok(s.distance_to(Vector3(97, 0, 13)) <= 20.0, "yola oturtma yakın")
+	return true
+
+
+func test_route_follows_roads() -> bool:
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	var bad := 0
+	for i in 200:
+		var a := Vector3(r.randf_range(-900, 900), 0, r.randf_range(-900, 900))
+		var b := Vector3(r.randf_range(-900, 900), 0, r.randf_range(-900, 900))
+		var pts := SokakCity.route(a, b)
+		if pts.size() < 1 or pts.size() > 4:
+			bad += 1
+			continue
+		for k in range(1, pts.size()):
+			var p0 := pts[k - 1]
+			var p1 := pts[k]
+			# her parça eksen hizalı ve bir yol çizgisinin üstünde
+			var axis := absf(p0.x - p1.x) < 0.01 or absf(p0.z - p1.z) < 0.01
+			var mid := (p0 + p1) * 0.5
+			if not axis or not SokakCity.on_road(mid):
+				bad += 1
+				break
+		if pts[pts.size() - 1].distance_to(SokakCity.snap_to_road(b)) > 0.1:
+			bad += 1
+	t.eq(bad, 0, "200 rastgele GPS rotası yol üstünde ve L biçimli")
+	return true
+
+
+func test_sidewalk_near_stays_close() -> bool:
+	var r := RandomNumberGenerator.new()
+	r.seed = 9
+	var bad := 0
+	for i in 200:
+		var c := Vector3(r.randf_range(-800, 800), 0, r.randf_range(-800, 800))
+		var p := SokakCity.sidewalk_near(r, c, 40.0, 80.0)
+		if p.distance_to(c) > 100.0 or SokakCity.on_road(p) or not SokakCity.on_island(p):
+			bad += 1
+	t.eq(bad, 0, "kaldırım noktası yakın, yolda değil, adada")
+	return true
+
+
+func test_chunk_generation_is_deterministic() -> bool:
+	var a := SokakCity.new()
+	var b := SokakCity.new()
+	a.load_chunk(Vector2i(3, -2))
+	b.load_chunk(Vector2i(3, -2))
+	var ra: Array = a.chunks[Vector2i(3, -2)]["rects"]
+	var rb: Array = b.chunks[Vector2i(3, -2)]["rects"]
+	t.ok(ra.size() > 0, "chunk'ta bina var")
+	t.eq(ra, rb, "aynı tohum, aynı chunk")
+	a.load_chunk(Vector2i(-3, 4))
+	t.ok(a.blocked(Vector3((ra[0] as Rect2).get_center().x, 0, (ra[0] as Rect2).get_center().y)), "bina tabanı dolu sayılır")
+	a.free()
+	b.free()
+	return true

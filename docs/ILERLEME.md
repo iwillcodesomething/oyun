@@ -154,7 +154,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [ ] Yön + tempo: 3D hedef işareti, mesafe, yanıp sönen bağlamsal düğme, büyük görev şeridi, hızlı ilk dönem, garantili seçim (Z12, Z13)
 - [ ] Yan fırsatlar + kepçe/rüşvet kartı (Z14)
 - [ ] Arayüz sadeleştirme: paneller ≤3 seçenek, kart kuyruğu altta (Z15)
-- [ ] 2×2 km chunk'lı prosedürel şehir, 8 semt, trafik, kalabalık; araba 13 m/sn (Z2–Z4)
+- [x] 2×2 km chunk'lı prosedürel şehir, 8 semt, kalabalık oyuncu çevresinde, araba 13 m/sn (Z2–Z4); trafik 2. adımda
 - [ ] Mini harita + GPS, taksi/dolmuş, metro/tramvay (Z5–Z8)
 - [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)
 - [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)

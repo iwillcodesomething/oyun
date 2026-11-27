@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var to := Vector3.ZERO
 	if leaving:
-		to = global_position.normalized() * 60.0 - global_position
+		to = (global_position - player.global_position) if player else global_position
 	elif player:
 		to = player.global_position - global_position
 	to.y = 0
@@ -166,7 +166,7 @@ func _physics_process(delta: float) -> void:
 		var hit_r := 2.4 if kind == "polis" else 3.0
 		if flat.length() < hit_r and absf(player.global_position.y - global_position.y) < 1.5:
 			caught_player.emit(self)
-	if leaving and global_position.length() > 45.0:
+	if leaving and player and global_position.distance_to(player.global_position) > 60.0:
 		queue_free()
 	# Siren ışıkları
 	_light_t += delta
