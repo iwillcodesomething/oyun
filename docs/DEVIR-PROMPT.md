@@ -1,64 +1,55 @@
-# Yeni sohbet için devir prompt'u
+# Yeni sohbet için devir prompt'u (2026-11-27, A3–A5 sonrası)
 
 Aşağıdaki metni yeni sohbetin ilk mesajı olarak yapıştırın.
 
 ---
 
-Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı ve teknik proje yöneticisi. Godot 4.7.2 / Android mobil oyun projesine devam ediyorsun. Önceki oturumun tüm çalışması `iwillcodesomething/oyun` reposunda (private), `main` ve `ccr-2005de84-r2ugcc` branch'lerinde (aynı commit).
+Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı ve teknik proje yöneticisi. Godot 4.7.2 / Android 3D mobil oyun projesine devam ediyorsun. Repo: `iwillcodesomething/oyun` (private). Güncel iş `main` ve `ccr-678fc87f-tnpe8u` branch'lerinde (aynı commit).
 
 ## Önce oku (bu sırayla)
 1. `docs/DEVIR-PROMPT.md` (bu dosya)
-2. `docs/KONSEPT-KURAL-DISI.md`: Güncel konsept önerisi, onay bekliyor
-3. `ROADMAP.md`: Sprint planı, açık kararlar (bölüm 9), riskler
-4. `docs/test/SPRINT2-PROTOTIP-TEST.md`: Prototiplerin neden reddedildiği (en alttaki "Sonuçlar")
-5. `docs/TUR-ONERISI.md` bölüm 6: Tür kararı, ana metrik, tasarım ilkeleri İ1–İ5
-6. `docs/TURKCE-METIN-KURALLARI.md`: Oyundaki her metin bundan geçer
-7. `docs/KURULUM.md`: Araçlar ve derleme komutları
+2. `docs/ISTEKLER.md`: Kullanıcının TÜM istekleri, durumları ve 30 maddelik yol haritası sırası. **Her sprint sonunda bu tabloyu kullanıcıya göster.**
+3. `docs/ILERLEME.md`: Oturumlar arası iş kaydı (en alttaki A3–A5 bölümü)
+4. `docs/KONSEPT-KURAL-DISI-3D.md`, `docs/KONSEPT-REVIZYON-YONETIM.md`, `docs/KONSEPT-SEHIR-HAYATI.md`: Konsept, karar ve araştırma
+5. `docs/test/A3-A5-TEST.md`: Son teslim edilen sürümün test formu (sonuçlar boş, kullanıcı testi bekleniyor)
+6. `docs/TURKCE-METIN-KURALLARI.md`, `docs/KURULUM.md`
 
 ## Kullanıcı kuralları (kesin)
-- Türkçe, resmi ama rahat; net, madde madde. Yuvarlak cevap verme; seçim gereken yerde öneri ver ve gerekçelendir. Kendi önerin olsun.
-- Emin olmadığın konuda tahmin yürütme, sor.
-- Her çalışan adımı anlamlı mesajla commit et ve hem çalışma branch'ine hem `main`'e push et.
-- Her sprint sonunda DUR, kullanıcı onayı olmadan sprinti kabul edip sonrakine geçme. Onay olmadan kod yazma.
-- Kod veya asset kopyalanmaz; incelenen GPL/AGPL repolarından yalnızca mantık alınır.
-- Hedef kitle 18+, Android, Godot 4.7.2, targetSdk 36, minSdk 24, Compatibility (OpenGL ES 3.0).
-- Test cihazı: Samsung Galaxy S25+ (Android 17, ön test). Performans kabulü orta segment cihazda (bilgisi bekleniyor).
+- Türkçe, resmi ama rahat, net, madde madde. Yuvarlak cevap verme; seçim gereken yerde kendi önerini gerekçesiyle ver. Emin değilsen sor.
+- Her çalışan adımı commit et, hem çalışma branch'ine hem `main`'e push et. Yapılanları GitHub'daki dosyalara (ILERLEME, ISTEKLER) yaz; token/kota bitebilir.
+- **Sprintleri gereksiz küçük parçalara bölme** (kullanıcı: "3.1 3.2 yaparsak bitmez"). Onaylı aşamaları tek seferde bitir, sonunda tek APK + tek test formu + ISTEKLER tablosu ile DUR.
+- Onay olmadan yeni aşamaya geçme / kod yazma. Kullanıcı "sor sorularını" derse test sorularını AskUserQuestion ile sor.
+- Kullanıcının saydığı her isteği tek tek listele (`docs/ISTEKLER.md`); toplu "sonraki aşamada" deyip geçme.
+- Önce telefon: APK'dan önce telefon çözünürlüğünde (1080×2340, dpi 505) bot doğrulaması ve ekran görüntüsü; görüntüleri kullanıcıya göster.
+- Her adımda ilgili skill'i yükle (gamedev-router çıktısı). Kurulu olmayanlar: camera-systems, game-ai, input-systems.
+- Hedef kitle 18+, Android, Godot 4.7.2, targetSdk 36, minSdk 24, Compatibility. Test cihazı Samsung Galaxy S25+ (ve tablet). APK'lar `ARM64_ONLY=1` ile (≈35 MB; 62 MB'lık dosya telefona inmedi).
+- Hayali ülke "Absürdiye Cumhuriyeti"; gerçek kişi/parti/sembol yok (hiciv).
 
-## Durum (2026-11-26)
-- **Sprint 0 ve 1 (fikirden bağımsız altyapı ve meta katman) tamam, kullanıcı onaylı:**
-  - Deterministik çekirdek ve tur modülü yuvası (`game/round/round_module.gd`)
-  - Günlük tohum (UTC), çok katmanlı rekorlar, kayıt
-  - Kıl payı çerçevesi; ağır çekim kullanıcıya rahatsız edici geldi, kaldırılmalı veya yumuşatılmalı
-  - Idle ekonomi (`game/config/economy.json`), B günlük çarpan, C prestij, çevrimdışı 4→12 sa
-  - Seri ve günlük görevler, oturum analitiği, paylaşım kartı, bildirim (AAR + Gradle), yerel saat koruması, geri sayım
-- **Sprint 2:** Üç prototip (Aday 1, 2, 4) yazıldı, telefonda **REDDEDİLDİ**: "aşırı sıkıcı, aşırı basit, Aday 2 Chrome Dino'nun aynısı".
-  - Ders 1: Çıplak greybox ile eğlence test edilmez; prototipler baştan oyun hissiyle yapılmalı (Kenney görsel ve sesi, sarsıntı, parçacık, animasyon).
-  - Ders 2: Mekanik seçiminde önce eğlence ve özgünlük, sonra teknik kısıtlar gelir.
-- **Güncel konsept:** "Kural Dışı" (`docs/KONSEPT-KURAL-DISI.md`). Kullanıcı: "gerçekten tutabilir, ama hâlâ bir şey eksik."
-  - Claude'un eksik için önerisi: "Bekçi ol, isyancı ol". Oyuncular yarının meydanına başkaları için tuzak kurar (asenkron, oyuncular arası zihin okuma).
-  - **Kullanıcının cevabı bekleniyor.**
+## Oyunun şu anki hâli (A3–A5 teslim edildi, test bekliyor)
+- **Modül:** `game/modules/sokak/` (module id `sokak`, varsayılan). Dosyalar:
+  - `sokak_module.gd` (≈2.900 satır): dünya/şehir kurulumu, izlenme, aranma (★1 zabıta, ★2 polis arabası, ★3 tank), kamera (TP/POV), araçlar, rehber, kartlar, takipçiler, heykel, yıkılan/yeniden kurulan binalar, A3–A5 (evler, inşa, imar, kepçe, kurumlar, meslek görevleri, çarşı, görev zinciri)
+  - `sokak_politics.gd`: nüfuz, 5 dk'da seçim, darbe, şafak operasyonu, kayyum, yasa, bot başkan
+  - `sokak_economy.gd`: para, maaş, vergi + kaçırma/denetim, torpil, gizli oda + ev araması, çarşı + yasak/karaborsa, meslekler
+  - `sokak_hud.gd`: "Manşet" arayüzü (kullanıcı seçimi C: krem kâğıt, siyah mürekkep, kırmızı mühür; Anton + Barlow Condensed), dpi ölçeği, sabit joystick, bağlamsal ana düğme, paneller (oy, sonuç, başkanlık + ekonomi sekmesi, ev + şifre tuş takımı, kurum, ayarlar, kartlar), inşa modu UI
+  - `sokak_player.gd`, `sokak_npc.gd` (vatandaş/zabıta/takipçi/tepki), `sokak_bot.gd` (7 bot oyuncu), `sokak_vehicle.gd` (polis/tank; sürülebilir), `sokak_prop.gd` (fizik eşya, araba sürüşü, kaos atfı)
+- **Şehir:** yol ızgarası x,z ∈ {−40, 0, 40}, harita ±64. KB saray + darbe halkası + heykel, KD çarşı, GB TV + park, GD karakol/nezarethane + belediye + vergi dairesi, kuzey gökdelenler, banliyöde 15 arsa (7 bot evi, 8 satılık).
+- **Testler:** `scripts/test.sh` → 373 doğrulama geçiyor. Görsel/akış betikleri: `tests/shot_rehber.gd` (rehber + darbe, telefon), `tests/shot_a35.gd` (A4–A5 akışı), `tests/shot_sokak.gd`, `tests/shot_temiz.gd`, ölçüm `tests/olc_takilma.gd`.
+- **APK:** `ARM64_ONLY=1 scripts/build-apk.sh` → `build/prototip-kural-disi-3d.apk` (git dışı; kullanıcıya dosya kartıyla gönder).
+- **Arayüz tarzı örnekleri:** `docs/test/ekran/arayuz-tarzlari.html` (yayın: claude.ai/artifact/G8RotceRk4sS4U9yRi3miH).
+
+## Test geçmişi (özet)
+- 2D prototipler reddedildi → 3D "Kural Dışı" → yönetim/darbe revizyonu → kontrol sorunları (A2.1/A2.2 ile telefonda 4–5'e çıktı; tank dokunarak ateş 4–5; araba 3; takılma azaldı ama bitmedi) → arayüz C (Manşet) seçildi → A3+A4+A5 teslim edildi (**henüz test edilmedi**).
 
 ## İlk yapacağın iş
-1. Kullanıcıya kısa bir özetle "Kural Dışı" konseptini ve "Bekçi ol, isyancı ol" önerisini hatırlat.
-2. "Eksik"in ne olduğunu netleştirmek için 1–2 net soru sor. Gerekirse 2–3 somut alternatif sun, öneri de ver.
-3. Konsept onaylanınca, kod yazmadan önce 2 dakikalık "his" prototipinin kapsamını onaylat:
-   - Tek meydan, tek yasa, iki bekçi
-   - Kenney görseli ve sesi
-   - Ağır çekim yok
-   - Mevcut tur yuvasına takılır
-4. Onaydan sonra prototipi yaz, APK üret (`scripts/build-apk.sh` modül listesini güncelle), test formu hazırla, DUR.
+1. Kullanıcıdan A3–A5 testini iste ya da "sor sorularını" derse `docs/test/A3-A5-TEST.md` sorularını AskUserQuestion ile sor; cevapları forma ve ISTEKLER'e işle, commit/push.
+2. Bulguları düzelt (tek seferde), sonra yol haritasında sıradaki: **A6 · Meclis + modüler kanun yapıcı** ("Ekstra" menüsünde: [kim] → [ürün/eylem] → [süre] → [yasakla / vergi / zorunlu görev]; mecliste oylama; başkanlığın görünür etkisi), ardından A7 (monarşi, sosyalizm, federal yönetim seçeneği), B (bedava online oda + bot), C (kalıcı şehir). Her aşamaya başlamadan kapsamı onaylat.
+
+## Bilinen eksikler / riskler
+- Serbest inşa (barikat, heykel) yok; ev içi 3D değil (gazete paneli).
+- Kepçenin evi yıktığı an ve vergi tahsilatı ekranda doğrulanmadı (testle doğrulandı).
+- Büyük şehirde telefonda FPS ölçülmedi (HUD'da sol altta FPS var).
+- Fizik Jolt ile, cihazlar arası deterministik değil (çok oyunculuda sunucu otoritesi gerekecek).
 
 ## Teknik başlangıç (yeni konteyner)
-- **Araçlar:** `scripts/setup-godot.sh --android` (Godot 4.7.2, şablonlar, SDK 36, build-tools 36.1.0, NDK 29, debug anahtarı).
-- **Ağ:** "oyun" bulut ortamı `dl.google.com` erişimine izin veriyor.
-- **Test komutları:**
-  - `scripts/test.sh`: 233 doğrulama
-  - `scripts/test-arm.sh`: qemu ile ARM64/ARM32
-  - `scripts/sim-economy.sh`: K1–K6 ölçütleri
-  - `scripts/verify-runner-days.sh`
-  - `scripts/proto-report.sh`
-- **APK:** `scripts/build-apk.sh` her prototip için ayrı APK üretir; APK'lar `build/` klasöründe, git dışı. Kullanıcıya dosya kartıyla gönderilir.
-- **Headless testte takılma olursa:** Önce `--import`, stdin `/dev/null`, `timeout` kullan (`scripts/test.sh` bunu yapar).
-- **Açık kararlar:** ROADMAP bölüm 9.
-  - Mekanik, isim, tema ve görsel kimlik, konsept onayıyla belirlenecek.
-  - Liderlik tablosu ve sunucu altyapısı "Bekçi ol" kabul edilirse öne çekilir.
+- `scripts/setup-godot.sh --android` (Godot 4.7.2, şablonlar, SDK 36, debug anahtarı). "oyun" bulut ortamı `dl.google.com`'a izinli; kenney.nl kapalı → Kenney asset'leri `github.com/series-ai/jam-ready-assets` aynasından (LFS: `media.githubusercontent.com/media/series-ai/jam-ready-assets/HEAD/<yol>`), fontlar `raw.githubusercontent.com/google/fonts`.
+- Headless: önce `--import`, stdin `/dev/null`, `timeout`. Ekran görüntüsü: `xvfb-run -a -s "-screen 0 1080x2340x24" godot --path game --resolution 1080x2340 --script res://tests/shot_rehber.gd -- <klasör> 505 darbe`.
