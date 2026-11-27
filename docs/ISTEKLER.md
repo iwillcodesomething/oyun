@@ -30,6 +30,18 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | R18 | Hem dikey hem yatay oynanabilsin (tablette dikey zorluyor, telefonda da yatay isteyebilirim) | ⏳ sıradaki | Ekran yönü serbest; HUD ve kontroller her iki yöne yerleşir |
 | R19 | POV'da etraf pek görünmüyor, çözüm düşün | ⏳ sıradaki | Kök neden: Godot kamerası dikey ekranda yatay görüş açısını daraltıyor (dikeyde ~45°). Çözüm önerisi aşağıda |
 
+## 3A.1c testi (2026-11-27): eğlence 1–2
+| # | İstek / geri bildirim | Durum |
+|---|---|---|
+| U1 | Kontrol ve kamera kötü, oynamak zor | ⏳ öncelik 1 |
+| U2 | Başkanlık boş, darbeden sonra bir şey olmadı | ⏳ |
+| U3 | Hedef belirsiz | ⏳ |
+| U4 | Yapacak şey az | ⏳ |
+| U5 | Araç kullanmak (araba, polis arabası, tank) | ⏳ |
+| U6 | İnşa etmek | ⏳ |
+| U7 | Kurumda çalışmak (R10 ile aynı) | ⏳ |
+| U8 | Daha büyük şehir | ⏳ |
+
 ## Kural Dışı 3D testi (2026-11-27)
 | # | İstek / geri bildirim | Durum | Not |
 |---|---|---|---|

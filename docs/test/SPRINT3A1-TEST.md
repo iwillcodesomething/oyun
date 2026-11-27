@@ -55,5 +55,16 @@
 
 ---
 
-## Sonuçlar
-(Test sonrası doldurulacak.)
+## Sonuçlar: 2026-11-27 · 3A.1c (arm64) · kullanıcı testi
+| Soru | Cevap |
+|---|---|
+| E1 Eğlence | **1–2** |
+| Neden (çoklu) | Kontrol/kamera kötü · Başkanlık boş · Hedef belirsiz · Yapacak şey az |
+| P1 Başkanlık | Darbeyle oldu. Sonrası: "Bir şey olmadı" (panel dışında fark yok) |
+| T1 Takipçi | Biraz güç hissi |
+| V2 Yıkım | Göremedi (bina yıkamadı) |
+| İstek (çoklu) | Araç kullanmak · İnşa etmek · Kurumda çalışmak · Daha büyük şehir |
+| Teknik | Kontrol zor (performans sorun değil) |
+| Ek istek | Dikey + yatay oynanabilsin (R18); POV'da etraf görünmüyor (R19) |
+
+**Karar:** Güç döngüsü bu hâliyle kabul edilmedi. Claude'un yeniden sıralama önerisi kullanıcıya sunuldu (aşağıdaki "3A.2 yeniden" planı, ISTEKLER.md).
