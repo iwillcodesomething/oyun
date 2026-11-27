@@ -159,3 +159,10 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)
 - [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)
 - [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR
+### A5.1 mimari kararları (devam için)
+- Şehir 2×2 km ada (deniz ±1000 dışı). Çekirdek ±64 elle yapılmış kalır (kurumlar, arsalar, saray). Dışarısı `game/modules/sokak/sokak_city.gd`: 160 m chunk, tohumlu, MultiMesh + chunk başına tek StaticBody; oyuncu çevresinde yüklenir/boşaltılır.
+- Yollar her 40 m (x, z = 40k). Semtler: Merkez (çekirdek), Gökdelenler (kuzey), Çarşı (iç halka), Banliyö (batı), Liman (doğu; karaborsa burada), Sanayi (GD), Gecekondu (GB), Çevre yolu (±960).
+- Kalıcı nesneler (kurum, arsa, ev, durak) hep yüklü; dolgu binalar chunk'lı.
+- Ulaşım: mini harita + GPS (L biçimli yol rotası), taksi (haritadan hedef, yol üzerinden gider), dolmuş ve tramvay (sabit hat, duraklarda İN). Işınlanma yok.
+- Mobilya: Kenney Furniture Kit (CC0), public ayna `series-ai/jam-ready-assets` → `kenney-furniture-kit/3D/interior-furniture/Models/GLTF format/`.
+- Hatırlatıcı: kullanıcı isteğiyle 5 saat sonrası için "A5.1 sprintine devam" planlandı.
