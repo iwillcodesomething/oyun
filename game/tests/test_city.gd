@@ -93,3 +93,41 @@ func test_chunk_generation_is_deterministic() -> bool:
 	a.free()
 	b.free()
 	return true
+
+
+## A5.1 · Z9–Z10: şöhret seviyesi, açılanlar ve dönem olayı takvimi
+func test_sohret_levels_and_unlocks() -> bool:
+	t.eq(SokakSohret.seviye(0), 1, "0 puan: seviye 1")
+	t.eq(SokakSohret.seviye(100), 2, "100 puan: seviye 2")
+	t.eq(SokakSohret.seviye(99999), 10, "üst sınır 10")
+	t.eq(SokakSohret.ev_tipleri(1).size(), 6, "başta 6 ev tipi")
+	t.eq(SokakSohret.ev_tipleri(5).size(), 10, "seviye 5: 10 ev tipi")
+	t.eq(SokakSohret.acilanlar(1, 4), ["BAŞLANGIÇ PARASI +100 P", "YENİ EV TİPLERİ: G, H", "DÖNEM BAŞINDA KENDİ ARABAN"], "1→4 açılanlar")
+	t.eq(SokakSohret.kazanc(50000, 9, 6, 120), 100 + 225 + 90 + 24, "dönem sonu şöhret kazancı")
+	var il := SokakSohret.ilerleme(175)
+	t.ok(absf(float(il[0]) - 0.5) < 0.01 and int(il[1]) == 75, "seviye ilerlemesi")
+	return true
+
+
+func test_event_schedule() -> bool:
+	var bad := 0
+	var seen := {}
+	for sd in range(1, 101):
+		var tk := SokakSohret.takvim(sd, 900.0)
+		if tk.size() < 2 or tk.size() > 3:
+			bad += 1
+		var ids := {}
+		var last := 0.0
+		for o in tk:
+			ids[o["id"]] = true
+			seen[o["id"]] = true
+			if float(o["t"]) <= last or float(o["t"]) >= 900.0:
+				bad += 1
+			last = float(o["t"])
+		if ids.size() != tk.size():
+			bad += 1
+		if str(SokakSohret.takvim(sd, 900.0)) != str(tk):
+			bad += 1
+	t.eq(bad, 0, "100 tohumda 2–3 farklı olay, sıralı, deterministik")
+	t.eq(seen.size(), SokakSohret.OLAYLAR.size(), "her olay türü bir dönemde çıkabiliyor")
+	return true

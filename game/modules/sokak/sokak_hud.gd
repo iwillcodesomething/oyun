@@ -679,6 +679,14 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 			var jw := _w(F_BODY, jt, 18) + 18
 			draw_rect(Rect2(14, cy, jw, 28), INK)
 			_b(jt, Vector2(23, cy + 21), 18, PAPER)
+			cy += 34
+		# Süren dönem olayı (kriz, festival): kalan süre, görev kartının altında
+		if not mod.olay_aktif.is_empty():
+			var oid: String = mod.olay_aktif.keys()[0]
+			var ot := "%s · %s" % [String(SokakSohret.OLAYLAR[oid]["baslik"]), _mmss(float(mod.olay_aktif[oid]))]
+			var ow := _w(F_HEAD, ot, 20) + 22
+			draw_rect(Rect2(14, cy, ow, 32), RED)
+			_h(ot, Vector2(25, cy + 25), 20, PAPER)
 	# Konum düğmesi (ARSA AL, EVE GİR, kurumlar, rüşvet)
 	if mod.build_mode and panel == "":
 		_build_ui(vs)
@@ -709,7 +717,7 @@ func _front_page(vs: Vector2, k: float) -> void:
 	var law := String(mod.politics.law["text"]).to_upper()
 	var ls := 40 if _w(F_HEAD, law, 40) < pw - 40 else int(40 * (pw - 40) / _w(F_HEAD, law, 40))
 	_h(law, Vector2(vs.x / 2, r.position.y + 156), ls, Color(INK, k), HORIZONTAL_ALIGNMENT_CENTER)
-	_b("KAOS ÇIKAR · NÜFUZ TOPLA · BAŞKAN OL", Vector2(vs.x / 2, r.position.y + 210), 20, Color(RED, k), HORIZONTAL_ALIGNMENT_CENTER)
+	_b("ŞÖHRET SEVİYE %d · %s" % [mod.sohret_sv, SokakSohret.unvan(mod.sohret_sv)], Vector2(vs.x / 2, r.position.y + 210), 20, Color(RED, k), HORIZONTAL_ALIGNMENT_CENTER)
 	_unrot()
 
 
@@ -890,7 +898,7 @@ func _build_ui(vs: Vector2) -> void:
 	var x := (vs.x - pw) / 2
 	var y := vs.y - 470 if vs.y > vs.x else vs.y - 250
 	_clip(Rect2(x, y, pw, 150), 5)
-	var tip: String = SokakModule.HOUSE_TIPS[mod.build_tip]
+	var tip: String = mod.ev_tipleri()[mod.build_tip]
 	_pill(Rect2(x + 12, y + 12, 60, 46), "<", "paper", true, func(): mod.build_cycle(-1), 26)
 	_h("EV TİPİ %s" % tip.to_upper(), Vector2(x + pw / 2, y + 46), 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	_pill(Rect2(x + pw - 72, y + 12, 60, 46), ">", "paper", true, func(): mod.build_cycle(1), 26)
@@ -1263,7 +1271,7 @@ func _draw_harita(vs: Vector2) -> void:
 	if map_sel != Vector3.INF:
 		var d := SokakCity.route_length(SokakCity.route(pp, map_sel))
 		_b("%s · YOLDAN %d m" % [SokakCity.district_name(map_sel), int(d)], Vector2(vs.x / 2, by + 6), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
-		var fare := SokakTransit.taxi_fare(pp, map_sel)
+		var fare := mod.taxi_fare(map_sel)
 		var bw := (pw - 48) / 2.0
 		_pill(Rect2(r.position.x + 16, by + 20, bw, 58), "TAKSİ · %d P" % fare, "red", not mod.riding(), func():
 			if mod.call_taxi(map_sel):

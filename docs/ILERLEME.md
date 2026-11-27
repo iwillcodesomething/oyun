@@ -156,7 +156,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [x] Arayüz: kurum paneli kompakt alt sayfa, kartlar engellemeyen kuyruk, en fazla 2 bildirim, yeşil konum düğmesi kalktı (Z15)
 - [x] 2×2 km chunk'lı prosedürel şehir, 8 semt, kalabalık oyuncu çevresinde, araba 13 m/sn (Z2–Z4); trafik 2. adımda
 - [x] Mini harita + GPS (yerde kırmızı şerit), tam harita (taksi + işaretle), taksi, dolmuş (D–B) ve tramvay (K–G) hatları, trafik (12 araç, kaza = izlenme) (Z5–Z8)
-- [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)
+- [x] Şöhret seviyesi (10 seviye, unvan, açılanlar: para, ev tipleri, kendi araban, kostüm, nüfuz, taksi indirimi), dönem sonu özetinde; dönem olayları (kriz, deprem, festival, skandal, karpuz yağmuru; dönemde 2–3) (Z9, Z10)
 - [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)
 - [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR
 ### A5.1 mimari kararları (devam için)

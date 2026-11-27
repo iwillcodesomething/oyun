@@ -151,6 +151,7 @@ func _on_finish() -> void:
 			stats["lost"] += live
 			live = 0
 	_save_set("donem", int(_save_get("donem", 0)) + 1)
+	_sohret_finish()
 	if is_inside_tree():
 		_play("end", 0.0)
 		if _music: _music.stop()
@@ -171,6 +172,11 @@ func produce_score() -> Dictionary:
 	s["president_seconds"] = rule_s
 	s["nufuz"] = int(politics.actor(0)["nufuz"]) if politics.actors.size() > 0 else 0
 	lines.append("Başkanlık %d:%02d · Nüfuz %d · Darbe %d/%d" % [rule_s / 60, rule_s % 60, s["nufuz"], politics.coups["won"], politics.coups["tried"]])
+	if not _sohret_res.is_empty():
+		lines.append("Şöhret +%d · Seviye %d: %s" % [_sohret_res["kazanc"], _sohret_res["sv"], SokakSohret.unvan(int(_sohret_res["sv"]))])
+		for a in _sohret_res["acilan"]:
+			lines.append("AÇILDI: " + String(a))
+		s["sohret"] = _sohret_res
 	s["summary"] = "\n".join(lines)
 	return {"score": views + rule_s * 300, "stats": s}
 
@@ -207,7 +213,10 @@ func _build() -> void:
 	city.setup(world)
 	_ground()
 	_city()
+	sohret_xp = int(_save_get("sohret_xp", 0))
+	sohret_sv = SokakSohret.seviye(sohret_xp)
 	player = SokakPlayer.new()
+	player.model_path = SokakSohret.kostum(sohret_sv)
 	world.add_child(player)
 	player.global_position = Vector3(7, 0.2, 7)
 	city.follow = player
@@ -256,6 +265,7 @@ func _build() -> void:
 		b.global_position = Vector3(rng.randf_range(-10, 10), 0.3, rng.randf_range(-10, 10))
 		bots.append(b)
 	_econ_setup()
+	_sohret_setup()
 	_raise_statue(politics.president)
 	_update_tv()
 	_build_beam()
@@ -617,6 +627,7 @@ func _physics_process(delta: float) -> void:
 	player.cam_yaw = cam_yaw
 	_vehicle_frame(delta, mv)
 	_transit_frame(delta)
+	_olay_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -647,8 +658,8 @@ func _physics_process(delta: float) -> void:
 		_dance_acc += delta
 		if _dance_acc >= 0.5:
 			_dance_acc -= 0.5
-			var law_d: bool = politics.law["id"] == "dans"
-			_event("dance", player.global_position, V_DANCE, 1.5 if law_d else 0.0, false, law_d)   # yasal dans aranma vermez
+			var law_d: bool = politics.law["id"] == "dans" and not olay_aktif.has("festival")
+			_event("dance", player.global_position, V_DANCE * (2 if olay_aktif.has("festival") else 1), 1.5 if law_d else 0.0, false, law_d)   # yasal dans aranma vermez
 	# Karpuz taşımak yasaksa: elde karpuz = yasa çiğneme
 	if politics.law["id"] == "karpuz" and player.held and is_instance_valid(player.held) and player.held.kind == "karpuz":
 		_law_acc += delta
@@ -2159,7 +2170,7 @@ var _megafon_t := 0.0
 var _career_i := 0
 var _chaos_count := 0
 var _player_law := false
-const HOUSE_TIPS := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]
+const HOUSE_TIPS := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]   # tümü; açık olanlar: ev_tipleri()
 func kurum_kapilari() -> Dictionary:
 	return {"karakol": karakol_pos + Vector3(-5, 0, -4), "belediye": belediye_pos, "tv": tv_pos + Vector3(5, 0, -5),
 		"vergi": vergi_pos, "carsi": market_pos}
@@ -2274,14 +2285,14 @@ func toggle_build() -> void:
 
 
 func build_cycle(d: int) -> void:
-	build_tip = (build_tip + d + HOUSE_TIPS.size()) % HOUSE_TIPS.size()
+	build_tip = (build_tip + d + ev_tipleri().size()) % ev_tipleri().size()
 	if _ghost:
 		_ghost.queue_free()
 	_make_ghost()
 
 
 func _make_ghost() -> void:
-	_ghost = SokakProp.model("res://assets/kenney3d/sub/building-type-%s.glb" % HOUSE_TIPS[build_tip]).instantiate()
+	_ghost = SokakProp.model("res://assets/kenney3d/sub/building-type-%s.glb" % ev_tipleri()[build_tip]).instantiate()
 	_ghost.scale = Vector3.ONE * 7.0
 	world.add_child(_ghost)
 
@@ -2341,7 +2352,7 @@ func confirm_build() -> void:
 	var pos := _ghost.global_position
 	var yaw := _ghost.rotation.y
 	var permit := economy.izin_suresi(0) if _ghost_legal else 0.0
-	var idx := _spawn_house(0, pos, yaw, HOUSE_TIPS[build_tip], not _ghost_legal, _ghost_plot, permit)
+	var idx := _spawn_house(0, pos, yaw, ev_tipleri()[build_tip], not _ghost_legal, _ghost_plot, permit)
 	if _ghost_plot >= 0:
 		plots[_ghost_plot]["house"] = idx
 	toggle_build()
@@ -2750,7 +2761,7 @@ func ride_exit() -> void:
 func call_taxi(dest: Vector3) -> bool:
 	if riding():
 		return false
-	var fare := SokakTransit.taxi_fare(player.global_position, dest)
+	var fare := taxi_fare(dest)
 	if not economy.harca(0, fare):
 		if hud: hud.toast("TAKSİYE PARAN YETMİYOR · %d P" % fare, Color(1, 0.4, 0.4))
 		return false
@@ -3117,3 +3128,103 @@ func _process_obj_mark() -> void:
 	_obj_mark.global_position = Vector3(tg.x, sin(_t * 3.0) * 0.4, tg.z)
 	_obj_pillar.visible = d > 25.0
 	_obj_label.text = "%s · %d m" % [label, int(d)]
+
+
+# =================================================================================================
+# A5.1 · Z9–Z10: şöhret seviyesi (kalıcı) ve dönem olayları
+# =================================================================================================
+var sohret_xp := 0
+var sohret_sv := 1
+var _sohret_res := {}
+var olaylar: Array = []
+var olay_aktif := {}       # id → kalan sn
+
+
+func ev_tipleri() -> Array:
+	return SokakSohret.ev_tipleri(sohret_sv)
+
+
+func taxi_fare(dest: Vector3) -> int:
+	return int(round(SokakTransit.taxi_fare(player.global_position, dest) * SokakSohret.taksi_carpan(sohret_sv)))
+
+
+func _sohret_setup() -> void:
+	economy.kazan(0, SokakSohret.baslangic_para(sohret_sv))
+	politics.gain(0, SokakSohret.baslangic_nufuz(sohret_sv))
+	if SokakSohret.kendi_araba(sohret_sv):
+		var car := _add_prop("sedan", player.global_position + Vector3(4.5, 0.35, 0), 0.0)
+		var l := _sign("SENİN ARABAN", Vector3(0, 2.6, 0), Color(0.6, 1, 0.6), 50)
+		l.reparent(car, false)
+	olaylar = SokakSohret.takvim(seed_value if seed_value != 0 else 1, time_left)
+
+
+func _sohret_finish() -> void:
+	if not _sohret_res.is_empty() or politics.actors.size() == 0:
+		return
+	var k := SokakSohret.kazanc(views, _career_i, _side_i, int(politics.president_seconds.get(0, 0.0))) * SokakSohret.puan_carpan(sohret_sv)
+	var eski := sohret_sv
+	var yeni_xp := sohret_xp + k
+	var yeni := SokakSohret.seviye(yeni_xp)
+	_save_set("sohret_xp", yeni_xp)
+	_sohret_res = {"kazanc": k, "xp": yeni_xp, "sv": yeni, "acilan": SokakSohret.acilanlar(eski, yeni)}
+
+
+func _olay_frame(delta: float) -> void:
+	if politics.actors.size() == 0 or _tut >= 0:
+		return
+	for o in olaylar:
+		if not o["oldu"] and politics.elapsed >= float(o["t"]):
+			o["oldu"] = true
+			olay_baslat(String(o["id"]))
+	for id in olay_aktif.keys():
+		olay_aktif[id] = float(olay_aktif[id]) - delta
+		if float(olay_aktif[id]) <= 0.0:
+			olay_aktif.erase(id)
+			_olay_bitir(String(id))
+
+
+func olay_baslat(id: String) -> void:
+	var o: Dictionary = SokakSohret.OLAYLAR[id]
+	if float(o["sure"]) > 0.0:
+		olay_aktif[id] = float(o["sure"])
+	match id:
+		"kriz":
+			economy.fiyat_carpan = 2.0
+			economy.maas_carpan = 0.5
+		"deprem":
+			_trauma = 1.0
+			_play("boom2", 0.0, 0.0)
+			for i in houses.size():
+				if houses[i]["node"] != null and bool(houses[i]["kacak"]) and not economy.imar_affi:
+					_collapse_house(i, "DEPREMDE ÇÖKTÜ")
+			var n := 0
+			for i in buildings.size():
+				if n < 3 and not bool(buildings[i]["down"]) and rng.randf() < 0.3:
+					_collapse(i)
+					n += 1
+		"festival":
+			_megafon_t = maxf(_megafon_t, float(o["sure"]))
+		"skandal":
+			var pr: Dictionary = politics.actors[politics.president]
+			pr["nufuz"] = maxf(0.0, float(pr["nufuz"]) - 30.0)
+			if not politics.voting and politics.next_election - politics.elapsed > 50.0:
+				politics.next_election = politics.elapsed + 40.0
+				politics.announced = false
+		"karpuz":
+			for i in 14:
+				var p := _add_prop("karpuz", statue_pos + Vector3(rng.randf_range(-6, 6), 4.0 + i * 0.4, rng.randf_range(4, 10)))
+				p.sleeping = false
+	if hud:
+		hud.flash(Color(0.85, 0.1, 0.15), "SON DAKİKA: " + String(o["baslik"]))
+		hud.show_card("SON DAKİKA: " + String(o["baslik"]), String(o["metin"]))
+	_play("trend", 0.0, 0.0)
+
+
+func _olay_bitir(id: String) -> void:
+	match id:
+		"kriz":
+			economy.fiyat_carpan = 1.0
+			economy.maas_carpan = 1.0
+			if hud: hud.toast("KRİZ BİTTİ · FİYATLAR NORMAL", Color(0.6, 1, 0.6))
+		"festival":
+			if hud: hud.toast("FESTİVAL BİTTİ", Color(1, 0.85, 0.3))

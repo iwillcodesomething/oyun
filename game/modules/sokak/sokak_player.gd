@@ -39,6 +39,9 @@ var _fall_speed := 0.0
 var _dance_t := 0.0
 
 
+var model_path := "res://assets/kenney3d/chars/character-male-a.glb"   # A5.1: şöhret kostümü
+
+
 func _ready() -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -47,7 +50,7 @@ func _ready() -> void:
 	col.shape = cap
 	col.position.y = 0.85
 	add_child(col)
-	model = SokakProp.model("res://assets/kenney3d/chars/character-male-a.glb").instantiate()
+	model = SokakProp.model(model_path).instantiate()
 	model.scale = Vector3.ONE * CHAR_SCALE
 	add_child(model)
 	anim = SokakNpc.find_anim(model)

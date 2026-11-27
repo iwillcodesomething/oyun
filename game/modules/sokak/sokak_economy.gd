@@ -40,6 +40,8 @@ var yasakli := {}          # ürün id → true
 var imar_affi := false
 var rng := RandomNumberGenerator.new()
 var _maas_t := MAAS_ARALIGI
+var fiyat_carpan := 1.0     # A5.1 · dönem olayı: kriz
+var maas_carpan := 1.0
 
 
 func setup(p: SokakPolitics, seed_value: int) -> void:
@@ -128,7 +130,7 @@ func ev_aramasi(id: int) -> Dictionary:
 
 # --- Çarşı ---------------------------------------------------------------------------------------
 func urun_fiyati(u: String) -> int:
-	return int(URUNLER[u]["fiyat"]) * (KARABORSA if yasakli.has(u) else 1)
+	return int(round(int(URUNLER[u]["fiyat"]) * (KARABORSA if yasakli.has(u) else 1) * fiyat_carpan))
 
 
 ## Satın al. Yasaklı ürün karaborsadan alınır: 3 kat fiyat. Dönüş: {ok, karaborsa}.
@@ -219,7 +221,7 @@ func update(delta: float) -> void:
 		for ac in pol.actors:
 			var m := String(ac["is"])
 			if m != "" and ac["jail"] <= 0.0:
-				kazan(int(ac["id"]), float(MESLEKLER[m]["maas"]))
+				kazan(int(ac["id"]), float(MESLEKLER[m]["maas"]) * maas_carpan)
 	vergi_t -= delta
 	if vergi_t <= 0.0:
 		vergi_t = VERGI_ARALIGI
