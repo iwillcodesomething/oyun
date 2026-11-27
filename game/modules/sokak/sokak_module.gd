@@ -838,12 +838,14 @@ func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, 
 		_chaos_count += 1
 	# Hayranlık: seni çekenler takipçin olabilir
 	if politics.actors.size() > 0 and kind != "push":
-		var amt := clampf(v / 5000.0, 0.06, 0.9) * (2.5 if _megafon_t > 0.0 else 1.0)
+		var amt := clampf(v / 5000.0, 0.06, 0.9) * (2.5 if _megafon_t > 0.0 or (rookie and _career_i <= 2) else 1.0)
 		for c2 in watchers:
 			if (c2 as SokakNpc).admire(0, player, amt, "Sen"):
 				_on_new_follower(0, c2)
 	live += v
-	heat = minf(HEAT_MAX, heat + h * (2.0 if law else 1.0))
+	# A5.1 · Z13: çaylak dönemin ilk adımlarında tek kaos hemen polis çağırmaz
+	var hk := 0.5 if rookie and _career_i < 3 else 1.0
+	heat = minf(HEAT_MAX, heat + h * (2.0 if law else 1.0) * hk)
 	if hud and v >= 400:
 		hud.pop_number(pos, v, law)
 
@@ -2429,7 +2431,7 @@ func location_action() -> Dictionary:
 			var tram: bool = b["line"] == "tramvay"
 			return {"id": "bin:%s:%d" % [b["line"], b["veh"]], "label": "BİN · %s %d P" % ["TRAMVAY" if tram else "DOLMUŞ", SokakTransit.FARE[b["line"]]]}
 	if _kepce and _kepce_house >= 0 and int(houses[_kepce_house]["owner"]) == 0 and pp.distance_to(_kepce.global_position) < 8.0:
-		return {"id": "rusvet", "label": "RÜŞVET VER · %d" % SokakEconomy.FIYAT["rusvet"]}
+		return {"id": "rusvet", "label": "RÜŞVET VER · %d" % SokakEconomy.FIYAT["rusvet"], "short": "RÜŞVET"}
 	var mh := my_house()
 	if mh >= 0 and float(houses[mh]["permit_t"]) <= 0.0 and pp.distance_to(house_door(mh)) < 4.5:
 		return {"id": "ev", "label": "EVE GİR"}
@@ -2438,14 +2440,14 @@ func location_action() -> Dictionary:
 			if int(plots[k]["owner"]) < 0 and my_plot() < 0:
 				return {"id": "arsa:%d" % k, "label": "ARSA AL · %d" % SokakEconomy.FIYAT["arsa"]}
 			if int(plots[k]["owner"]) == 0 and plots[k]["house"] == null and mh < 0:
-				return {"id": "insa", "label": "EVİNİ KUR"}
+				return {"id": "insa", "label": "EVİNİ KUR", "short": "EV KUR"}
 	if pp.distance_to(LIMAN_KB) < 4.5:
 		return {"id": "liman", "label": "LİMAN KARABORSASI", "short": "KARABORSA"}
 	var kk := kurum_kapilari()
 	for k in kk:
 		if (kk[k] as Vector3).distance_to(pp) < 3.5:
 			var giris := {"karakol": "KARAKOLA GİR", "belediye": "BELEDİYEYE GİR", "tv": "TV KANALINA GİR", "vergi": "VERGİ DAİRESİNE GİR", "carsi": "ÇARŞIYA GİR"}
-			return {"id": "kurum:" + k, "label": giris[k]}
+			return {"id": "kurum:" + k, "label": giris[k], "short": "GİR"}
 	return {}
 
 
@@ -2924,7 +2926,12 @@ func side_flag(id: String) -> void:
 func _career_text(id: String) -> Array:
 	match id:
 		"kaos": return ["%d KAOS ÇIKAR" % kaos_hedef(), "Karpuzu kap (kırmızı düğme), birine ya da arabaya fırlat."]
-		"video": return ["VİDEO YÜKLE", "Kaostan sonra 4 sn kimse kovalamasın: video kendiliğinden yüklenir."]
+		"video":
+			if live <= 0:
+				return ["VİDEO YÜKLE", "Önce kaos çıkar, yakında seni çeken olsun (kırmızı REC)."]
+			if stars > 0:
+				return ["VİDEO YÜKLE", "KAÇ: polisten uzaklaş. Kovalanırken video yüklenmez."]
+			return ["VİDEO YÜKLE", "Sakin kal: %d sn sonra video yüklenir." % int(ceil(maxf(0.0, CALM_SECONDS - calm)))]
 		"takipci": return ["%d TAKİPÇİ TOPLA" % takipci_hedef(), "Seni çekenler hayran olur. Kaos çıkar ya da dans et."]
 		"arsa": return ["ARSA AL", "Oku izle: SATILIK ARSA tabelası. Varınca kırmızı düğmeye bas."]
 		"ev": return ["EVİNİ KUR", "Arsanda kırmızı düğme: EV KUR. Tipi seç (< >), onayla."]

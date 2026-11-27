@@ -117,7 +117,7 @@ func context() -> Dictionary:
 		return {"label": "ATEŞ" if tank else "KORNA", "icon": "target" if tank else "exclamation", "on": true}
 	if p.held != null:
 		return {"label": "AT", "icon": "target", "on": true}
-	var la := mod.location_action() if mod.politics.actors.size() > 0 else {}
+	var la := mod.location_action() if mod.politics.actors.size() > 0 and panel == "" else {}
 	if not la.is_empty():
 		var sh := String(la.get("short", String(la["label"]).split(" · ")[0]))
 		return {"label": sh, "icon": "exclamation", "on": true, "pulse": true, "detail": String(la["label"])}
@@ -132,9 +132,14 @@ func _buttons() -> Dictionary:
 	var b := {}
 	b["main"] = {"c": Vector2(vs.x - 135, vs.y - 165), "r": 100.0, "label": ctx["label"], "icon": ctx["icon"], "on": ctx["on"], "seal": true,
 		"pulse": ctx.get("pulse", false), "detail": ctx.get("detail", "")}
-	var gy := _mm_rect(vs).end.y + 64
+	var mr0 := _mm_rect(vs)
+	var gy := mr0.end.y + 64
+	var gx := vs.x - 36
+	if _landscape(vs):   # yatay: ayar ve inşa haritanın solunda
+		gy = mr0.position.y + 30
+		gx = mr0.position.x - 40
 	if mod != null and mod.riding():
-		b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
+		b["gear"] = {"c": Vector2(gx, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
 		return b
 	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
 	if in_car:
@@ -143,10 +148,10 @@ func _buttons() -> Dictionary:
 		b["jump"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "ZIPLA", "icon": "arrowUp", "on": true}
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
 		if not ctx.get("pulse", false):   # konumdaki iş varken DANS gizlenir (detay bandına yer)
-			b["dance"] = {"c": Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
-	b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
+			b["dance"] = {"c": Vector2(vs.x - 300, vs.y - 250) if _landscape(vs) else Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
+	b["gear"] = {"c": Vector2(gx, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
 	if mod and not in_car and mod.my_house() < 0 and not mod.tutorial_active():
-		b["build"] = {"c": Vector2(vs.x - 36, gy + 66), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
+		b["build"] = {"c": Vector2(gx, gy + 66), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
 	return b
 
 
@@ -526,7 +531,7 @@ func _draw() -> void:
 	elif panel == "" and not _cards.is_empty():
 		_card_strip(vs)
 	# Uyarılar (siyah bant üstünde krem yazı)
-	var ty := _top() + MM + 120
+	var ty := _top() + _mms(vs) + 120
 	for t2 in _toasts:
 		var al := clampf(float(t2["life"]) / 0.4, 0.0, 1.0)
 		var tx: String = t2["text"]
@@ -661,7 +666,7 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 		var cy := _top() + 48
 		var car := mod.career()
 		if not car.is_empty():
-			var maxw := vs.x - MM - 48
+			var maxw := vs.x - _mms(vs) - 48 - (60.0 if _landscape(vs) else 0.0)
 			var ct := "%s %d/%d · %s" % [car["tur"], car["n"], car["of"], car["text"]]
 			var hs := 28
 			if _w(F_HEAD, ct, hs) > maxw - 20: hs = int(hs * (maxw - 20) / _w(F_HEAD, ct, hs))
@@ -753,7 +758,7 @@ func _coup_guide(vs: Vector2) -> void:
 func _objective_arrow(world_pos: Vector3, label: String, vs: Vector2) -> void:
 	var behind := mod.cam.is_position_behind(world_pos)
 	var sp := _project(world_pos)
-	var margin := Rect2(70, _top() + 190, vs.x - MM - 110, vs.y - _top() - 520)   # görev kartı ve mini harita dışı
+	var margin := Rect2(70, _top() + 190, vs.x - _mms(vs) - 110, maxf(80.0, vs.y - _top() - 520))   # görev kartı ve mini harita dışı
 	var lw := _w(F_HEAD, label, 20) + 16
 	if not behind and margin.has_point(sp):
 		var tip := sp + Vector2(0, -24 + sin(_t * 6.0) * 10.0)
@@ -1068,8 +1073,17 @@ func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
 # =================================================================================================
 # A5.1: mini harita, tam harita (taksi, işaretle), yolculuk bilgisi
 # =================================================================================================
+func _mms(vs: Vector2) -> float:
+	return MM if vs.y > vs.x else 150.0      # yatayda küçük mini harita
+
+
+func _landscape(vs: Vector2) -> bool:
+	return vs.x > vs.y
+
+
 func _mm_rect(vs: Vector2) -> Rect2:
-	return Rect2(vs.x - 14 - MM, _top() + 58, MM, MM)
+	var sz := _mms(vs)
+	return Rect2(vs.x - 14 - sz, _top() + 58, sz, sz)
 
 
 ## Eksen hizalı bir dikdörtgene parça kırpma (Liang–Barsky). Boş dizi: tamamen dışarıda.
@@ -1107,7 +1121,7 @@ func _sea() -> Color:
 func _minimap(vs: Vector2) -> void:
 	var r := _mm_rect(vs)
 	var pp: Vector3 = mod.player.global_position
-	var k := MM / (MM_R * 2.0)
+	var k := r.size.x / (MM_R * 2.0)
 	var c0 := r.get_center()
 	draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(INK, 0.7))
 	draw_rect(r, _sea())
@@ -1215,7 +1229,7 @@ func _map_to_screen(w: Vector3, mr: Rect2) -> Vector2:
 
 
 func _draw_harita(vs: Vector2) -> void:
-	var pw := minf(vs.x - 30.0, 680.0)
+	var pw := minf(minf(vs.x - 30.0, 680.0), vs.y - _top() - 280.0)
 	var r := Rect2((vs.x - pw) / 2, _top() + 14, pw, pw + 250)
 	_sheet(r, "ABSÜRDİYE HARİTASI")
 	var mr := Rect2(r.position.x + 16, r.position.y + 84, pw - 32, pw - 32)

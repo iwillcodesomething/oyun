@@ -91,6 +91,9 @@ func _physics_process(delta: float) -> void:
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var acc := ACCEL if on_floor else ACCEL * 0.35
 	hv = hv.move_toward(want, acc * delta)
+	# A5.1: joystick itilince dans biter (dans eden oyuncu "takıldım" sanıyordu)
+	if dancing and move_input.length() > 0.35:
+		dancing = false
 	if dancing and stunned <= 0.0:
 		hv = hv.move_toward(Vector3.ZERO, ACCEL * delta)
 	velocity.x = hv.x
