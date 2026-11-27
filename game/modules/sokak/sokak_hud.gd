@@ -141,6 +141,9 @@ func _draw() -> void:
 			var w := 8.0 + i * 10.0
 			var c := Color(0.9, 0.05, 0.05, a * (1.0 - i / 8.0) * 0.5)
 			draw_rect(Rect2(0, 0, w, vs.y), c); draw_rect(Rect2(vs.x - w, 0, w, vs.y), c)
+	# Üst okunurluk şeridi (yukarıdan aşağı koyulaşan)
+	for i in 12:
+		draw_rect(Rect2(0, i * 26, vs.x, 26), Color(C_INK, 0.5 * (1.0 - i / 12.0)))
 	# İzlenme (sol üst)
 	_txt("İZLENME", Vector2(28, 64), 30, Color(C_TEXT, 0.7))
 	_txt(SokakModule.fmt_views(mod.views), Vector2(28, 132), 70, C_TEXT)

@@ -31,6 +31,7 @@ var alarm_cd := 0.0
 var _prev_vel := Vector3.ZERO
 var _mesh_root: Node3D
 var _half := Vector3.ONE * 0.2
+var _born_ms := 0
 
 
 static func model(path: String) -> PackedScene:
@@ -83,6 +84,7 @@ func setup(p_kind: String) -> void:
 		center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 		center_of_mass = Vector3(0, aabb.position.y + aabb.size.y * 0.3, 0)
 	body_entered.connect(_on_body_entered)
+	_born_ms = Time.get_ticks_msec()
 
 
 ## Mesh hiyerarşisinin yerel (bu düğüme göre) sınır kutusu.
@@ -133,7 +135,7 @@ func _on_body_entered(other: Node) -> void:
 		return
 	impact.emit(self, spd, other)
 	var brk: float = KINDS[kind]["break"]
-	if brk > 0.0 and spd >= brk:
+	if brk > 0.0 and spd >= brk and Time.get_ticks_msec() - _born_ms > 2000:
 		shatter()
 
 

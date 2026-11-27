@@ -217,10 +217,10 @@ func _env() -> void:
 	sm.ground_horizon_color = Color(0.78, 0.86, 0.95)
 	sky.sky_material = sm
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.9
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.62, 0.66)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.86, 0.95)
 	env.fog_density = 0.0015
@@ -265,7 +265,7 @@ func _ground() -> void:
 	pm.size = Vector2(140, 140)
 	g.mesh = pm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.72, 0.74, 0.76)
+	mat.albedo_color = Color(0.55, 0.56, 0.58)
 	g.material_override = mat
 	world.add_child(g)
 	_static_box(Vector3(140, 2, 140), Vector3(0, -1, 0))
@@ -325,6 +325,7 @@ func _add_prop(kind: String, pos: Vector3, yaw: float = 0.0) -> SokakProp:
 	world.add_child(p)
 	p.global_position = pos
 	p.rotation.y = yaw
+	p.sleeping = true
 	p.impact.connect(_on_prop_impact)
 	p.broke.connect(_on_prop_broke)
 	props.append(p)
@@ -496,6 +497,8 @@ func _play(key: String, db: float = 0.0, pitch_var: float = 0.08) -> void:
 # --- Olaylar → izlenme, ısı, his ---------------------------------------------------------------
 ## Kaos olayı. base: taban izlenme. h: aranma ısısı. show: yüzen sayı göster.
 func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, law: bool = false) -> void:
+	if _t < 2.0 and is_inside_tree():
+		return   # eşyalar yerine otururken olan çarpışmalar kaos sayılmaz
 	calm = 0.0
 	if kind != "dance":
 		combo += 1
@@ -516,7 +519,7 @@ func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, 
 
 
 func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
-	if not is_instance_valid(p):
+	if not is_instance_valid(p) or _t < 2.0:
 		return
 	var pos := p.global_position
 	if speed >= 99.0:   # araba devrildi
