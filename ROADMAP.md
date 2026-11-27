@@ -1,6 +1,7 @@
 # ROADMAP.md: Yol Haritası
 
 - **Tarih:** 2026-11-26
+- **2026-11-27 revizyon (onaylı yön):** Yönetim, seçim, darbe, rejim haritaları, kurumlar; önce botlu tek oyunculu, sonra bedava online oda (oyuncu barındırmalı + Firebase/Supabase lobi), sonra Oracle Always Free kalıcı şehir denemesi. Ayrıntı: `docs/KONSEPT-REVIZYON-YONETIM.md`.
 - **2026-11-27 güncellemesi:** Konsept "Kural Dışı 3D" onaylandı (`docs/KONSEPT-KURAL-DISI-3D.md`). Kısa tur 60–90 sn yerine 3 dakikalık "gün" oturumu; kontrol joystick + 2 düğme; 3D. Aşağıdaki 60–90 sn ve tek başparmak ifadeleri bu kararla değişmiştir.
 - **Tür kararı (kesin):** 1 + 3. Beceri/arkade tur ile idle/prestij meta katmanı. Gerekçe: `docs/TUR-ONERISI.md` bölüm 6.
 - **Ana metrik:** Günlük toplam oynama süresi (oturum sayısı × oturum süresi). İkincil: D30, paylaşım oranı.

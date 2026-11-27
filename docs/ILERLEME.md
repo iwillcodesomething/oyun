@@ -35,3 +35,7 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 
 ## 2026-11-27: Kural Dışı 3D test sonucu
 - Eğlence 3/5. Kullanıcı revizyon listesi verecek; kod bekliyor. Ayrıntı: `docs/test/KURAL-DISI-3D-TEST.md` Sonuçlar.
+
+## 2026-11-27: Revizyon yönü onaylandı
+- Yönetim/darbe/rejim/kurumlar yönü onaylı; ayrıntı ve kullanıcı kararları: `docs/KONSEPT-REVIZYON-YONETIM.md`.
+- Sıradaki: Sprint 3A (3A.1 güç döngüsü, 3A.2 dünya) kapsamı kullanıcı onayı bekliyor. Onay gelmeden kod yok.

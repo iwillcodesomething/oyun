@@ -1,7 +1,7 @@
 # Revizyon taslağı: "Kural Dışı 3D" → yönetim, darbe ve kurumlar (ONAY BEKLİYOR)
 
 - **Tarih:** 2026-11-27
-- **Durum:** Kullanıcı revizyonu geldi; Claude'un yapılandırması ve soruları kullanıcıya sunuldu. **Kod yazılmadı.**
+- **Durum:** Yön ONAYLANDI (2026-11-27). Prototip kapsamı onay bekliyor. **Kod yazılmadı.**
 
 ## Kullanıcının revizyonu (özet, kendi sözleriyle)
 - Darbe yapabilme seçeneği.
@@ -41,3 +41,32 @@
 - Online ölçek: küçük dönem odaları (öneri) mi, kalıcı büyük şehir mi?
 - Test için kaç kişi bulunabilir? Test sunucusu için aylık küçük bir bütçe var mı?
 - İlk prototip: çok oyunculu küçük oda (öneri) mı, botlarla tek oyunculu güç döngüsü mü?
+
+## Kullanıcı kararları (2026-11-27)
+1. **Ölçek:** Aklındaki kalıcı büyük şehirdi (b). Ucuz veya kolay yolu yoksa dönem odaları (a).
+2. **İlk aşama yalnızca botlarla:** Arkadaşlar yokken de oynanabilmeli.
+3. **Sunucu bedava olmalı:** Firebase, Vercel vb. ücretsiz katmanlar.
+4. **Online oda (a) yapılacak, bot ekleme seçeneğiyle.**
+5. **Hayali ülke + hiciv:** Onaylı. Gerçek kişi, parti, sembol yok.
+
+## Claude'un teknik değerlendirmesi: bedava sunucu
+- **Firebase / Vercel / Supabase oyun döngüsünü çalıştıramaz.** Sunucusuz (serverless) yapılardır; saniyede 20–60 kez durum gönderen sürekli bir oyun sunucusu barındırmazlar. Bedava katmanlarında şunlar yapılabilir: hesap, lobi/oda listesi, skor, sohbet, eşleştirme sinyali.
+- **Bedava gerçek zamanlı seçenekler:**
+  1. **Oyuncu barındırmalı oda (önerilen ilk online adım):** Odayı açan telefon sunucu olur (botlar da onda koşar). Oda listesi ve bağlantı kurulumu bedava Firebase/Supabase ile yapılır; bağlantı WebRTC (Godot webrtc-native eklentisi) ile kurulur. Ücretsiz STUN sunucuları yeterli; bazı mobil ağlarda ücretsiz katmanlı TURN gerekir. Maliyet: 0.
+  2. **Oracle Cloud "Always Free" sanal makinesi:** Süresiz bedava (ARM, 4 çekirdek, 24 GB). Başsız Godot sunucusu burada 7/24 çalışır; bu, kalıcı şehre (b) en yakın bedava yoldur. Kayıtta kimlik doğrulaması için kart istenir ama ücret alınmaz. Kapasite ve süreklilik Oracle'ın politikasına bağlıdır.
+- **Plan:** Önce botlu tek oyunculu (sunucu yok) → sonra oyuncu barındırmalı oda (bedava) → oyun tutarsa Oracle Always Free üzerinde kalıcı şehir denemesi.
+
+## Önerilen prototip kapsamı: Sprint 3A "Dönem · botlarla" (ONAY BEKLİYOR)
+**3A.1 (güç döngüsü):**
+- Hayali ülke, demokrasi haritası (mevcut mahalle genişletilir: saray/belediye binası, TV kulesi, karakol, meydan).
+- 15 dk dönem, 5 dk'da bir seçim (ayarlanabilir). Oyuncu + 7 bot "oyuncu" (isimli; isyancı, polis, aday davranışları).
+- İzlenme = nüfuz. Eşiği geçen aday olur. Seçim: vatandaş ve botların oyu nüfuza ve son olaylara göre.
+- Darbe: saray ve TV kulesini belli süre tutmak (polis savunur).
+- Yönetici paneli: günün yasasını seç, şafak operasyonu (3 kişi, 30 sn hapis, bekleme süreli), kayyum (hedefin parasını dondur / ürün yasakla).
+- Botlar yöneticiye karşı da darbe dener.
+- Test düzeltmeleri: zabıta hızı, kamera uzaklığı, düğme yerleri, duvara takılma, takılma (performans).
+
+**3A.2 (dünya):**
+- Kurumlar: karakol (polis olarak çalış, isyancı kovala), TV kanalı (yayın izlenmeyi katlar), çarşı (para ile ürün: karpuz, megafon, havai fişek; kayyum yasaklayabilir).
+- Yeniden doğma: kırılanlar 30 sn sonra, NPC'ler yeniden.
+- POV (birinci şahıs) kamera.
