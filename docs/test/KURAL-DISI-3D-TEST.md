@@ -44,5 +44,25 @@
 
 ---
 
-## Sonuçlar
-(Test sonrası doldurulacak.)
+## Sonuçlar: 2026-11-27 · S25+ · kullanıcı testi (arm64 APK)
+| # | Cevap |
+|---|---|
+| E1 Eğlence | **3** (fena değil) |
+| E2 Bir gün daha | "Şu an hâlâ prototip olduğu için eksikler var. Biraz sonra ekleme vereceğim, o hâliyle oyun daha da eğlenceli olacak." |
+| A2 Tank | Pek etki uyandırmadı. Zabıtadan da genelde kaçamıyorsun, hep senden hızlı. Polis arabası sadece kovalıyor. |
+| İ1 İzlenme | Vatandaşlar sadece NPC gibi dolaşıyor, dikkat çekmiyor, etkisi büyük değil "ama iyi". Bazı zabıtalar duvara toslayıp takıldı (bug). |
+| İ (ek) | "Sadece video çekmek için gelirse tuhaf olur. Neyin videosunu çektiğine bağlı da değişebilmeli." |
+| K1 Kontrol | Düğmeler kötü yerde |
+| K2 Kamera | Çok yakın |
+| H2 Görsel | Hâlâ "dandik" his var |
+| D1 Performans | Ara ara takılıyor |
+
+**Karar:** Kullanıcı revizyon listesi verecek ("şimdi revizyon vereceğim, çok daha saracak oyun"). Kod, revizyon gelene kadar bekler.
+
+**Claude'un notları (revizyonla birlikte ele alınacak):**
+1. Zabıta hızı (6,2) oyuncuya (7,5) fazla yakın; ivme ve kayma yüzünden pratikte kaçılamıyor.
+2. Polis ve tank yalnızca düz kovalıyor; davranış çeşitliliği yok (pusu, barikat, megafon, tankın şov anları).
+3. Vatandaş tepkisi tek tip (dur, çek). Olaya göre farklı tepki yok (alkış, kaçış, kavga, viral kalabalık).
+4. Zabıta duvara takılıyor: navigasyon ağı yok; NavigationRegion3D veya basit engelden kaçınma gerekir.
+5. Kamera uzaklaştırılacak; düğmeler yeniden yerleştirilecek.
+6. Takılma: büyük olasılıkla patlama/karpuz dilimi sayısı, gölge ve yeni CPUParticles3D örnekleri; havuzlama ve gölge mesafesi ayarı.

@@ -32,3 +32,6 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 - Görsel/akış kontrolü: `xvfb-run -a godot --path game --resolution 720x1280 --script res://tests/shot_sokak.gd -- <klasör> 30,240,600` (bot oynar, ekran görüntüsü + durum satırı).
 - Kurulu olmayan skill'ler: camera-systems, game-ai, input-systems (router listeliyor, klasör yok); bu kısımlar bilgiyle yazıldı.
 - Sıradaki: ekran görüntüsünü incele → düzelt → test_sokak.gd → `ARM64_ONLY=1 scripts/build-apk.sh` → test formu → DUR.
+
+## 2026-11-27: Kural Dışı 3D test sonucu
+- Eğlence 3/5. Kullanıcı revizyon listesi verecek; kod bekliyor. Ayrıntı: `docs/test/KURAL-DISI-3D-TEST.md` Sonuçlar.
