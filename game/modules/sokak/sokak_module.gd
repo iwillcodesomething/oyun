@@ -1888,7 +1888,7 @@ func _tutorial_frame(_delta: float) -> void:
 			_save_set("rehber_bitti", true)
 			_play("trend", 0.0, 0.0)
 			_card_t = _t
-			if hud: hud.show_card("HAZIRSIN", "Kaos çıkar → izlenme → nüfuz\nNüfuz 40: ADAY OL\nNüfuz 70: DARBE YAP\nBaşkan ol, şehri yönet!")
+			if hud: hud.show_card("HAZIRSIN", "Kaos çıkar, izlenme topla, nüfuz kazan\nNüfuz 40: ADAY OL\nNüfuz 70: DARBE YAP\nBaşkan ol, şehri yönet!")
 
 
 ## İlk kez gereken anda kısa açıklama kartları.

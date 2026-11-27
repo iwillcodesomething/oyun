@@ -56,3 +56,11 @@ Türkçe karakterlerin (ğ, ş, ı, İ) tamamını içerdiği doğrulandı. ROAD
 | `round_<renk>.png`, `rect_<renk>.png` | UI Pack | `PNG/<Renk>/Double/button_round_depth_gradient.png`, `button_rectangle_depth_gradient.png` |
 | `ic_target`, `ic_exit`, `ic_arrowUp`, `ic_musicOn`, `ic_gear`, `ic_exclamation`, `ic_star`, `ic_question` | Game Icons | `PNG/White/2x/*.png` |
 | `ic_car`, `ic_fightFist`, `ic_flag`, `ic_pointer` | Game Icons Expansion | `PNG/White/2x/*.png` |
+
+## Manşet arayüzü fontları (A3.1)
+| Dosya | Font | Lisans | Kaynak |
+|---|---|---|---|
+| `assets/fonts/Anton-Regular.ttf` | Anton (The Anton Project Authors) | SIL OFL 1.1 (`Anton-OFL.txt`) | github.com/google/fonts (ofl/anton) |
+| `assets/fonts/BarlowCondensed-Bold.ttf` | Barlow Condensed (The Barlow Project Authors) | SIL OFL 1.1 (`BarlowCondensed-OFL.txt`) | github.com/google/fonts (ofl/barlowcondensed) |
+
+İkisinde de Türkçe karakterlerin (ğ, ş, ı, İ, ç, ö, ü) tamamı doğrulandı.

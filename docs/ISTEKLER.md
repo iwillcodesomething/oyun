@@ -17,7 +17,7 @@
 | X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ✅ 4–5: dokunduğun yere balistik atış (ölçüm: hedefe ≤3,4 m, patlama yarıçapı 6 m); ATEŞ en yakın hedefe |
 | X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | 🟡 azaldı: insanların içinden geçilir (ölçüm: kalabalıkta 2 sn'de 13,8/14,4 m), araç insanlara takılmaz, duvarda kayar, ağaç yuvarlak, enkaz takılmaz |
 | X3 | Araçta kamera kafa karıştırıyor | ✅ test bekliyor: araçta kamera dönmez |
-| X4 | Arayüz hâlâ dandik | ⏳ A3 başında: görsel örnekler (3 tarz) → kullanıcı seçer → uygulanır |
+| X4 | Arayüz hâlâ dandik | ✅ test bekliyor: A3.1 Manşet arayüzü (üst şerit + yasa bandı ~%9 dikey, ~%11 yatay) |
 | X5 | Araba hâlâ 3/5: takılma, yönetim hissi, amaç yok, şehir küçük | ⏳ A3: büyük şehir + görevler; sürüş hissi ayarı |
 
 ## Yol haritası sırası (2026-11-27, onay bekliyor)

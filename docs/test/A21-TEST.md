@@ -69,3 +69,16 @@
 | A3 Tank dokunarak ateş | **4–5** ✅ |
 | A4 Telefonda rahatlık | **4–5** ✅ (A2.1 öncesi 1–2, A2.1'de 3) |
 | Arayüz yönü | "Örneklerle betimle, seçemedim" → Claude görsel örnekler hazırlıyor |
+
+## A3.1 · Manşet arayüzü (2026-11-27) · `absurdiye-a31-arm64.apk`
+Kullanıcı seçimi: C (Manşet), "ekranın mümkün olduğunca azını kaplasın".
+- Üstte tek satırlık gazete şeridi (izlenme · başkan + seçim · süre + aranma) ve altında ince yasa bandı: dikeyde ~%9, yatayda ~%11.
+- Ana düğme kırmızı mühür; ZIPLA, DANS, İN krem kâğıt + siyah çerçeve (dans yasaksa kırmızı). Siyasi düğme (ADAY OL / DARBE / YÖNETİM) eğik kırmızı damga.
+- Canlı video, nüfuz ve takipçi şeridin altında küçük kupürler; gündem tek damga ("GÜNDEM 1/3"), dokununca liste açılır.
+- Rehber, kartlar, oy pusulası, seçim sonuçları, başkanlık makamı: gazete sayfası/kupür görünümü.
+
+| # | Soru | Cevap |
+|---|---|---|
+| M1 | Arayüz artık "dandik" mi? (1–5) | |
+| M2 | Ekranın üstü çok yer kaplıyor mu? | |
+| M3 | Yazılar telefonda okunuyor mu? | |

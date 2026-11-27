@@ -111,3 +111,9 @@ Adımlar:
 - [x] Oyun içi rehber (W6) + bağlamsal kartlar
 - [x] Telefon çözünürlüğünde bot oynatma + ekran görüntüleri → kullanıcıya göster
 - [x] APK (build/absurdiye-a21-arm64.apk) + docs/test/A21-TEST.md → DUR, kullanıcı testi bekleniyor
+
+## Aktif iş: A3.1 · Manşet arayüzü (2026-11-27, kullanıcı seçimi)
+- Kullanıcı: "Önerini uygulayalım, C olsun ama ekranın mümkün olduğunca azını kaplasın." Örnekler: docs/test/ekran/arayuz-tarzlari.html
+- Tasarım: krem kâğıt (#f3ecdd), siyah mürekkep (#111), kırmızı mühür (#b3121f); Anton (başlık) + Barlow Condensed (küçük yazı). Üst manşet şeridi tek satır (~%9), altında ince yasa bandı. Ana düğme kırmızı mühür; diğerleri krem daire + siyah çerçeve; siyasi düğme kırmızı damga; rehber ve kartlar gazete kupürü.
+- Sonra A3.2: Amerikan görünümlü büyük şehir + görev zinciri + sürüş hissi/takılma (X5).
+- A3.1 tamam: Manşet HUD (sokak_hud.gd yeniden yazıldı; Anton + Barlow Condensed), telefon dikey/yatay ekran görüntüleri docs/test/ekran/a31-*.png, APK build/absurdiye-a31-arm64.apk → kullanıcı testi bekleniyor. Sonra A3.2 (büyük Amerikan şehri + görev zinciri + sürüş/takılma).
