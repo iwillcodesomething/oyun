@@ -117,3 +117,27 @@ Adımlar:
 - Tasarım: krem kâğıt (#f3ecdd), siyah mürekkep (#111), kırmızı mühür (#b3121f); Anton (başlık) + Barlow Condensed (küçük yazı). Üst manşet şeridi tek satır (~%9), altında ince yasa bandı. Ana düğme kırmızı mühür; diğerleri krem daire + siyah çerçeve; siyasi düğme kırmızı damga; rehber ve kartlar gazete kupürü.
 - Sonra A3.2: Amerikan görünümlü büyük şehir + görev zinciri + sürüş hissi/takılma (X5).
 - A3.1 tamam: Manşet HUD (sokak_hud.gd yeniden yazıldı; Anton + Barlow Condensed), telefon dikey/yatay ekran görüntüleri docs/test/ekran/a31-*.png, APK build/absurdiye-a31-arm64.apk → kullanıcı testi bekleniyor. Sonra A3.2 (büyük Amerikan şehri + görev zinciri + sürüş/takılma).
+
+## A3–A5 planı (2026-11-27) · TEK SEFERDE, ARA DURAK YOK
+Kullanıcı: "Bozmaya başladın. A3 A4 A5'i inceleyecektim. 3.1 3.2 yaparsak bitmez." → Üç aşama birlikte yapılır, sonunda tek APK + tek test formu + ISTEKLER tablosu, sonra DUR.
+
+### A3 · Şehir + hedef (ISTEKLER 7–11, X5)
+- [ ] Büyük Amerikan şehri: yol ızgarası (x,z ∈ −40, 0, 40), harita ±64. Merkez dört blok: KB saray meydanı, KD çarşı/merkez, GB TV + park, GD karakol + belediye + vergi dairesi. Dış halka: banliyö evleri (Kenney suburban), çimen, çit; boş arsalar ("SATILIK ARSA"). Kuzeyde gökdelenler.
+- [ ] Spawn, kaldırım, giriş noktaları yeni haritaya göre.
+- [ ] Görev zinciri (her an tek "sıradaki görev" + ok + ödül): kaos çıkar → video yükle → 5 takipçi → arsa al → ev kur → işe gir → nüfuz 40 / aday ol → başkan ol (seçim/darbe) → başkan olarak yasa çıkar.
+- [ ] Sürüş: daha az takılma (kaldırım/eşya), daha tutunan direksiyon, joystick bırakınca fren.
+- [ ] Performans: görünürlük mesafesi (visibility_range), düşük detaylı uzak binalar.
+### A4 · Ev + inşa (ISTEKLER 12–15)
+- [ ] Para ekonomisi (SokakEconomy, test edilebilir): maaş, izlenme geliri, harcama.
+- [ ] Arsa satın al (banliyö arsası), ev kur (4 Kenney ev tipi, istediğin yere: kendi arsanda yasal, başka yerde kaçak).
+- [ ] İmar: yasal ev için imar izni (bekleme); kaçak yapıya belediye yıkım ekibi (kepçe) gelir; başkan "imar affı" çıkarabilir.
+- [ ] Ev paneli (gazete tarzı): eve gir (polis içeri giremez, arama emri hariç), gizli şifreli oda (para sakla: kayyum ve vergi bulamaz).
+- [ ] Botların da evi olur.
+### A5 · Ekonomi + kurumlar (ISTEKLER 16–21)
+- [ ] Kurumlar: karakol (polis), belediye (memur), TV (muhabir), vergi dairesi (müfettiş), çarşı (esnaf). Kapıya gir → İŞE GİR; vardiya görevleri (ok + ödeme).
+- [ ] Vergi: başkan oranı belirler; dönemsel tahsilat; vergi kaçırma (beyan düşür / gizli oda) → denetim riski, ceza.
+- [ ] Torpil: belediyede tanıdık edin (rüşvet): izin anında, kaçak denetimi atlanır; yolsuzluk soruşturması riski.
+- [ ] Çarşı ürünleri (karpuz, megafon, havai fişek, bayrak); başkan/kayyum ürün yasaklar (R9); yasaklı ürün karaborsada pahalı.
+- [ ] Vatandaş tepkisi olaya göre (T3/T4): alkış, kaçış, öfke.
+### Kapanış
+- [ ] Testler + telefon bot doğrulaması (dikey/yatay) + tek APK + docs/test/A3-A5-TEST.md + ISTEKLER güncel → DUR
