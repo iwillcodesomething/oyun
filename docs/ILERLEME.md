@@ -54,9 +54,9 @@ Tasarım kararları (Claude):
 - Test düzeltmeleri: zabıta 5,0 m/sn (oyuncu 8), kamera uzak, düğmeler köşe yayına, takılma için yan adım, performans (gölge mesafesi, parçacık).
 Dosyalar: sokak_politics.gd (aktörler, seçim, darbe, yetkiler), sokak_bot.gd (bot oyuncular), sokak_panel.gd (başkan paneli, oy ekranı).
 Adımlar:
-- [ ] Test düzeltmeleri
-- [ ] Harita: saray, TV, karakol/nezarethane
-- [ ] Politika çekirdeği + testler
-- [ ] Bot oyuncular
-- [ ] HUD/panel: nüfuz, seçim sayacı, aday ol, darbe, oy verme, başkan paneli
+- [x] Test düzeltmeleri
+- [x] Harita: saray, TV, karakol/nezarethane
+- [x] Politika çekirdeği + testler (test_politics.gd)
+- [x] Bot oyuncular (sokak_bot.gd)
+- [x] HUD/panel (sokak_hud.gd içinde elle çizilmiş paneller; ayrı sokak_panel.gd yok)
 - [ ] Görsel kontrol, APK, docs/test/SPRINT3A1-TEST.md → DUR

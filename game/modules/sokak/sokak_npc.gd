@@ -15,6 +15,7 @@ const ZABITA_SPEED := 5.0
 const GRAVITY := 22.0
 
 var role := "vatandas"   # "vatandas" | "zabita"
+var chase_target: Node3D   # null: oyuncuyu kovalar; dolu: darbeci botu kovalar
 var state := S.WALK
 var target := Vector3.ZERO
 var timer := 0.0
@@ -188,12 +189,17 @@ func _physics_process(delta: float) -> void:
 				state = S.CHASE if role == "zabita" else S.FILM
 				timer = 5.0
 		S.CHASE:
-			if player:
-				var d3 := player.global_position - global_position
+			if chase_target != null and not is_instance_valid(chase_target):
+				chase_target = null
+				dismiss()
+			var tgt: Node3D = chase_target if chase_target != null else player
+			if tgt:
+				var d3 := tgt.global_position - global_position
 				d3.y = 0
-				want = d3.normalized() * ZABITA_SPEED
+				want = d3.normalized() * (ZABITA_SPEED * 1.3 if chase_target else ZABITA_SPEED)
 				a = "sprint"
-				if d3.length() < 1.25 and player.stunned <= 0.0 and absf(player.global_position.y - global_position.y) < 1.2:
+				var tgt_ok := chase_target != null or player.stunned <= 0.0
+				if d3.length() < 1.25 and tgt_ok and absf(tgt.global_position.y - global_position.y) < 1.2:
 					caught_player.emit(self)
 		S.LEAVE:
 			var d4 := target - global_position

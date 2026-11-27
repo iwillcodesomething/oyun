@@ -1,8 +1,9 @@
 class_name SokakHud
 extends Control
-## Kural Dışı 3D göstergesi ve dokunmatik kontroller.
-## Sol: yüzen joystick (başparmağın değdiği yerde açılır). Sağ: TUT/AT, ZIPLA, DANS.
-## Üst: izlenme, canlı video, aranma yıldızları, süre, günün gündemi.
+## Kural Dışı 3D · Absürdiye göstergesi ve dokunmatik kontroller (Sprint 3A.1).
+## Sol: yüzen joystick. Sağ: TUT/AT, ZIPLA, DANS. Sol orta: ADAY OL, DARBE, YÖNETİM.
+## Üst: izlenme, canlı video, nüfuz, başkan + seçim sayacı, aranma, süre, gündem.
+## Paneller (oy, sonuç, başkan paneli) elle çizilir ve aynı dokunmatik sistemle çalışır.
 
 const FONT := preload("res://assets/fonts/LuckiestGuy-Regular.ttf")
 const JOY_R := 120.0
@@ -10,16 +11,26 @@ const C_TEXT := Color(1, 0.98, 0.92)
 const C_LIVE := Color(1, 0.25, 0.25)
 const C_GOLD := Color(1, 0.82, 0.2)
 const C_INK := Color(0.07, 0.06, 0.1)
+const C_BLUE := Color(0.55, 0.7, 1.0)
 
 var mod: SokakModule
 var joy := Vector2.ZERO
+var panel := ""            # "" | "vote" | "result" | "admin"
 var _joy_idx := -1
 var _joy_origin := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
-var _btn_down := {}        # ad → parmak indeksi
-var _toasts: Array = []    # {text, color, life}
-var _pops: Array = []      # {pos3d, text, color, life}
+var _btn_down := {}
+var _toasts: Array = []
+var _pops: Array = []
 var _t := 0.0
+var _flash_t := 0.0
+var _flash_c := Color.BLACK
+var _flash_text := ""
+var _vote_cands: Array = []
+var _result: Array = []
+var _result_t := 0.0
+var _selected: Array = []  # başkan panelinde gözaltı seçimi
+var _hits: Array = []      # panel tıklama alanları [Rect2, Callable]
 
 
 func _ready() -> void:
@@ -29,12 +40,21 @@ func _ready() -> void:
 
 func _buttons() -> Dictionary:
 	var vs := get_viewport_rect().size
-	return {
-		# Sağ başparmağın doğal yayı: ana düğme köşede, diğerleri onun çevresinde
-		"grab": {"c": Vector2(vs.x - 125, vs.y - 150), "r": 92.0, "label": "TUT / AT"},
-		"jump": {"c": Vector2(vs.x - 300, vs.y - 100), "r": 66.0, "label": "ZIPLA"},
-		"dance": {"c": Vector2(vs.x - 100, vs.y - 330), "r": 58.0, "label": "DANS"},
+	var b := {
+		"grab": {"c": Vector2(vs.x - 125, vs.y - 150), "r": 92.0, "label": "TUT / AT", "col": Color(1, 0.8, 0.25)},
+		"jump": {"c": Vector2(vs.x - 300, vs.y - 100), "r": 66.0, "label": "ZIPLA", "col": Color(0.5, 0.8, 1)},
+		"dance": {"c": Vector2(vs.x - 100, vs.y - 330), "r": 58.0, "label": "DANS", "col": Color(1, 0.45, 0.75)},
 	}
+	if mod and mod.politics.actors.size() > 0:
+		var y := vs.y * 0.52
+		if mod.politics.is_president(0):
+			b["admin"] = {"c": Vector2(110, y), "r": 62.0, "label": "YÖNETİM", "col": C_GOLD}
+		else:
+			if mod.politics.can_candidate(0):
+				b["cand"] = {"c": Vector2(110, y), "r": 58.0, "label": "ADAY OL", "col": C_BLUE}
+			if mod.politics.can_coup(0):
+				b["coup"] = {"c": Vector2(110, y + 140), "r": 58.0, "label": "DARBE", "col": Color(1, 0.35, 0.3)}
+	return b
 
 
 func _input(event: InputEvent) -> void:
@@ -43,14 +63,22 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
 		if e.pressed:
-			for k in _buttons():
-				var b: Dictionary = _buttons()[k]
-				if e.position.distance_to(b["c"]) < float(b["r"]) * 1.25:
+			if panel != "":
+				for h in _hits:
+					if (h[0] as Rect2).has_point(e.position):
+						(h[1] as Callable).call()
+						break
+				get_viewport().set_input_as_handled()
+				return
+			var bs := _buttons()
+			for k in bs:
+				var b: Dictionary = bs[k]
+				if e.position.distance_to(b["c"]) < float(b["r"]) * 1.2:
 					_btn_down[k] = e.index
 					_press(k)
 					get_viewport().set_input_as_handled()
 					return
-			if e.position.x < get_viewport_rect().size.x * 0.6 and e.position.y > 260 and _joy_idx < 0:
+			if e.position.x < get_viewport_rect().size.x * 0.6 and e.position.y > 300 and _joy_idx < 0:
 				_joy_idx = e.index
 				_joy_origin = e.position
 				_joy_pos = e.position
@@ -65,11 +93,11 @@ func _input(event: InputEvent) -> void:
 					_btn_down.erase(k)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
-		if d.index == _joy_idx:
+		if d.index == _joy_idx and panel == "":
 			_joy_pos = d.position
 			var v := (_joy_pos - _joy_origin) / JOY_R
 			joy = v.limit_length(1.0)
-			if v.length() > 1.4:   # parmak çok uzaklaşınca joystick merkezi peşinden gelir
+			if v.length() > 1.4:
 				_joy_origin = _joy_pos - v.normalized() * JOY_R * 1.4
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -77,6 +105,7 @@ func _input(event: InputEvent) -> void:
 			KEY_E: _press("grab")
 			KEY_SPACE: _press("jump")
 			KEY_Q: _press("dance")
+			KEY_Y: _press("admin")
 
 
 func _press(k: String) -> void:
@@ -86,10 +115,19 @@ func _press(k: String) -> void:
 		"grab": mod.player.grab_or_throw(mod.props)
 		"jump": mod.player.try_jump()
 		"dance": mod.player.toggle_dance()
+		"cand": mod.player_candidate()
+		"coup": mod.player_coup()
+		"admin":
+			if mod.politics.is_president(0):
+				panel = "admin"
+				_selected.clear()
+				joy = Vector2.ZERO
+				_joy_idx = -1
 
 
+# --- Dışarıdan çağrılanlar --------------------------------------------------------------------
 func toast(text: String, color: Color) -> void:
-	_toasts.push_front({"text": text, "color": color, "life": 2.2})
+	_toasts.push_front({"text": text, "color": color, "life": 2.6})
 	if _toasts.size() > 3:
 		_toasts.resize(3)
 
@@ -99,8 +137,31 @@ func pop_number(pos: Vector3, v: int, law: bool) -> void:
 		"color": Color(1, 0.55, 0.85) if law else C_TEXT, "life": 1.1, "size": 34 + mini(v / 1500, 26)})
 
 
+func flash(c: Color, text: String) -> void:
+	_flash_t = 1.6
+	_flash_c = c
+	_flash_text = text
+
+
+func open_vote(cands: Array) -> void:
+	_vote_cands = cands
+	if mod.politics.actor(0)["jail"] > 0.0:
+		toast("SEÇİM BAŞLADI · HAPİSTESİN, OY YOK", Color(1, 0.4, 0.3))
+		return
+	panel = "vote"
+	joy = Vector2.ZERO
+	_joy_idx = -1
+
+
+func show_result(res: Array, _winner: int) -> void:
+	_result = res
+	_result_t = 4.5
+	panel = "result"
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	_flash_t = maxf(0.0, _flash_t - delta)
 	for i in range(_toasts.size() - 1, -1, -1):
 		_toasts[i]["life"] -= delta
 		if _toasts[i]["life"] <= 0.0: _toasts.remove_at(i)
@@ -108,9 +169,18 @@ func _process(delta: float) -> void:
 		_pops[i]["life"] -= delta
 		_pops[i]["pos"] += Vector3(0, 2.2 * delta, 0)
 		if _pops[i]["life"] <= 0.0: _pops.remove_at(i)
+	if panel == "vote" and mod and not mod.politics.voting:
+		panel = ""
+	if panel == "result":
+		_result_t -= delta
+		if _result_t <= 0.0:
+			panel = ""
+	if panel == "admin" and mod and not mod.politics.is_president(0):
+		panel = ""
 	queue_redraw()
 
 
+# --- Çizim yardımcıları -----------------------------------------------------------------------
 func _txt(s: String, at: Vector2, size: int, c: Color, align := HORIZONTAL_ALIGNMENT_LEFT, outline := 10) -> void:
 	var w := FONT.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x := at.x
@@ -131,10 +201,26 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 	draw_polyline(pts, C_INK, 4.0)
 
 
+func _pill(r: Rect2, text: String, col: Color, enabled: bool, on_tap: Callable, size := 30) -> void:
+	draw_rect(r, Color(col, 0.9 if enabled else 0.25))
+	draw_rect(r, C_INK, false, 4.0)
+	_txt(text, Vector2(r.get_center().x, r.get_center().y + size * 0.38), size, C_TEXT if enabled else Color(C_TEXT, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 8)
+	if enabled:
+		_hits.append([r, on_tap])
+
+
+func _mmss(sec: float) -> String:
+	var s := int(ceil(maxf(sec, 0.0)))
+	return "%d:%02d" % [s / 60, s % 60]
+
+
 func _draw() -> void:
 	if mod == null:
 		return
+	_hits.clear()
 	var vs := get_viewport_rect().size
+	var pol := mod.politics
+	var have_pol := pol.actors.size() > 0
 	# Kovalanırken kızaran kenar
 	if mod.stars > 0:
 		var a := 0.12 + 0.1 * sin(_t * 8.0) + mod.stars * 0.05
@@ -142,82 +228,187 @@ func _draw() -> void:
 			var w := 8.0 + i * 10.0
 			var c := Color(0.9, 0.05, 0.05, a * (1.0 - i / 8.0) * 0.5)
 			draw_rect(Rect2(0, 0, w, vs.y), c); draw_rect(Rect2(vs.x - w, 0, w, vs.y), c)
-	# Üst okunurluk şeridi (yukarıdan aşağı koyulaşan)
-	for i in 12:
-		draw_rect(Rect2(0, i * 26, vs.x, 26), Color(C_INK, 0.5 * (1.0 - i / 12.0)))
-	# İzlenme (sol üst)
-	_txt("İZLENME", Vector2(28, 64), 30, Color(C_TEXT, 0.7))
-	_txt(SokakModule.fmt_views(mod.views), Vector2(28, 132), 70, C_TEXT)
+	for i in 14:
+		draw_rect(Rect2(0, i * 24, vs.x, 24), Color(C_INK, 0.55 * (1.0 - i / 14.0)))
+	# Sol üst: izlenme, canlı, nüfuz
+	_txt("İZLENME", Vector2(28, 56), 26, Color(C_TEXT, 0.7))
+	_txt(SokakModule.fmt_views(mod.views), Vector2(28, 116), 60, C_TEXT)
+	var y := 150.0
 	if mod.live > 0:
 		var blink := 0.6 + 0.4 * sin(_t * 9.0)
-		draw_circle(Vector2(44, 168), 12, Color(C_LIVE, blink))
-		_txt("CANLI  +" + SokakModule.fmt_views(mod.live), Vector2(66, 182), 40, C_LIVE)
+		draw_circle(Vector2(42, y), 11, Color(C_LIVE, blink))
+		_txt("CANLI +" + SokakModule.fmt_views(mod.live), Vector2(62, y + 13), 34, C_LIVE)
 		var k := clampf(mod.calm / SokakModule.CALM_SECONDS, 0.0, 1.0)
-		draw_rect(Rect2(28, 196, 300, 10), Color(C_INK, 0.6))
-		draw_rect(Rect2(28, 196, 300 * k, 10), Color(0.45, 0.95, 0.5))
-		_txt("SAKİNLEŞ, YÜKLENSİN", Vector2(28, 236), 22, Color(C_TEXT, 0.6))
-	# Yıldızlar + süre (sağ üst)
+		draw_rect(Rect2(28, y + 24, 260, 8), Color(C_INK, 0.6))
+		draw_rect(Rect2(28, y + 24, 260 * k, 8), Color(0.45, 0.95, 0.5))
+		y += 52
+	if have_pol:
+		var me := pol.actor(0)
+		var nf: float = me["nufuz"]
+		_txt("NÜFUZ %d" % int(nf), Vector2(28, y + 26), 28, C_BLUE if me["kayyum"] <= 0.0 else Color(0.6, 0.6, 0.6))
+		var bw := 260.0
+		draw_rect(Rect2(28, y + 36, bw, 12), Color(C_INK, 0.6))
+		draw_rect(Rect2(28, y + 36, bw * clampf(nf / 100.0, 0, 1), 12), C_BLUE)
+		for mark in [SokakPolitics.CANDIDATE_AT, SokakPolitics.COUP_AT]:
+			draw_rect(Rect2(28 + bw * mark / 100.0 - 2, y + 32, 4, 20), C_GOLD)
+		if me["kayyum"] > 0.0:
+			_txt("KAYYUM %s" % _mmss(me["kayyum"]), Vector2(28, y + 80), 24, Color(1, 0.5, 0.4))
+		_txt("PARA %d" % int(me["para"]), Vector2(200, y + 26), 22, Color(C_TEXT, 0.6))
+	# Orta üst: başkan + seçim
+	if have_pol:
+		_txt("BAŞKAN", Vector2(vs.x / 2, 40), 20, Color(C_TEXT, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
+		var pname := "SEN" if pol.is_president(0) else pol.president_name().to_upper()
+		_txt(pname, Vector2(vs.x / 2, 74), 30, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+		var to_el := pol.next_election - pol.elapsed
+		var etxt := "SEÇİM " + _mmss(to_el) if not pol.voting else "OYLAMA " + _mmss(pol.vote_t)
+		_txt(etxt, Vector2(vs.x / 2, 106), 24, C_BLUE if to_el > SokakPolitics.ANNOUNCE_BEFORE else Color(1, 0.6, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
+		if pol.coup_actor >= 0:
+			var k2 := pol.coup_progress / SokakPolitics.COUP_HOLD
+			_txt("DARBE: %s" % String(pol.actor(pol.coup_actor)["name"]).to_upper(), Vector2(vs.x / 2, 140), 24, Color(1, 0.4, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
+			draw_rect(Rect2(vs.x / 2 - 110, 150, 220, 10), Color(C_INK, 0.6))
+			draw_rect(Rect2(vs.x / 2 - 110, 150, 220 * k2, 10), Color(1, 0.4, 0.3))
+	# Sağ üst: yıldızlar, süre, gündem
 	for i in 3:
 		var filled := i < mod.stars
 		var col := C_GOLD if filled else Color(1, 1, 1, 0.18)
 		var pulse := 1.0 + (0.12 * sin(_t * 10.0) if filled else 0.0)
-		_star(Vector2(vs.x - 200 + i * 66, 62), 28 * pulse, col)
-	var tl := int(ceil(mod.time_left))
-	var tcol := Color(1, 0.35, 0.3) if tl <= 15 else C_TEXT
-	_txt("%d:%02d" % [tl / 60, tl % 60], Vector2(vs.x - 28, 150), 52, tcol, HORIZONTAL_ALIGNMENT_RIGHT)
-	# Gündem
-	var y := 200.0
-	_txt("GÜNDEM", Vector2(vs.x - 28, y), 24, Color(C_TEXT, 0.65), HORIZONTAL_ALIGNMENT_RIGHT)
+		_star(Vector2(vs.x - 170 + i * 56, 50), 23 * pulse, col)
+	var tl := mod.time_left
+	_txt(_mmss(tl), Vector2(vs.x - 28, 122), 44, Color(1, 0.35, 0.3) if tl <= 30 else C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var gy := 160.0
 	for t in mod.trends:
-		y += 38
+		gy += 32
 		var done: bool = t["done"]
-		_txt(String(t["text"]).to_upper(), Vector2(vs.x - 64, y), 24, Color(0.5, 1, 0.55) if done else C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 8)
-		draw_circle(Vector2(vs.x - 42, y - 9), 11, Color(0.5, 1, 0.55) if done else Color(1, 1, 1, 0.25))
-	# Açılış: günün yasası
-	var el := 180.0 - mod.time_left
-	if el < 3.5:
-		var k2 := clampf(minf(el / 0.3, (3.5 - el) / 0.4), 0.0, 1.0)
+		_txt(String(t["text"]).to_upper(), Vector2(vs.x - 58, gy), 20, Color(0.5, 1, 0.55) if done else C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 7)
+		draw_circle(Vector2(vs.x - 38, gy - 8), 9, Color(0.5, 1, 0.55) if done else Color(1, 1, 1, 0.25))
+	# Açılış: ülke + günün yasası (ve her yasa değişiminde kısa hatırlatma)
+	var el := 900.0 - mod.time_left
+	if el < 4.0 and have_pol:
+		var k3 := clampf(minf(el / 0.3, (4.0 - el) / 0.4), 0.0, 1.0)
 		var cy := vs.y * 0.4
-		draw_rect(Rect2(30, cy - 120, vs.x - 60, 230), Color(C_INK, 0.88 * k2))
-		draw_rect(Rect2(30, cy - 120, vs.x - 60, 10), Color(1, 0.45, 0.75, k2))
-		_txt("GÜNÜN YASASI", Vector2(vs.x / 2, cy - 50), 34, Color(C_TEXT, 0.7 * k2), HORIZONTAL_ALIGNMENT_CENTER)
-		_txt(SokakModule.LAW.to_upper(), Vector2(vs.x / 2, cy + 14), 34, Color(1, 0.55, 0.85, k2), HORIZONTAL_ALIGNMENT_CENTER)
-		_txt("ÇİĞNE. ÇEKSİNLER. YAKALANMA.", Vector2(vs.x / 2, cy + 70), 28, Color(C_TEXT, k2), HORIZONTAL_ALIGNMENT_CENTER)
+		draw_rect(Rect2(30, cy - 140, vs.x - 60, 270), Color(C_INK, 0.88 * k3))
+		draw_rect(Rect2(30, cy - 140, vs.x - 60, 10), Color(0.6, 0.25, 0.8, k3))
+		_txt(SokakPolitics.COUNTRY.to_upper(), Vector2(vs.x / 2, cy - 76), 30, Color(1, 0.6, 0.2, k3), HORIZONTAL_ALIGNMENT_CENTER)
+		_txt("GÜNÜN YASASI", Vector2(vs.x / 2, cy - 30), 26, Color(C_TEXT, 0.7 * k3), HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(String(pol.law["text"]).to_upper(), Vector2(vs.x / 2, cy + 18), 32, Color(1, 0.55, 0.85, k3), HORIZONTAL_ALIGNMENT_CENTER)
+		_txt("KAOS ÇIKAR · NÜFUZ TOPLA · BAŞKAN OL", Vector2(vs.x / 2, cy + 80), 26, Color(C_TEXT, k3), HORIZONTAL_ALIGNMENT_CENTER)
+	elif have_pol:
+		_txt("YASA: " + String(pol.law["text"]).to_upper(), Vector2(vs.x / 2, vs.y - 24), 20, Color(1, 0.55, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 6)
+	# Hapis
+	if have_pol and pol.actor(0)["jail"] > 0.0:
+		draw_rect(Rect2(0, vs.y * 0.62, vs.x, 90), Color(C_INK, 0.75))
+		_txt("NEZARETHANEDESİN " + _mmss(pol.actor(0)["jail"]), Vector2(vs.x / 2, vs.y * 0.62 + 58), 38, Color(0.75, 0.8, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	# Uyarılar
 	var ty := vs.y * 0.27
 	for t2 in _toasts:
 		var al := clampf(float(t2["life"]) / 0.4, 0.0, 1.0)
-		var sc := 1.0 + maxf(0.0, (float(t2["life"]) - 1.9) / 0.3) * 0.4
-		_txt(t2["text"], Vector2(vs.x / 2, ty), int(42 * sc), Color(t2["color"], al), HORIZONTAL_ALIGNMENT_CENTER, 12)
-		ty += 56
-	# Yüzen sayılar (3D konumdan ekrana)
+		var sc := 1.0 + maxf(0.0, (float(t2["life"]) - 2.3) / 0.3) * 0.35
+		_txt(t2["text"], Vector2(vs.x / 2, ty), int(34 * sc), Color(t2["color"], al), HORIZONTAL_ALIGNMENT_CENTER, 11)
+		ty += 48
+	# Yüzen sayılar
 	if mod.cam:
 		for p in _pops:
 			var wp: Vector3 = p["pos"]
 			if mod.cam.is_position_behind(wp):
 				continue
-			var sp := mod.cam.unproject_position(wp)
 			var al2 := clampf(float(p["life"]) / 0.4, 0.0, 1.0)
-			_txt(p["text"], sp, int(p["size"]), Color(p["color"], al2), HORIZONTAL_ALIGNMENT_CENTER)
-	# Joystick
-	if _joy_idx >= 0:
-		draw_circle(_joy_origin, JOY_R, Color(1, 1, 1, 0.12))
-		draw_arc(_joy_origin, JOY_R, 0, TAU, 48, Color(1, 1, 1, 0.35), 4.0)
-		draw_circle(_joy_origin + joy * JOY_R, 52, Color(1, 1, 1, 0.55))
-	else:
-		var hint := Vector2(200, vs.y - 220)
-		draw_arc(hint, JOY_R * 0.8, 0, TAU, 48, Color(1, 1, 1, 0.15), 4.0)
-		draw_circle(hint, 40, Color(1, 1, 1, 0.12))
-	# Düğmeler
-	for k in _buttons():
-		var b: Dictionary = _buttons()[k]
-		var down := _btn_down.has(k)
-		var active: bool = (k == "grab" and mod.player and mod.player.held != null) or (k == "dance" and mod.player and mod.player.dancing)
-		var base := Color(1, 0.45, 0.75) if k == "dance" else (Color(1, 0.8, 0.25) if k == "grab" else Color(0.5, 0.8, 1))
-		var r: float = b["r"] * (0.92 if down else 1.0)
-		draw_circle(b["c"], r, Color(base, 0.85 if active else 0.55))
-		draw_arc(b["c"], r, 0, TAU, 48, C_INK, 5.0)
-		var lab: String = b["label"]
-		if k == "grab" and mod.player and mod.player.held:
-			lab = "AT"
-		_txt(lab, b["c"] + Vector2(0, 12), 30 if k == "grab" else 26, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 8)
+			_txt(p["text"], mod.cam.unproject_position(wp), int(p["size"]), Color(p["color"], al2), HORIZONTAL_ALIGNMENT_CENTER)
+	# Joystick ve düğmeler
+	if panel == "":
+		if _joy_idx >= 0:
+			draw_circle(_joy_origin, JOY_R, Color(1, 1, 1, 0.12))
+			draw_arc(_joy_origin, JOY_R, 0, TAU, 48, Color(1, 1, 1, 0.35), 4.0)
+			draw_circle(_joy_origin + joy * JOY_R, 52, Color(1, 1, 1, 0.55))
+		else:
+			var hint := Vector2(190, vs.y - 200)
+			draw_arc(hint, JOY_R * 0.8, 0, TAU, 48, Color(1, 1, 1, 0.15), 4.0)
+			draw_circle(hint, 40, Color(1, 1, 1, 0.12))
+		var bs := _buttons()
+		for k in bs:
+			var b: Dictionary = bs[k]
+			var down := _btn_down.has(k)
+			var active: bool = (k == "grab" and mod.player and mod.player.held != null) or (k == "dance" and mod.player and mod.player.dancing)
+			var r: float = b["r"] * (0.92 if down else 1.0)
+			var pulse2 := 1.0 + (0.06 * sin(_t * 7.0) if k in ["cand", "coup", "admin"] else 0.0)
+			draw_circle(b["c"], r * pulse2, Color(b["col"], 0.85 if active or k in ["cand", "coup", "admin"] else 0.55))
+			draw_arc(b["c"], r * pulse2, 0, TAU, 48, C_INK, 5.0)
+			var lab: String = b["label"]
+			if k == "grab" and mod.player and mod.player.held:
+				lab = "AT"
+			_txt(lab, b["c"] + Vector2(0, 11), 28 if k == "grab" else 22, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 8)
+	# Tam ekran flaş (şafak operasyonu, başkanlık)
+	if _flash_t > 0.0:
+		var fa := clampf(_flash_t / 0.6, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_c, 0.55 * fa))
+		_txt(_flash_text, Vector2(vs.x / 2, vs.y * 0.46), 58, Color(C_TEXT, fa), HORIZONTAL_ALIGNMENT_CENTER, 14)
+	# Paneller
+	match panel:
+		"vote": _draw_vote(vs)
+		"result": _draw_result(vs)
+		"admin": _draw_admin(vs)
+
+
+func _draw_vote(vs: Vector2) -> void:
+	var pol := mod.politics
+	draw_rect(Rect2(40, vs.y * 0.3, vs.x - 80, 120 + _vote_cands.size() * 100), Color(C_INK, 0.92))
+	_txt("OY VER · " + _mmss(pol.vote_t), Vector2(vs.x / 2, vs.y * 0.3 + 70), 40, C_BLUE, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := vs.y * 0.3 + 100
+	for id in _vote_cands:
+		var a := pol.actor(id)
+		var label := ("SEN" if id == 0 else String(a["name"]).to_upper()) + ("  (BAŞKAN)" if pol.is_president(id) else "")
+		var chosen: bool = pol.player_vote == id
+		_pill(Rect2(70, y, vs.x - 140, 84), label + ("  · OYUN" if chosen else ""), C_GOLD if chosen else C_BLUE, true, func(): pol.vote(id), 30)
+		y += 100
+
+
+func _draw_result(vs: Vector2) -> void:
+	var total := 0
+	for r in _result:
+		total += int(r["votes"])
+	draw_rect(Rect2(40, vs.y * 0.3, vs.x - 80, 110 + _result.size() * 76), Color(C_INK, 0.92))
+	_txt("SEÇİM SONUCU", Vector2(vs.x / 2, vs.y * 0.3 + 64), 40, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := vs.y * 0.3 + 96
+	var k := clampf((4.5 - _result_t) / 1.2, 0.0, 1.0)
+	for i in _result.size():
+		var r: Dictionary = _result[i]
+		var frac := float(r["votes"]) / maxf(1.0, total)
+		draw_rect(Rect2(70, y, (vs.x - 140) * frac * k, 56), C_GOLD if i == 0 else C_BLUE)
+		var nm := "SEN" if int(r["id"]) == 0 else String(r["name"]).to_upper()
+		_txt("%s  %%%d" % [nm, int(round(frac * 100))], Vector2(84, y + 42), 28, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 8)
+		y += 76
+
+
+func _draw_admin(vs: Vector2) -> void:
+	var pol := mod.politics
+	draw_rect(Rect2(24, 150, vs.x - 48, vs.y - 300), Color(C_INK, 0.94))
+	_txt("BAŞKANLIK MAKAMI", Vector2(vs.x / 2, 210), 40, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	# Yasa
+	_txt("GÜNÜN YASASI" + ("" if pol.law_cd <= 0.0 else " · " + _mmss(pol.law_cd)), Vector2(50, 262), 24, Color(C_TEXT, 0.7))
+	var y := 278.0
+	for i in SokakPolitics.LAWS.size():
+		var lw: Dictionary = SokakPolitics.LAWS[i]
+		var cur: bool = String(lw["id"]) == String(pol.law["id"])
+		_pill(Rect2(50, y, vs.x - 100, 58), String(lw["text"]).to_upper(), Color(1, 0.45, 0.75) if cur else Color(0.45, 0.3, 0.5), pol.law_cd <= 0.0 and not cur, func(): pol.set_law(0, i), 22)
+		y += 66
+	# Kişiler: gözaltı seçimi ve kayyum
+	y += 16
+	_txt("ŞAFAK OPERASYONU (EN FAZLA 3)" + ("" if pol.op_cd <= 0.0 else " · " + _mmss(pol.op_cd)), Vector2(50, y), 22, Color(C_TEXT, 0.7))
+	y += 14
+	for a in pol.actors:
+		var id: int = a["id"]
+		if id == 0:
+			continue
+		var sel: bool = _selected.has(id)
+		var jailed: bool = a["jail"] > 0.0
+		var info := "%s · N%d · P%d" % [String(a["name"]).to_upper(), int(a["nufuz"]), int(a["para"])]
+		if jailed: info += " · İÇERİDE"
+		_pill(Rect2(50, y, vs.x - 300, 56), info, C_BLUE if sel else Color(0.25, 0.3, 0.45), not jailed and pol.op_cd <= 0.0, func():
+			if _selected.has(id): _selected.erase(id)
+			elif _selected.size() < 3: _selected.append(id), 20)
+		_pill(Rect2(vs.x - 240, y, 190, 56), "KAYYUM" + ("" if pol.kayyum_cd <= 0.0 else " " + _mmss(pol.kayyum_cd)), Color(0.75, 0.45, 0.2), pol.kayyum_cd <= 0.0 and a["kayyum"] <= 0.0, func(): pol.kayyum(0, id), 20)
+		y += 62
+	y += 10
+	_pill(Rect2(50, y, vs.x - 100, 72), "OPERASYONU BAŞLAT (%d/3)" % _selected.size(), Color(0.3, 0.45, 0.95), not _selected.is_empty() and pol.op_cd <= 0.0, func():
+		pol.dawn_op(0, _selected.duplicate())
+		_selected.clear(), 28)
+	_pill(Rect2(vs.x / 2 - 130, vs.y - 230, 260, 64), "KAPAT", Color(0.4, 0.4, 0.45), true, func(): panel = "", 28)

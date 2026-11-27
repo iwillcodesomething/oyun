@@ -12,8 +12,9 @@ func test_fmt_views() -> bool:
 
 func test_slot_runs_three_minutes_headless() -> bool:
 	var m := SokakModule.new()
-	var r := RoundRunner.simulate(m, 5, {}, InputLog.new())
-	t.eq(r["ticks"], 180 * 60, "gün oturumu 3 dakika")
+	var r := RoundRunner.simulate(m, 5, {RoundModule.RULE_DURATION_SECONDS: 180}, InputLog.new())
+	t.eq(r["ticks"], 180 * 60, "süre kuralı uygulanır")
+	t.eq(m._duration_ticks, 180 * 60, "süre tick'e çevrilir")
 	t.eq(r["score"], 0, "kaos yoksa izlenme yok")
 	t.ok(String(r["stats"]["summary"]).begins_with("İzlenme"), "tur özeti")
 	m.free()

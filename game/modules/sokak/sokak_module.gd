@@ -8,7 +8,6 @@ extends RoundModule
 ## Not: Fizik Godot/Jolt ile _physics_process'te akar; step() yalnızca süreyi sayar.
 ## Cihazlar arası determinizm bu prototipin kapsamı dışında (konsept dokümanı, teknik not).
 
-const LAW := "Bugün sokakta dans etmek yasak."
 const FONT := preload("res://assets/fonts/LuckiestGuy-Regular.ttf")
 const MUSIC_CALM := "res://assets/kenney/music/MishiefStroll.ogg"
 const MUSIC_CHASE := "res://assets/kenney/music/PolkaTrain.ogg"
@@ -23,7 +22,7 @@ const V_CRUSH := 2500
 const V_BOOM := 5000
 const V_THROW := 150
 const V_PUSH := 120
-const V_DANCE := 900          # saniyede; yasak olduğu için ×2 (LAW)
+const V_DANCE := 900          # saniyede; günün yasasını çiğnemek ×2
 const V_TREND := 30000
 # Aranma ısısı
 const STAR_AT := [8.0, 35.0, 80.0]
@@ -54,6 +53,15 @@ var props: Array = []
 var npcs: Array = []
 var units: Array = []          # zabıta + araçlar
 var rng := RandomNumberGenerator.new()
+var politics := SokakPolitics.new()
+var bots: Array = []
+var palace_pos := Vector3(-14, 0, -14)
+var tv_pos := Vector3(-18, 0, 18)
+var karakol_pos := Vector3(19, 0, 19)
+var cell_pos := Vector3(12, 0, 16)
+const PALACE_R := 4.5
+var _law_acc := 0.0
+var _jail_shown := false
 
 var views := 0                 # yüklenmiş (skor)
 var live := 0                  # canlı video (henüz yüklenmedi)
@@ -62,7 +70,7 @@ var stars := 0
 var combo := 0
 var max_combo := 0
 var calm := 0.0                # son olaydan beri geçen süre
-var time_left := 180.0
+var time_left := 900.0
 var trends := [
 	{"id": "karpuz_zabita", "text": "Zabıtaya karpuz at", "done": false},
 	{"id": "dans_polis", "text": "Polisin önünde dans et", "done": false},
@@ -96,7 +104,7 @@ func is_3d() -> bool:
 
 
 func _on_start() -> void:
-	_duration_ticks = int(rules.get(RULE_DURATION_SECONDS, 180)) * 60
+	_duration_ticks = int(rules.get(RULE_DURATION_SECONDS, 900)) * 60
 	_ticks = 0
 	rng.seed = seed_value
 	if is_inside_tree() and not _built:
@@ -139,8 +147,12 @@ func produce_score() -> Dictionary:
 	if int(s["lost"]) > 0:
 		lines.append("Silinen %s · Yakalanma %d" % [fmt_views(int(s["lost"])), s["caught"]])
 	lines.append("Gündem %d/3 · En yüksek aranma %d yıldız" % [s["trends"], s["max_stars"]])
+	var rule_s := int(politics.president_seconds.get(0, 0.0))
+	s["president_seconds"] = rule_s
+	s["nufuz"] = int(politics.actor(0)["nufuz"]) if politics.actors.size() > 0 else 0
+	lines.append("Başkanlık %d:%02d · Nüfuz %d · Darbe %d/%d" % [rule_s / 60, rule_s % 60, s["nufuz"], politics.coups["won"], politics.coups["tried"]])
 	s["summary"] = "\n".join(lines)
-	return {"score": views, "stats": s}
+	return {"score": views + rule_s * 300, "stats": s}
 
 
 static func fmt_views(n: int) -> String:
@@ -175,7 +187,10 @@ func _build() -> void:
 	player.global_position = Vector3(7, 0.2, 7)
 	player.threw.connect(func(p: SokakProp): _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
-	player.jumped.connect(func(): _play("jump", -8.0))
+	player.jumped.connect(func():
+		_play("jump", -8.0)
+		if politics.law["id"] == "zipla":
+			_event("law", player.global_position, V_DANCE * 2, 2.0, false, true))
 	player.landed.connect(_on_landed)
 	player.pushed.connect(_on_pushed)
 	cam = Camera3D.new()
@@ -184,8 +199,23 @@ func _build() -> void:
 	world.add_child(cam)
 	cam.current = true
 	_place_camera(1.0)
-	for i in 12:
+	for i in 10:
 		_spawn_citizen()
+	politics.setup(seed_value if seed_value != 0 else 1)
+	politics.toast.connect(func(tx, c): if hud: hud.toast(tx, c))
+	politics.jailed.connect(_on_jailed)
+	politics.coup_started.connect(_on_coup_started)
+	politics.coup_ended.connect(_on_coup_ended)
+	politics.president_changed.connect(_on_president_changed)
+	politics.election_open.connect(func(c): if hud: hud.open_vote(c))
+	politics.election_result.connect(func(r, w): if hud: hud.show_result(r, w))
+	for i in range(1, politics.actors.size()):
+		var a := politics.actor(i)
+		var b := SokakBot.new()
+		world.add_child(b)
+		b.setup(i, String(a["name"]), String(a["kind"]), self)
+		b.global_position = Vector3(rng.randf_range(-10, 10), 0.3, rng.randf_range(-10, 10))
+		bots.append(b)
 	# Ses
 	for k in SFX:
 		_streams[k] = load(SFX[k])
@@ -318,7 +348,93 @@ func _city() -> void:
 					_static_box(Vector3(0.8, 4, 0.8), p + Vector3(0, 2, 0))
 			var lp := Vector3(sx * 4.6, 0, sz * 20.0)
 			_model("res://assets/kenney3d/roads/light-square.glb", lp, 8.0, PI / 2 * (1 if sx > 0 else -1))
+	_landmarks()
 	_props()
+
+
+func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	return m
+
+
+func _mesh(mesh: Mesh, pos: Vector3, c: Color, emit := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _mat(c, emit)
+	mi.position = pos
+	world.add_child(mi)
+	return mi
+
+
+func _sign(text: String, pos: Vector3, c: Color, size := 120) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font = FONT
+	l.font_size = size
+	l.outline_size = 24
+	l.modulate = c
+	l.pixel_size = 0.01
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = pos
+	world.add_child(l)
+	return l
+
+
+## Simge binalar: saray (darbe hedefi), TV kulesi, karakol ve nezarethane.
+func _landmarks() -> void:
+	# Saray: beyaz gövde, altın kubbe, bayrak, önünde altın darbe halkası
+	var body := BoxMesh.new(); body.size = Vector3(9, 6, 7)
+	_mesh(body, Vector3(-19, 3, -19), Color(0.93, 0.9, 0.84))
+	_static_box(Vector3(9, 6, 7), Vector3(-19, 3, -19))
+	var dome := SphereMesh.new(); dome.radius = 2.4; dome.height = 3.2
+	_mesh(dome, Vector3(-19, 6.8, -19), Color(1, 0.78, 0.2))
+	for i in 4:
+		var col := CylinderMesh.new(); col.top_radius = 0.35; col.bottom_radius = 0.35; col.height = 6
+		_mesh(col, Vector3(-22.5 + i * 2.3, 3, -15.2), Color(0.98, 0.97, 0.94))
+	var pole := CylinderMesh.new(); pole.top_radius = 0.08; pole.bottom_radius = 0.08; pole.height = 5
+	_mesh(pole, Vector3(-19, 10.5, -19), Color(0.3, 0.3, 0.3))
+	var flag := BoxMesh.new(); flag.size = Vector3(2.2, 1.3, 0.05)
+	_mesh(flag, Vector3(-17.8, 12.2, -19), Color(0.55, 0.2, 0.75))   # hayali ülke: mor-turuncu bayrak
+	var flag2 := BoxMesh.new(); flag2.size = Vector3(2.2, 0.45, 0.06)
+	_mesh(flag2, Vector3(-17.8, 12.2, -19), Color(1, 0.55, 0.1))
+	var ring := CylinderMesh.new(); ring.top_radius = PALACE_R; ring.bottom_radius = PALACE_R; ring.height = 0.05
+	var rm := _mesh(ring, palace_pos + Vector3(0, 0.03, 0), Color(1, 0.8, 0.2, 0.35))
+	(rm.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_sign("SARAY", Vector3(-19, 13.5, -19), Color(1, 0.85, 0.3))
+	# TV kulesi: kırmızı-beyaz dilimler, tepede yanıp sönen ışık
+	for i in 6:
+		var seg := CylinderMesh.new(); seg.top_radius = 0.9 - i * 0.08; seg.bottom_radius = 1.0 - i * 0.08; seg.height = 3.2
+		_mesh(seg, tv_pos + Vector3(0, 1.6 + i * 3.2, 0), Color(0.92, 0.2, 0.2) if i % 2 == 0 else Color(0.97, 0.97, 0.97))
+	var top := SphereMesh.new(); top.radius = 0.5; top.height = 1.0
+	_mesh(top, tv_pos + Vector3(0, 20, 0), Color(1, 0.2, 0.2), 4.0)
+	var cyl := CylinderShape3D.new(); cyl.radius = 1.0; cyl.height = 20
+	var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = cyl; sb.add_child(cs); world.add_child(sb)
+	sb.position = tv_pos + Vector3(0, 10, 0)
+	_sign("TV", tv_pos + Vector3(0, 22.5, 0), Color(1, 0.4, 0.4))
+	# Karakol: lacivert bina + mavi tepe lambası; yanında parmaklıklı nezarethane
+	var kb := BoxMesh.new(); kb.size = Vector3(7, 4.5, 6)
+	_mesh(kb, karakol_pos + Vector3(0, 2.25, 0), Color(0.2, 0.28, 0.55))
+	_static_box(Vector3(7, 4.5, 6), karakol_pos + Vector3(0, 2.25, 0))
+	var lamp := BoxMesh.new(); lamp.size = Vector3(1.2, 0.5, 0.6)
+	_mesh(lamp, karakol_pos + Vector3(0, 4.8, 0), Color(0.3, 0.5, 1), 4.0)
+	_sign("KARAKOL", karakol_pos + Vector3(0, 7.5, 0), Color(0.6, 0.75, 1))
+	for side in 4:
+		var horizontal := side < 2
+		for k in 7:
+			var bar := CylinderMesh.new(); bar.top_radius = 0.06; bar.bottom_radius = 0.06; bar.height = 2.4
+			var off := -1.8 + k * 0.6
+			var bp := cell_pos + (Vector3(off, 1.2, -2.0 if side == 0 else 2.0) if horizontal else Vector3(-2.0 if side == 2 else 2.0, 1.2, off))
+			_mesh(bar, bp, Color(0.25, 0.25, 0.28))
+	var roof := BoxMesh.new(); roof.size = Vector3(4.2, 0.15, 4.2)
+	_mesh(roof, cell_pos + Vector3(0, 2.45, 0), Color(0.25, 0.25, 0.28))
+	for w in [[Vector3(0, 1.2, -2.0), Vector3(4, 2.4, 0.2)], [Vector3(0, 1.2, 2.0), Vector3(4, 2.4, 0.2)], [Vector3(-2.0, 1.2, 0), Vector3(0.2, 2.4, 4)], [Vector3(2.0, 1.2, 0), Vector3(0.2, 2.4, 4)]]:
+		_static_box(w[1], cell_pos + w[0])
+	_sign("NEZARETHANE", cell_pos + Vector3(0, 3.6, 0), Color(0.8, 0.8, 0.85), 80)
 
 
 func _add_prop(kind: String, pos: Vector3, yaw: float = 0.0) -> SokakProp:
@@ -405,12 +521,22 @@ func _physics_process(delta: float) -> void:
 	props = props.filter(func(p): return is_instance_valid(p))
 	npcs = npcs.filter(func(n): return is_instance_valid(n))
 	units = units.filter(func(u): return is_instance_valid(u))
-	# Dans (günün yasası)
+	# Politika: zaman, hapis, darbe
+	politics.update(delta)
+	_politics_frame(delta)
+	# Dans: her zaman şov (izlenme); günün yasası dans ise ×2 ve ısı
 	if player.dancing:
 		_dance_acc += delta
 		if _dance_acc >= 0.5:
 			_dance_acc -= 0.5
-			_event("dance", player.global_position, V_DANCE, 1.5, false, true)
+			var law_d: bool = politics.law["id"] == "dans"
+			_event("dance", player.global_position, V_DANCE, 1.5 if law_d else 0.3, false, law_d)
+	# Karpuz taşımak yasaksa: elde karpuz = yasa çiğneme
+	if politics.law["id"] == "karpuz" and player.held and is_instance_valid(player.held) and player.held.kind == "karpuz":
+		_law_acc += delta
+		if _law_acc >= 0.5:
+			_law_acc -= 0.5
+			_event("law", player.global_position, V_DANCE, 1.5, false, true)
 		var near_cop := false
 		for u in units:
 			if (u.global_position - player.global_position).length() < 13.0 and (u is SokakVehicle):
@@ -536,7 +662,19 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 		"metal": _play("metal" if randf() < 0.5 else "metal2", -10.0 + 10.0 * k)
 		"wood": _play("crate", -10.0 + 10.0 * k)
 		_: _play("soft", -10.0 + 8.0 * k, 0.2)
-	if other is SokakNpc and speed > 4.0:
+	if other is SokakBot and speed > 4.0:
+		var bt := other as SokakBot
+		bt.bonk(pos, minf(speed, 10.0))
+		stats["bonks"] += 1
+		_play("punch", 0.0)
+		_trauma = minf(1.0, _trauma + 0.25)
+		_event("bonk", pos, V_BONK, 4.0)
+		if politics.coup_actor == bt.id:
+			politics.fail_coup("DEVRİLDİ")
+		elif politics.is_president(bt.id):
+			_event("bonk_baskan", pos, V_BONK_ZABITA * 2, 15.0)
+			politics.gain(0, 6.0)
+	elif other is SokakNpc and speed > 4.0:
 		var npc := other as SokakNpc
 		npc.bonk(pos, minf(speed, 10.0))
 		stats["bonks"] += 1
@@ -591,6 +729,7 @@ func _upload(final: bool) -> void:
 	if live <= 0:
 		return
 	views += live
+	politics.gain(0, live / 2000.0)
 	stats["uploads"] += 1
 	stats["best_video"] = maxi(int(stats["best_video"]), live)
 	if hud:
@@ -705,9 +844,17 @@ func _spawn_level(lvl: int) -> void:
 			_play("boom2", 0.0, 0.0)
 
 
+func on_caught_by(who: Node) -> void:
+	_on_caught(who)
+
+
 func _on_caught(_who: Node) -> void:
-	if player.stunned > 0.0:
+	if player.stunned > 0.0 or politics.actor(0)["jail"] > 0.0:
 		return
+	if _who is SokakNpc and (_who as SokakNpc).chase_target != null:
+		return   # bu zabıta darbeci botu kovalıyor
+	if politics.coup_actor == 0:
+		politics.fail_coup("YAKALANDI")
 	_play("caught", 2.0, 0.0)
 	_trauma = 1.0
 	player.knock((_who as Node3D).global_position, 6.0, 2.0)
@@ -825,3 +972,133 @@ func _splat(pos: Vector3) -> void:
 	world.add_child(m)
 	m.global_position = Vector3(pos.x, 0.03, pos.z)
 	m.rotation.y = randf() * TAU
+
+
+# --- Politika bağlantısı (Sprint 3A.1) ---------------------------------------------------------
+## Oyuncu şu an günün yasasını çiğniyor mu (polis botlar için).
+func law_breaking() -> bool:
+	if player == null:
+		return false
+	match String(politics.law["id"]):
+		"dans": return player.dancing
+		"karpuz": return player.held != null and is_instance_valid(player.held) and player.held.kind == "karpuz"
+		"zipla": return not player.is_on_floor()
+	return false
+
+
+## Bot kaos çıkardı: nüfuz kazanır, vatandaşlar ona döner, ısı oyuncuya yazılmaz.
+func bot_chaos(id: int, pos: Vector3) -> void:
+	politics.gain(id, 3.0)
+	for n in npcs:
+		var c := n as SokakNpc
+		if c.global_position.distance_to(pos) < 14.0:
+			c.notice(pos, false)
+	_play("crate", -12.0)
+
+
+func in_palace(node: Node3D) -> bool:
+	var d := node.global_position - palace_pos
+	d.y = 0
+	return d.length() < PALACE_R
+
+
+func _politics_frame(delta: float) -> void:
+	var me := politics.actor(0)
+	# Hapis: oyuncu hücrede kilitli
+	if me["jail"] > 0.0:
+		player.stunned = maxf(player.stunned, 0.15)
+		player.dancing = false
+		var d := player.global_position - cell_pos
+		d.y = 0
+		if d.length() > 1.6:
+			player.global_position = cell_pos + Vector3(0, 0.3, 0)
+			player.velocity = Vector3.ZERO
+		_jail_shown = true
+	elif _jail_shown:
+		_jail_shown = false
+		player.global_position = cell_pos + Vector3(0, 0.3, -4.0)
+		if hud: hud.toast("SERBEST BIRAKILDIN", Color(0.6, 1, 0.6))
+	# Darbe ilerlemesi
+	if politics.coup_actor >= 0:
+		var who: Node3D = player if politics.coup_actor == 0 else _bot_node(politics.coup_actor)
+		if who:
+			politics.coup_tick(delta, in_palace(who))
+			if politics.coup_actor == 0 and in_palace(player):
+				heat = maxf(heat, STAR_AT[1] + 1.0)   # darbe: polis gelir
+				calm = 0.0
+
+
+func _bot_node(id: int) -> SokakBot:
+	for b in bots:
+		if is_instance_valid(b) and (b as SokakBot).id == id:
+			return b
+	return null
+
+
+func _on_jailed(ids: Array, by_op: bool) -> void:
+	for id in ids:
+		if id == 0:
+			player.knock(player.global_position, 0.0, 0.5)
+			if player.held:
+				player.grab_or_throw(props)
+			live = 0
+			heat = 0.0
+			for u in units:
+				_dismiss(u)
+			player.global_position = cell_pos + Vector3(0, 0.3, 0)
+			player.velocity = Vector3.ZERO
+			_play("siren", 0.0, 0.0)
+			_play("caught", 0.0, 0.0)
+			_trauma = 0.8
+			if hud: hud.flash(Color(0.1, 0.15, 0.45), "ŞAFAK OPERASYONU" if by_op else "GÖZALTI")
+		else:
+			var b := _bot_node(id)
+			if b: b.go_jail(cell_pos)
+
+
+func _on_coup_started(id: int) -> void:
+	_play("star", 0.0, 0.0)
+	if id != 0 and politics.is_president(0):
+		# Başkan sensin: zabıtalar darbeciyi kovalar, sen de devirebilirsin (eşya fırlat)
+		var target := _bot_node(id)
+		for i in 2:
+			var z := SokakNpc.new()
+			world.add_child(z)
+			z.setup("zabita", player, rng)
+			z.chase_target = target
+			z.global_position = palace_pos + Vector3(rng.randf_range(-8, 8), 0.3, 10)
+			z.caught_player.connect(func(_n): if politics.coup_actor == id: politics.fail_coup("ZABITAYA YAKALANDI"))
+			units.append(z)
+
+
+func _on_coup_ended(id: int, success: bool) -> void:
+	if success:
+		_play("trend", 2.0, 0.0)
+		_trauma = 0.7
+		_burst(palace_pos + Vector3.UP * 2, Color(1, 0.8, 0.2), 50, 10.0, 0.3)
+		if id == 0:
+			live += 50000
+			calm = 0.0
+	for u in units:
+		if u is SokakNpc and (u as SokakNpc).chase_target != null:
+			_dismiss(u)
+
+
+func _on_president_changed(id: int, _how: String) -> void:
+	_play("upload", 0.0, 0.0)
+	if id == 0:
+		heat = 0.0
+		for u in units:
+			_dismiss(u)
+		if hud: hud.flash(Color(0.6, 0.45, 0.05), "BAŞKAN SENSİN")
+
+
+## HUD düğmeleri
+func player_candidate() -> void:
+	if politics.register_candidate(0):
+		_play("trend", -2.0, 0.0)
+
+
+func player_coup() -> void:
+	if politics.start_coup(0):
+		if hud: hud.toast("SARAYA KOŞ, HALKAYI 20 SN TUT", Color(1, 0.85, 0.3))
