@@ -95,6 +95,8 @@ func _ready() -> void:
 			SES["ciglik"].append("res://assets/sfx/" + ff)
 		if ff.begins_with("ates_") and not SES["ates"].has("res://assets/sfx/" + ff):
 			SES["ates"].append("res://assets/sfx/" + ff)
+		if ff.begins_with("patlama_") and not SES["patlama"].has("res://assets/sfx/" + ff):
+			SES["patlama"].append("res://assets/sfx/" + ff)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = load("res://src/hud.gd").new()
@@ -467,6 +469,9 @@ func _oyuncu_frame(delta: float) -> void:
 	oyuncu.velocity.z = v.z
 	oyuncu.velocity.y = 0.0 if oyuncu.is_on_floor() else oyuncu.velocity.y - 25.0 * delta
 	oyuncu.move_and_slide()
+	if absf(oyuncu.global_position.x) > YARI or absf(oyuncu.global_position.z) > YARI or oyuncu.global_position.y < -2.0 or oyuncu.global_position.y > 30.0:
+		oyuncu.global_position = sokak_noktasi(Vector3.ZERO, 30.0) + Vector3(0, 0.3, 0)
+		oyuncu.velocity = Vector3.ZERO
 	if mv.length() > 0.1:
 		oyuncu_model.rotation.y = lerp_angle(oyuncu_model.rotation.y, atan2(mv.x, mv.z), minf(1.0, delta * 12.0))
 		if oyuncu_anim and not oyuncu_anim.current_animation.begins_with("attack"):
@@ -523,6 +528,7 @@ func _vur() -> void:
 	var f := ileri()
 	var vurdu := false
 	for n in insanlar:
+		if not is_instance_valid(n): continue
 		var nn := n as Insan
 		if not nn.canli_mi(): continue
 		var d := nn.global_position - op
@@ -607,6 +613,7 @@ func _carpisma(rb: RigidBody3D, a: Dictionary) -> void:
 ## Fırlatılan ağır şey çarptı: çevredeki insanlar uçar, bina parçalanır.
 func _ezme(pos: Vector3, r: float, guc: float) -> void:
 	for n in insanlar:
+		if not is_instance_valid(n): continue
 		var nn := n as Insan
 		if nn.canli_mi() and nn.global_position.distance_to(pos) < r:
 			nn.darbe(80.0 * guc, ((nn.global_position - pos).normalized() + Vector3.UP * 0.6) * 9.0 * guc)
@@ -688,6 +695,7 @@ func patlama(pos: Vector3, r: float, guc: float) -> void:
 			rb.apply_central_impulse((d.normalized() + Vector3.UP * 0.8) * rb.mass * 14.0 * guc * clampf(1.0 - d.length() / r, 0.2, 1.0))
 	# insanlar
 	for n in insanlar:
+		if not is_instance_valid(n): continue
 		var nn := n as Insan
 		if not is_instance_valid(nn) or not nn.canli_mi(): continue
 		var d2 := nn.global_position.distance_to(pos)
@@ -739,6 +747,7 @@ func molotof_patla(pos: Vector3) -> void:
 	_ses("cam")
 	ates_yak(pos, 10.0)
 	for n in insanlar:
+		if not is_instance_valid(n): continue
 		var nn := n as Insan
 		if nn.canli_mi() and nn.global_position.distance_to(pos) < 3.5:
 			nn.tutustur()
@@ -842,7 +851,9 @@ func ates_efekti(parent: Node, offset: Vector3, olcek: float) -> Node3D:
 	root.add_child(s)
 	if SES["ates"].size() > 0 and randf() < 0.5:
 		var ap := AudioStreamPlayer3D.new()
-		ap.stream = load(SES["ates"][randi() % SES["ates"].size()])
+		var st: AudioStream = load(SES["ates"][randi() % SES["ates"].size()])
+		if st is AudioStreamOggVorbis: (st as AudioStreamOggVorbis).loop = true
+		ap.stream = st
 		ap.unit_size = 6.0
 		ap.volume_db = -6.0
 		ap.autoplay = true
@@ -944,8 +955,8 @@ func ceset_ekle(n: Insan) -> void:
 	istatistik["olen"] += 1
 	cesetler.append(n)
 	if cesetler.size() > CESET_LIMIT:
-		var e: Insan = cesetler.pop_front()
-		if is_instance_valid(e): e.cesedi_sil()
+		var e: Variant = cesetler.pop_front()
+		if is_instance_valid(e): (e as Insan).cesedi_sil()
 
 
 func ragdoll_sayaci(_rb: RigidBody3D) -> void:
@@ -963,6 +974,7 @@ func enkaz_olustur(pos: Vector3, size: Vector3, c: Color, itme: Vector3) -> void
 		if is_instance_valid(e): e.queue_free()
 	# düşen parça altındaki insanları ezer
 	for n in insanlar:
+		if not is_instance_valid(n): continue
 		var nn := n as Insan
 		if nn.canli_mi() and Vector2(nn.global_position.x, nn.global_position.z).distance_to(Vector2(pos.x, pos.z)) < 2.0 and pos.y < 12.0:
 			nn.darbe(70.0, Vector3(randf_range(-1, 1), 0.5, randf_range(-1, 1)) * 4.0)
@@ -975,6 +987,7 @@ func hasar_ekle(miktar: int, pos: Vector3) -> void:
 	# yakındaki kalabalık görür
 	if miktar >= 1500 and randf() < 0.4:
 		for n in insanlar:
+			if not is_instance_valid(n): continue
 			var nn := n as Insan
 			if nn.durum == Insan.D.GEZ and nn.global_position.distance_to(pos) < 18.0:
 				nn.tehlike(pos, 0.5)
@@ -1025,6 +1038,7 @@ func _yangin_frame(delta: float) -> void:
 			if float(a["yanma"]) <= 0.0 and is_instance_valid(a["rb"]) and (a["rb"] as Node3D).global_position.distance_to(p) < r and randf() < 0.3:
 				_arac_tutustur(a)
 		for n in insanlar:
+			if not is_instance_valid(n): continue
 			var nn := n as Insan
 			if nn.canli_mi() and nn.global_position.distance_to(p) < minf(r, 2.5) and randf() < 0.35:
 				nn.tutustur()
@@ -1110,6 +1124,7 @@ func saldir() -> void:
 	if en == null:
 		return
 	for n in isyancilar:
+		if not is_instance_valid(n): continue
 		(n as Insan).durum = Insan.D.SALDIRI
 		(n as Insan).hedef_dugum = en
 	olay("SALDIRIN! (%d KİŞİ)" % isyancilar.size())
@@ -1163,6 +1178,7 @@ func _aranma_frame(delta: float) -> void:
 	# polisler isyancılarla da dövüşür
 	if fmod(_t, 2.0) < delta:
 		for p in polisler:
+			if not is_instance_valid(p): continue
 			var pp := p as Insan
 			if pp.hedef_dugum == null and not isyancilar.is_empty() and randf() < 0.4:
 				pp.hedef_dugum = isyancilar[randi() % isyancilar.size()]
@@ -1240,6 +1256,7 @@ func _tank_heli_frame(delta: float) -> void:
 			n.global_position = yeni
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.z), minf(1.0, delta * 2.0))
 		for hn in insanlar:
+			if not is_instance_valid(hn): continue
 			var hh := hn as Insan
 			if hh.canli_mi() and hh.global_position.distance_to(n.global_position) < 2.6:
 				hh.darbe(200.0, d.normalized() * 3.0)
@@ -1331,6 +1348,7 @@ func kiyamet() -> void:
 				for k in 4:
 					bb.hasar(bb.global_position + Vector3(randf_range(-4, 4), randf_range(0, bb.ny * Bina.P * 0.5), randf_range(-4, 4)), 2.2, 6.0)
 			for n in insanlar:
+				if not is_instance_valid(n): continue
 				var nn := n as Insan
 				if nn.canli_mi() and randf() < 0.6: nn.ragdoll(Vector3(randf_range(-1, 1), 0.6, randf_range(-1, 1)) * 4.0, false)
 		"ates_yagmuru":

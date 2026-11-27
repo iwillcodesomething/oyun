@@ -75,6 +75,7 @@ func _process(_d: float) -> bool:
 				ms.sort()
 				var avg := 0.0
 				for v in ms: avg += v / ms.size()
+				print("oyuncu konumu ", m.oyuncu.global_position, " görünür ", m.oyuncu.visible)
 				print("KARE avg=%.1fms p95=%.1fms max=%.1fms · en çok aktif gövde %d · hasar %d · istatistik %s" % [avg, ms[int(ms.size() * 0.95)], ms[-1], max_govde, m.hasar, str(m.istatistik)])
 				quit()
 				return true
