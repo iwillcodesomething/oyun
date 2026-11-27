@@ -5,43 +5,43 @@ Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.
 | # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
 |---|---|---|---|
 | P1 | Eğlence 3/5 (değişmedi) | Genel | 📌 bilgi |
-| P2 | Bir dönem daha oynamak istemedim | Motivasyon | ⏳ |
+| P2 | Bir dönem daha oynamak istemedim | Motivasyon | ✅ test bekliyor · meclis, kanun, sokak olayları, eylemler (A6) |
 | P3 | Görev kartı + mini harita + 3D işaret yön verdi, takılmadım | Yön | ✅ (Y5–Y9 kapandı) |
 | P4 | Ana kırmızı düğmenin yerdeki işi göstermesi anlaşılır | Yön | ✅ |
 | P5 | Çaylak dönemde 5 dk içinde başkan oldum | Tempo | ✅ (Y18 kapandı) |
-| P6 | Şehir büyük ama tekdüze | Şehir | ⏳ |
-| P7 | Ulaşım: bekleme uzun | Ulaşım | ⏳ |
-| P8 | Ulaşım: yolculuk uzun | Ulaşım | ⏳ |
-| P9 | Ulaşım: yolda yapılacak şey yok | Ulaşım | ⏳ |
-| P10 | Şehir hâlâ boş | Şehir | ⏳ |
-| P11 | Binalar birbirinin aynı | Şehir | ⏳ |
-| P12 | Sokakta olay yok | Şehir | ⏳ |
-| P13 | İnsan/araç az | Şehir | ⏳ |
-| P14 | Semtte yapacak iş yok | Şehir | ⏳ |
+| P6 | Şehir büyük ama tekdüze | Şehir | ✅ test bekliyor · apartman/cam kule, semt işleri (Q4) |
+| P7 | Ulaşım: bekleme uzun | Ulaşım | ✅ test bekliyor · 6 araç, ort. 13,5 sn (Q5) |
+| P8 | Ulaşım: yolculuk uzun | Ulaşım | ✅ test bekliyor · ×4 hızlanma (Q5) |
+| P9 | Ulaşım: yolda yapılacak şey yok | Ulaşım | ✅ test bekliyor · şoför/anons yorumları (Q5) |
+| P10 | Şehir hâlâ boş | Şehir | ✅ test bekliyor · sokak olayları (Q4) |
+| P11 | Binalar birbirinin aynı | Şehir | ✅ test bekliyor · apartman + cam kule (Q4) |
+| P12 | Sokakta olay yok | Şehir | ✅ test bekliyor · 5 sokak olayı (Q4) |
+| P13 | İnsan/araç az | Şehir | ✅ test bekliyor · olay kalabalıkları + devriye (Q4, M5) |
+| P14 | Semtte yapacak iş yok | Şehir | ✅ test bekliyor · semt işleri (Q4) |
 | P15 | 3D ev içi denenmedi | Ev | 📌 bilgi (başkanlıktan sonra bıraktı) |
-| P16 | Gizli oda ve ev araması fark edilmedi | Ev | ⏳ |
-| P17 | Fırsatlara gelinmedi (ana zincir bitmedi) | Görev | ⏳ |
-| P18 | Şöhret seviyesi de dönem olayları da yeni döneme çekmiyor | Motivasyon | ⏳ |
-| P19 | Arayüz 1–2: kalabalık (önceki 3, geriledi) | Arayüz | ⏳ öncelik |
-| P20 | Kalabalık: görev kartı + şeritler | Arayüz | ⏳ |
-| P21 | Kalabalık: mini harita + sağ düğmeler | Arayüz | ⏳ |
-| P22 | Kalabalık: dünyadaki yazılar (tabelalar, KAPI, isimler, ışık sütunu) | Arayüz | ⏳ |
-| P23 | Kalabalık: kartlar / bildirimler | Arayüz | ⏳ |
-| P24 | Semt geçişinde takılma | Performans | ⏳ |
-| P25 | Kök neden: başkanlık sıkıcı | Çekirdek | ⏳ A6 |
-| P26 | Kök neden: kaos tekdüze (karpuz at, kaç, yükle) | Çekirdek | ⏳ |
-| P27 | Kök neden: gerçek oyuncu yok | Çekirdek | ⏳ B |
-| P28 | Kök neden: görsel / his zayıf | Çekirdek | ⏳ |
+| P16 | Gizli oda ve ev araması fark edilmedi | Ev | 📌 A5.1 ile var; A6 testinde tekrar sorulacak |
+| P17 | Fırsatlara gelinmedi (ana zincir bitmedi) | Görev | 📌 zincir botla takılmadan bitiyor; testte tekrar sorulacak |
+| P18 | Şöhret seviyesi de dönem olayları da yeni döneme çekmiyor | Motivasyon | 🟡 şöhret aynı; olaylara sokak olayları eklendi |
+| P19 | Arayüz 1–2: kalabalık (önceki 3, geriledi) | Arayüz | ✅ test bekliyor · sade arayüz (Q2) |
+| P20 | Kalabalık: görev kartı + şeritler | Arayüz | ✅ test bekliyor · tek satır görev (Q2) |
+| P21 | Kalabalık: mini harita + sağ düğmeler | Arayüz | ✅ test bekliyor · MENÜ, küçük harita (Q2) |
+| P22 | Kalabalık: dünyadaki yazılar (tabelalar, KAPI, isimler, ışık sütunu) | Arayüz | ✅ test bekliyor · yazılar yalnız yakında (Q2) |
+| P23 | Kalabalık: kartlar / bildirimler | Arayüz | ✅ test bekliyor · manşet bandı, tek bildirim (Q2) |
+| P24 | Semt geçişinde takılma | Performans | ✅ test bekliyor · ısınma + önden yükleme (Q6) |
+| P25 | Kök neden: başkanlık sıkıcı | Çekirdek | ✅ test bekliyor · meclis, kanun, bütçe (A6) |
+| P26 | Kök neden: kaos tekdüze (karpuz at, kaç, yükle) | Çekirdek | ✅ test bekliyor · EYLEM satırı (Q3) |
+| P27 | Kök neden: gerçek oyuncu yok | Çekirdek | ⏳ B (sıradaki aşama) |
+| P28 | Kök neden: görsel / his zayıf | Çekirdek | ✅ test bekliyor · vuruş hissi (Q3) |
 
 ### A6 + Çekirdek sprint kararları (2026-11-27, kullanıcı onaylı)
 | # | Karar | Karşıladığı | Durum |
 |---|---|---|---|
-| Q1 | A6 (M1–M6) ve çekirdek düzeltmeleri tek sprint, tek APK | P1–P28 | 🔨 |
-| Q2 | Sade arayüz varsayılan: tek satır görev (dokununca açılır), MENÜ düğmesi (gündem, ayar, inşa), küçük mini harita, dünyadaki yazılar yalnız yakında, kartlar 3 sn manşet bandı, tek bildirim | P19–P23 | 🔨 |
-| Q3 | Kaos çeşitliliği ve his: vuruş hissi (sarsıntı, duraklama, parçacık) + yeni kaos eylemleri (araba devirme, megafonla miting, afiş, havai fişek) | P26, P28 | 🔨 |
-| Q4 | Yaşayan sokak: yakında 30–45 sn'de bir sokak olayı (kavga, protesto, kaza, seyyar satıcı, düğün konvoyu); semte özel işler (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi); bina renk/boy çeşitliliği | P6, P10–P14 | 🔨 |
-| Q5 | Ulaşım: bekleme ≤ ~20 sn, yolculukta HIZLAN (4×, ışınlanma değil), şoför yorumları | P7–P9 | 🔨 |
-| Q6 | Semt geçişinde takılma: chunk yüklemeye kare bütçesi + önceden yükleme | P24 | 🔨 |
+| Q1 | A6 (M1–M6) ve çekirdek düzeltmeleri tek sprint, tek APK | P1–P28 | ✅ test bekliyor |
+| Q2 | Sade arayüz varsayılan: tek satır görev (dokununca açılır), MENÜ düğmesi (gündem, ayar, inşa), küçük mini harita, dünyadaki yazılar yalnız yakında, kartlar 3 sn manşet bandı, tek bildirim | P19–P23 | ✅ test bekliyor |
+| Q3 | Kaos çeşitliliği ve his: vuruş hissi (sarsıntı, duraklama, parçacık) + yeni kaos eylemleri (araba devirme, megafonla miting, afiş, havai fişek) | P26, P28 | ✅ test bekliyor |
+| Q4 | Yaşayan sokak: yakında 30–45 sn'de bir sokak olayı (kavga, protesto, kaza, seyyar satıcı, düğün konvoyu); semte özel işler (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi); bina renk/boy çeşitliliği | P6, P10–P14 | ✅ test bekliyor |
+| Q5 | Ulaşım: bekleme ≤ ~20 sn, yolculukta HIZLAN (4×, ışınlanma değil), şoför yorumları | P7–P9 | ✅ test bekliyor |
+| Q6 | Semt geçişinde takılma: chunk yüklemeye kare bütçesi + önceden yükleme | P24 | ✅ test bekliyor |
 | Q7 | Yol haritası: A6 → B (online oda + bot) → A7 (rejimler) → C (kalıcı şehir) | P27 | ✅ karar |
 
 ## A3–A5 testi (2026-11-27): eğlence 3, "bir dönem daha" hayır
@@ -94,12 +94,12 @@ Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltm
 ### A6 kapsam kararları (2026-11-27, kullanıcı onaylı; kod başlamadı)
 | # | Karar | Karşıladığı | Durum |
 |---|---|---|---|
-| M1 | Meclis: saray yanında bina; nüfuza göre 8 koltuk (oyuncu + 7 bot), nüfuz ≥ 25 milletvekili; ayrı meclis seçimi yok | V5 | ⏳ A6 |
-| M2 | Modüler kanun "Ekstra": [KİM] → [NE] → [SÜRE] → [YAPTIRIM]; hazır yasalar varsayılan | V1, R12 | ⏳ A6 |
-| M3 | Kanun herkesi bağlar (başkan dahil); çiğneyen aranır; şehirde tabela ve polis davranışıyla görünür | V1, U2 | ⏳ A6 |
-| M4 | Mecliste oylama: teklif → 20 sn oylama; botlar eğilimine göre, oyuncu milletvekiliyse oy verir | V5 | ⏳ A6 |
-| M5 | Bütçe paneli: vergi gelirini polis / belediye / TV arasında dağıt; polis sayısı, yeniden yapım hızı, propaganda şehirde görünür | U2 | ⏳ A6 |
-| M6 | Kanun, ürün ve eylem tek tablodan (veri modeli) genişletilebilir | R12 | ⏳ A6 |
+| M1 | Meclis: saray yanında bina; nüfuza göre 8 koltuk (oyuncu + 7 bot), nüfuz ≥ 25 milletvekili; ayrı meclis seçimi yok | V5 | ✅ test bekliyor |
+| M2 | Modüler kanun "Ekstra": [KİM] → [NE] → [SÜRE] → [YAPTIRIM]; hazır yasalar varsayılan | V1, R12 | ✅ test bekliyor |
+| M3 | Kanun herkesi bağlar (başkan dahil); çiğneyen aranır; şehirde tabela ve polis davranışıyla görünür | V1, U2 | ✅ test bekliyor |
+| M4 | Mecliste oylama: teklif → 20 sn oylama; botlar eğilimine göre, oyuncu milletvekiliyse oy verir | V5 | ✅ test bekliyor |
+| M5 | Bütçe paneli: vergi gelirini polis / belediye / TV arasında dağıt; polis sayısı, yeniden yapım hızı, propaganda şehirde görünür | U2 | ✅ test bekliyor |
+| M6 | Kanun, ürün ve eylem tek tablodan (veri modeli) genişletilebilir | R12 | ✅ test bekliyor |
 
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
@@ -148,10 +148,11 @@ Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda 
 | 20 | A5 | R9 | Kayyumlara talimat: ürün yasağı (çarşı ile) | ✅ test bekliyor: başkan ürün yasaklar; karaborsa 3 kat + aranma |
 | 21 | A5 | T4 / T3 | Vatandaş neyi çektiğine göre farklı tepki verir (TV kurumu ile) | ✅ test bekliyor: YUH/AYIP (şiddet), BRAVO (şov), KAÇIN (yıkım) |
 | 21b | A5.1 · Düzeltme | Y2–Y20 | A3–A5 test bulguları: büyük şehir, ulaşım, yön, tempo, fırsatlar, şöhret, olaylar, 3D ev | ✅ test bekliyor (absurdiye-a51-arm64.apk, docs/test/A51-TEST.md) |
-| 22 | A6 · Meclis + kanun | V1 | Modüler kanun: [kim] → [ne] → [süre] → [yasakla / vergi / zorunlu görev]; yalnızca "Ekstra"da | ⏳ |
-| 23 | A6 | V5 | Meclis: herkesin kuralını değiştirmek, mecliste oylama | ⏳ |
-| 24 | A6 | U2 | Başkanlık boş olmasın: kanun, bütçe, polis yönetimi şehirde görünür etki yapar | ⏳ |
-| 25 | A6 | R12 | Mekanik genişletilebilir: yeni yasa/ürün/eylem tek tablodan | 🟡 |
+| 21c | A6 + Çekirdek | P1–P28, M1–M6, Q1–Q6 | Sade arayüz, meclis + kanun + bütçe, kaos/his, yaşayan sokak, ulaşım, takılma | ✅ test bekliyor (absurdiye-a6-arm64.apk, docs/test/A6-TEST.md) |
+| 22 | A6 · Meclis + kanun | V1 | Modüler kanun: [kim] → [ne] → [süre] → [yasakla / vergi / zorunlu görev]; yalnızca "Ekstra"da | ✅ test bekliyor (A6) |
+| 23 | A6 | V5 | Meclis: herkesin kuralını değiştirmek, mecliste oylama | ✅ test bekliyor (A6) |
+| 24 | A6 | U2 | Başkanlık boş olmasın: kanun, bütçe, polis yönetimi şehirde görünür etki yapar | ✅ test bekliyor (A6) |
+| 25 | A6 | R12 | Mekanik genişletilebilir: yeni yasa/ürün/eylem tek tablodan | ✅ test bekliyor (A6) |
 | 26 | A7 · Rejimler | R2 | Monarşi ve sosyalizm haritaları | 🟡 |
 | 27 | A7 | V2b | Federal yönetim seçeneği (eyalet, senato) | ⏳ |
 | 28 | B · Online | R14 | Online oda + bot ekleme | 🟡 |

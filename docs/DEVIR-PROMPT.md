@@ -1,4 +1,4 @@
-# Yeni sohbet için devir prompt'u (2026-11-27, A5.1 sonrası)
+# Yeni sohbet için devir prompt'u (2026-11-27, A6 + Çekirdek sonrası)
 
 Aşağıdaki metni yeni sohbetin ilk mesajı olarak yapıştırın.
 
@@ -11,7 +11,7 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 2. `docs/ISTEKLER.md`: Kullanıcının TÜM istekleri, durumları ve 30 maddelik yol haritası sırası. **Her sprint sonunda bu tabloyu kullanıcıya göster.**
 3. `docs/ILERLEME.md`: Oturumlar arası iş kaydı (en alttaki A3–A5 bölümü)
 4. `docs/KONSEPT-KURAL-DISI-3D.md`, `docs/KONSEPT-REVIZYON-YONETIM.md`, `docs/KONSEPT-SEHIR-HAYATI.md`: Konsept, karar ve araştırma
-5. `docs/test/A51-TEST.md`: Son teslim edilen sürümün test formu (sonuçlar boş, kullanıcı testi bekleniyor). Önceki: `docs/test/A3-A5-TEST.md` (dolu)
+5. `docs/test/A6-TEST.md`: Son teslim edilen sürümün test formu (sonuçlar boş, kullanıcı testi bekleniyor). Önceki: `docs/test/A51-TEST.md` (dolu)
 6. `docs/TURKCE-METIN-KURALLARI.md`, `docs/KURULUM.md`
 
 ## Kullanıcı kuralları (kesin)
@@ -52,7 +52,15 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 | Asset üretimi | `asset-gen` YALNIZCA kullanıcı onayıyla (ROADMAP: üretilmiş görsel yasak; Kenney CC0 kullanılır) |
 | Motor seçimi / headless görüntü | `engine-guide` |
 
-## A5.1 eklemeleri (teslim edildi, test bekliyor)
+## A6 + Çekirdek eklemeleri (teslim edildi, test bekliyor)
+- `sokak_meclis.gd`: meclis (8 koltuk, nüfuz ≥ 25), tek tablo kanun (KİM/NE/SÜRE/YAPTIRIM), 20 sn oylama, bütçe (polis/belediye/TV). Modülde: meclis binası, kanun ihlali, sokak panoları, devriye.
+- Sade arayüz: MENÜ, tek satır görev, manşet bandı kartlar, tek bildirim, yakın mesafe dünya yazıları; yatayda iki sütun paneller.
+- Kaos/his: `feedback(kademe)` + gerçek zamanlı hit-stop; EYLEM satırı (devir, dans, miting, afiş, fişek).
+- Yaşayan sokak: sokak olayları (kavga, protesto, kaza, seyyar, düğün), semt işleri (Liman, Sanayi, Gecekondu), apartman/cam kule.
+- Ulaşım: hat başına 6 araç, ×4 hızlanma, yorumlar. Takılma: shader ısınması, 300 m önden yükleme.
+- Yol haritası değişti: A6 → **B (online)** → A7 → C. Doğrulama betikleri: shot_meclis, shot_his, shot_yasam (+ öncekiler). Testler 483.
+
+## A5.1 eklemeleri
 - `sokak_city.gd`: 2×2 km ada, 160 m chunk akışı, 8 semt, deniz, derinlik sisi. `sokak_transit.gd`: trafik, tramvay (K–G), dolmuş (D–B), taksi (ışınlanma yok). `sokak_sohret.gd`: şöhret seviyesi + dönem olayları. `sokak_ev.gd`: 3D düzenlenebilir ev içi + gizli oda.
 - HUD: mini harita + tam harita (taksi/işaretle), GPS, 3D hedef işareti, nabız atan bağlamsal ana düğme, görev kartı + "nasıl" satırı, engellemeyen kart kuyruğu, kompakt kurum paneli, yatay uyum.
 - Çaylak dönem (Save `donem`=0): 1 kaos, 3 takipçi, aday 25, erken seçim, 3x oy. Şöhret Save `sohret_xp`, ev düzeni Save `ev_duzen`.
@@ -74,7 +82,7 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 - 2D prototipler reddedildi → 3D "Kural Dışı" → yönetim/darbe revizyonu → kontrol sorunları (A2.1/A2.2 ile telefonda 4–5'e çıktı; tank dokunarak ateş 4–5; araba 3; takılma azaldı ama bitmedi) → arayüz C (Manşet) seçildi → A3+A4+A5 teslim edildi (**henüz test edilmedi**).
 
 ## İlk yapacağın iş
-1. Kullanıcıdan A5.1 testini iste ya da "sor sorularını" derse `docs/test/A51-TEST.md` sorularını AskUserQuestion ile sor; cevapları forma ve ISTEKLER'e işle, commit/push.
+1. Kullanıcıdan A6 testini iste ya da "sor sorularını" derse `docs/test/A6-TEST.md` sorularını AskUserQuestion ile sor; cevapları forma ve ISTEKLER'e işle, commit/push. Sonra B (bedava online oda + bot) kapsamını onaylat.
 2. Bulguları düzelt (tek seferde), sonra yol haritasında sıradaki: **A6 · Meclis + modüler kanun yapıcı** ("Ekstra" menüsünde: [kim] → [ürün/eylem] → [süre] → [yasakla / vergi / zorunlu görev]; mecliste oylama; başkanlığın görünür etkisi), ardından A7 (monarşi, sosyalizm, federal yönetim seçeneği), B (bedava online oda + bot), C (kalıcı şehir). Her aşamaya başlamadan kapsamı onaylat.
 
 ## Bilinen eksikler / riskler

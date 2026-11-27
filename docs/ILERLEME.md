@@ -181,4 +181,5 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 - [x] Yaşayan sokak (Q4): 30–45 sn'de bir yakında olay (kavga, protesto, kaza, seyyar, düğün konvoyu; yanına git = ödül, haritada sarı nokta), semt işleri (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi), çarşıda renkli apartmanlar, gökdelenlerde cam kuleler
 - [x] Ulaşım (Q5): hat başına 6 araç (bekleme ort. 13,5 sn, en kötü 22 sn), HIZLAN ×4 (yalnız binilen araç, yol üzerinden), şoför/dolmuşçu/anons yorumları
 - [x] Chunk takılması (Q6): açılışta shader ısınması, önden yükleme (300 m), ağır karede yükleme ertelenir
-- [ ] Testler, telefon bot doğrulaması, ekran görüntüleri, APK, test formu → DUR
+- [x] Testler (483), telefon bot doğrulaması (zincir, meclis, eylem, sokak, ulaşım; dikey + yatay), ekran görüntüleri a6-*, APK build/absurdiye-a6-arm64.apk, docs/test/A6-TEST.md → DUR
+- A6 + Çekirdek tamam (2026-11-27): APK `build/absurdiye-a6-arm64.apk`, form `docs/test/A6-TEST.md`. Kullanıcı testi bekleniyor; sonra B (online oda + bot).
