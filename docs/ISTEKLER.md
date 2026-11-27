@@ -18,7 +18,13 @@ Kaynak: `docs/test/A6-TEST.md`. Kullanıcı kararı: yeni sistem eklemeyi durdur
 | S12 | Bırakma sebebi: sarsıntı / takılma yordu | His | ⏳ |
 | S13 | Bırakma sebebi: gerçek oyuncu yok | Çekirdek | ⏳ B |
 | S14 | Kullanıcının sözleri: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil" | Çekirdek | ⏳ çekirdek |
-| S15 | Yön kararı: dur, çekirdeği yeniden düşünelim (yeni sistem ekleme) | Süreç | 🔨 öneri hazırlanıyor |
+| S15 | Yön kararı: dur, çekirdeği yeniden düşünelim (yeni sistem ekleme) | Süreç | ✅ karar: öfke boşaltma prototipi |
+| S16 | "HEPSİ! KAOTİKLİK OLSUN İSTİYORUM SONUNA KADAR" → A (isyan kalabalığı) + B (zincirleme fizik kaosu) + C (çılgın başkan güçleri) birlikte | Çekirdek | 🔨 prototip brief'i onayda |
+| S17 | "O KAOSU, İÇİMDEKİ GÜNÜN ÖFKESİNİ ÇIKARTMAK İSTİYORUM" → oyunun amacı öfke boşaltma (rage / stres atma) | Çekirdek | 🔨 |
+| S18 | "SEN BUNU NORMAL OYUN SANDIN" → görev zinciri, ekonomi, bürokrasi çekirdek değil | Çekirdek | 📌 ders |
+| S19 | "OLAYI ZATEN BAŞKASINI SİNİR ETMEK, ACINI ÇIKARTMAK" → başkasını kızdırmak (online'da başka oyuncuların şehrini/evini dağıtmak) | Çekirdek | ⏳ B (online) |
+| S20 | Referanslar: GTA'da ortalığı karıştırmak, Goat Simulator, kalabalık savaşı (TABS), Teardown yıkımı | Çekirdek | 🔨 |
+| S21 | "DAHA GERÇEKÇİ OLMALI, ÇIĞLIKLAR, ALEVLER, CEHENNEM" → yayılan ateş, duman, çığlıklar, parçalanan binalar | Çekirdek | 🔨 |
 
 ## A5.1 testi (2026-11-27): eğlence 3, arayüz 1–2, "bir dönem daha" hayır
 Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.

@@ -186,3 +186,4 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 
 ## A6 testi işlendi (2026-11-27): eğlence 1–2 → çekirdek yeniden düşünülecek
 - Bulgular ISTEKLER S1–S15. Kullanıcı: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil". Karar: yeni sistem ekleme durdu; çekirdek prototip önerisi kullanıcı onayında.
+- **Konsept kararı (2026-11-27):** Oyunun amacı öfke boşaltma. Kullanıcı: "HEPSİ! ... İÇİMDEKİ GÜNÜN ÖFKESİNİ ÇIKARTMAK İSTİYORUM ... OLAYI ZATEN BAŞKASINI SİNİR ETMEK ... DAHA GERÇEKÇİ, ÇIĞLIKLAR, ALEVLER, CEHENNEM". Referanslar: GTA, Goat Simulator, TABS, Teardown. Sıradaki: `prototypes/ofke/BRIEF.md` onayı, sonra prototip.
