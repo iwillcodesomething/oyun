@@ -14,9 +14,9 @@
 ## A2.1 testi sonrası (2026-11-27)
 | # | Geri bildirim | Durum |
 |---|---|---|
-| X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ⏳ A2.2 |
-| X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | ⏳ A2.2 |
-| X3 | Araçta kamera kafa karıştırıyor | ⏳ A2.2 |
+| X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ✅ test bekliyor: dokunduğun yere balistik atış (ölçüm: hedefe ≤3,4 m, patlama yarıçapı 6 m); ATEŞ en yakın hedefe |
+| X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | ✅ test bekliyor: insanların içinden geçilir (ölçüm: kalabalıkta 2 sn'de 13,8/14,4 m), araç insanlara takılmaz, duvarda kayar, ağaç yuvarlak, enkaz takılmaz |
+| X3 | Araçta kamera kafa karıştırıyor | ✅ test bekliyor: araçta kamera dönmez |
 | X4 | Arayüz hâlâ dandik | ⏳ A3 başında: önce görsel taslak + onay |
 
 ## Yol haritası sırası (2026-11-27, onay bekliyor)

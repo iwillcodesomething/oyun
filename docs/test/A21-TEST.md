@@ -47,3 +47,16 @@
 3. Araçta kamera dönmez (yürürken olduğu gibi sabit); joystick yönü = gidilecek yön.
 4. Tank: ekrana dokunduğun yere ateşler (top oraya düşer); ATEŞ düğmesi en yakın hedefe.
 5. Karpuz parçaları gibi küçük enkaz kimseye takılmaz.
+
+## A2.2 düzeltmeleri (2026-11-27) · `absurdiye-a22-arm64.apk`
+- **Takılma:** Oyuncu insanların (takipçi, vatandaş, bot) içinden geçer, onlar kenara çekilir. Araç insanlara takılmaz, önündekileri devirir. Sürülen araç duvara yapışmaz, kayar. Ağaçların çarpışması yuvarlak. Karpuz parçası ve moloz kimseye takılmaz.
+  - Ölçüm (`tests/olc_takilma.gd`): 12 takipçi + 6 vatandaş arasında 2 sn'de 13,8 m (engelsiz 14,4 m).
+- **Araç kamerası:** Dönmez; yürürken olduğu gibi sabit. Joystick yönü = gidilecek yön.
+- **Tank:** Ekranda joystick dışında herhangi bir yere dokun → tank oraya ateşler (top dokunduğun noktaya düşecek şekilde hesaplanır; kırmızı X işareti). ATEŞ düğmesi en yakın hedefe kilitlenir.
+
+| # | Soru | Cevap |
+|---|---|---|
+| A1 | Artık yürürken / sürerken takılıyor musun? | |
+| A2 | Araba sürmek şimdi nasıl? (1–5) | |
+| A3 | Tankla dokunarak ateş etmek kolay mı? (1–5) | |
+| A4 | Telefonda rahatlık (1–5) | |

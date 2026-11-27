@@ -45,6 +45,8 @@ func setup(p_id: int, p_name: String, p_kind: String, p_mod: SokakModule) -> voi
 	col.shape = cap
 	col.position.y = 0.8
 	add_child(col)
+	collision_layer = 2
+	collision_mask = 3
 	name_label = _label(p_name.to_upper(), Vector3(0, 2.55, 0), 44, _kind_color())
 	talk = _label("", Vector3(0, 3.1, 0), 52, Color(1, 1, 1))
 	crown = MeshInstance3D.new()

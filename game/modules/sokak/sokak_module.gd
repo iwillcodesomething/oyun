@@ -363,7 +363,7 @@ func _city() -> void:
 			for k in [14.0, 26.0]:
 				for p in [Vector3(sx * 5.2, 0, sz * k), Vector3(sx * k, 0, sz * 5.2)]:
 					_model("res://assets/kenney3d/sub/tree-large.glb", p, 7.0, r.randf() * TAU)
-					_static_box(Vector3(0.8, 4, 0.8), p + Vector3(0, 2, 0))
+					_static_cyl(0.45, 4.0, p + Vector3(0, 2, 0))
 			var lp := Vector3(sx * 4.6, 0, sz * 20.0)
 			_model("res://assets/kenney3d/roads/light-square.glb", lp, 8.0, PI / 2 * (1 if sx > 0 else -1))
 	_landmarks()
@@ -621,10 +621,7 @@ func _place_camera(delta: float) -> void:
 	var veh := player.vehicle
 	if veh != null and is_instance_valid(veh):
 		# Araçta: kamera aracın arkasına yavaşça döner (sürüklenmiyorsa)
-		var vf := veh.global_transform.basis.z
-		var heading := atan2(vf.x, vf.z) + PI
-		if hud and _t - hud.last_look_t > 1.2:
-			cam_yaw = lerp_angle(cam_yaw, heading, minf(1.0, delta * 1.8))
+		# A2.2 · X3: araçta kamera dönmez (yürürken olduğu gibi); joystick yönü = gidilecek yön
 		if pov:
 			cam.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
 			cam.global_position = veh.global_position + Vector3(0, 2.2 if veh is SokakProp else 3.4, 0)
@@ -1018,6 +1015,15 @@ func _tank_fire(from: Vector3, dir: Vector3) -> void:
 		shell.touch(0)
 		shell.owner_ms = Time.get_ticks_msec() + 6000   # uçuş boyunca oyuncunun
 	shell.linear_velocity = dir * 15.0 + Vector3.UP * 7.0
+	if _fire_target != Vector3.INF:
+		# Balistik: top tam dokunulan noktaya düşsün
+		var to := _fire_target - from
+		var flat := Vector3(to.x, 0, to.z)
+		var vh := 20.0
+		var tt := maxf(0.2, flat.length() / vh)
+		var g := 9.8
+		shell.linear_velocity = flat.normalized() * vh + Vector3.UP * ((to.y + 0.5 * g * tt * tt) / tt)
+		_fire_target = Vector3.INF
 	shell.angular_velocity = Vector3(8, 3, 0)
 	shell.body_entered.connect(func(_o): _explode(shell), CONNECT_ONE_SHOT)
 
@@ -1477,6 +1483,8 @@ func _collapse(i: int) -> void:
 	for k in 16:
 		var ch := RigidBody3D.new()
 		ch.mass = 80.0
+		ch.collision_layer = 4
+		ch.collision_mask = 1
 		var sz := Vector3(randf_range(1.0, 2.4), randf_range(0.8, 2.0), randf_range(1.0, 2.4))
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new(); bm.size = sz
@@ -1637,8 +1645,14 @@ func main_action() -> void:
 		player.grab_or_throw(props)
 		return
 	if v is SokakVehicle and (v as SokakVehicle).kind == "tank":
-		(v as SokakVehicle).aim_dir = -cam.global_transform.basis.z if pov else (v as SokakVehicle).aim_dir
-		(v as SokakVehicle).fire_now()
+		var tk := v as SokakVehicle
+		var tg := _nearest_target(tk.global_position, Vector3(sin(tk.yaw), 0, cos(tk.yaw)), 35.0, PI)
+		if tg:
+			_fire_target = tg.global_position
+			tk.aim_dir = Vector3(tg.global_position.x - tk.global_position.x, 0, tg.global_position.z - tk.global_position.z).normalized()
+			tk.turret.rotation.y = atan2(tk.aim_dir.x, tk.aim_dir.z) - tk.yaw
+		if not tk.fire_now():
+			_fire_target = Vector3.INF
 		return
 	if _horn_cd <= 0.0:
 		_horn_cd = 0.6
@@ -1651,42 +1665,81 @@ func main_action() -> void:
 
 func _vehicle_frame(delta: float, mv: Vector2) -> void:
 	_horn_cd = maxf(0.0, _horn_cd - delta)
+	_tap_mark_t = maxf(0.0, _tap_mark_t - delta)
 	rides = rides.filter(func(r): return is_instance_valid(r))
 	var v := player.vehicle
 	if v == null or not is_instance_valid(v):
 		return
 	var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam_yaw)
 	var mag := minf(1.0, mv.length())
+	var fwd := Vector3.FORWARD
+	var spd_signed := 0.0
 	if v is SokakProp:
-		(v as SokakProp).drive_dir = dir.normalized() if mag > 0.05 else Vector3.ZERO
-		(v as SokakProp).drive_mag = mag
+		var car := v as SokakProp
+		car.drive_dir = dir.normalized() if mag > 0.05 else Vector3.ZERO
+		car.drive_mag = mag
+		fwd = Vector3(car.global_transform.basis.z.x, 0, car.global_transform.basis.z.z).normalized()
+		spd_signed = car.linear_velocity.dot(fwd)
 	elif v is SokakVehicle:
 		var sv := v as SokakVehicle
 		sv.drive_dir = dir.normalized() if mag > 0.05 else Vector3.ZERO
 		sv.drive_mag = mag
-		# Tank tareti: otomatik nişan, yoksa ileri
-		if sv.kind == "tank":
-			var t := _nearest_target(sv.global_position, Vector3(sin(sv.yaw), 0, cos(sv.yaw)), 35.0, 1.2)
-			sv.aim_dir = (t.global_position - sv.global_position).normalized() if t else Vector3(sin(sv.yaw), 0, cos(sv.yaw))
-		# CharacterBody araç yayaları kendisi itmez: önündekileri devir
-		var spd := absf(sv.current_speed())
-		if spd > 3.0:
-			var fwd := Vector3(sin(sv.yaw), 0, cos(sv.yaw))
-			for n in npcs + bots:
-				var b := n as Node3D
-				if not is_instance_valid(b):
-					continue
-				var d := b.global_position - sv.global_position
-				d.y = 0
-				if d.length() < 2.8 and d.normalized().dot(fwd * signf(sv.current_speed())) > 0.3:
-					if b is SokakNpc and (b as SokakNpc).state != SokakNpc.S.DOWN:
-						(b as SokakNpc).bonk(sv.global_position, spd)
-						_event("ezme", b.global_position, V_BONK, 5.0)
-					elif b is SokakBot and (b as SokakBot).state != SokakBot.S.DOWN:
-						(b as SokakBot).bonk(sv.global_position, spd)
-						_event("ezme", b.global_position, V_BONK, 5.0)
-						if politics.coup_actor == (b as SokakBot).id:
-							politics.fail_coup("EZİLDİ")
+		fwd = Vector3(sin(sv.yaw), 0, cos(sv.yaw))
+		spd_signed = sv.current_speed()
+		# Tank tareti: dokunulan hedef > otomatik nişan > ileri
+		if sv.kind == "tank" and _tap_mark_t <= 0.0:
+			var t := _nearest_target(sv.global_position, fwd, 35.0, 1.2)
+			sv.aim_dir = (t.global_position - sv.global_position).normalized() if t else fwd
+	# Araç insanlara takılmaz; önündekileri yakınlıkla devirir (A2.2 · X2)
+	var spd := absf(spd_signed)
+	if spd > 3.0:
+		for n in npcs + bots:
+			var b := n as Node3D
+			if not is_instance_valid(b):
+				continue
+			var d := b.global_position - v.global_position
+			d.y = 0
+			if d.length() < 2.6 and d.normalized().dot(fwd * signf(spd_signed)) > 0.2:
+				if b is SokakNpc and (b as SokakNpc).state != SokakNpc.S.DOWN:
+					(b as SokakNpc).bonk(v.global_position, minf(spd, 12.0))
+					_event("ezme", b.global_position, V_BONK, 5.0)
+				elif b is SokakBot and (b as SokakBot).state != SokakBot.S.DOWN:
+					(b as SokakBot).bonk(v.global_position, minf(spd, 12.0))
+					_event("ezme", b.global_position, V_BONK, 5.0)
+					if politics.coup_actor == (b as SokakBot).id:
+						politics.fail_coup("EZİLDİ")
+
+
+# --- Tank: ekrana dokunduğun yere ateş (A2.2 · X1) ------------------------------------------------
+var _fire_target := Vector3.INF
+var tap_mark := Vector3.ZERO
+var _tap_mark_t := 0.0
+
+
+func in_tank() -> bool:
+	return player != null and player.vehicle is SokakVehicle and (player.vehicle as SokakVehicle).kind == "tank"
+
+
+## Ekran noktası (piksel) → yerdeki dünya noktası; tank oraya ateşler.
+func tank_tap(screen_px: Vector2) -> void:
+	if not in_tank() or cam == null:
+		return
+	var o := cam.project_ray_origin(screen_px)
+	var n := cam.project_ray_normal(screen_px)
+	if absf(n.y) < 0.001:
+		return
+	var t := (0.3 - o.y) / n.y
+	if t <= 0.0:
+		return
+	var p := o + n * t
+	var tank := player.vehicle as SokakVehicle
+	tank.aim_dir = Vector3(p.x - tank.global_position.x, 0, p.z - tank.global_position.z).normalized()
+	tank.turret.rotation.y = atan2(tank.aim_dir.x, tank.aim_dir.z) - tank.yaw   # anında dön
+	tap_mark = p
+	_tap_mark_t = 1.2
+	_fire_target = p
+	if not tank.fire_now():
+		_fire_target = Vector3.INF
 
 
 ## Önündeki konide en yakın hedef (bekçi, bot, vatandaş, araba).
@@ -1928,3 +1981,16 @@ func _build_beam() -> void:
 func _process_beam() -> void:
 	if _beam and politics.actors.size() > 0:
 		_beam.visible = politics.can_coup(0) or politics.coup_actor == 0
+
+
+
+func _static_cyl(r: float, h: float, pos: Vector3) -> void:
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = r
+	cy.height = h
+	cs.shape = cy
+	sb.add_child(cs)
+	world.add_child(sb)
+	sb.position = pos

@@ -180,6 +180,11 @@ func _input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					return
 			var vs := _vs()
+			# Tankta: joystick bölgesi dışındaki her dokunuş = oraya ateş
+			if mod.in_tank() and not (lp.x < vs.x * 0.5 and lp.y > vs.y * 0.35 and _joy_idx < 0):
+				mod.tank_tap(e.position)
+				get_viewport().set_input_as_handled()
+				return
 			if lp.x < vs.x * 0.5 and lp.y > vs.y * 0.35 and _joy_idx < 0:
 				_joy_idx = e.index
 				_joy_pos = lp
@@ -493,6 +498,15 @@ func _draw() -> void:
 			var sp2 := _project(tp)
 			var rr := 26.0 + 4.0 * sin(_t * 10.0)
 			draw_arc(sp2, rr, 0, TAU, 32, Color(1, 0.3, 0.25, 0.9), 4.0)
+	# Tank: dokunulan hedef işareti ve ipucu
+	if mod.in_tank() and mod.cam:
+		if mod._tap_mark_t > 0.0 and not mod.cam.is_position_behind(mod.tap_mark):
+			var mp := _project(mod.tap_mark)
+			var k4 := mod._tap_mark_t / 1.2
+			draw_arc(mp, 30.0 + (1.0 - k4) * 20.0, 0, TAU, 32, Color(1, 0.3, 0.2, k4), 5.0)
+			draw_line(mp + Vector2(-16, -16), mp + Vector2(16, 16), Color(1, 0.3, 0.2, k4), 5.0)
+			draw_line(mp + Vector2(-16, 16), mp + Vector2(16, -16), Color(1, 0.3, 0.2, k4), 5.0)
+		_txt("VURMAK İSTEDİĞİN YERE DOKUN", Vector2(vs.x / 2, vs.y * 0.24), 22, Color(1, 0.6, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 6)
 	# POV nişangâhı
 	if mod.pov and panel == "":
 		draw_circle(vs / 2, 6, Color(1, 1, 1, 0.85))

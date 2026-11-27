@@ -72,6 +72,8 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 	col.shape = cap
 	col.position.y = 0.8
 	add_child(col)
+	collision_layer = 2   # katman 2: insanlar
+	collision_mask = 3    # dünya + insanlar; oyuncuya takılmaz
 	if role == "zabita":
 		# Lacivert kasket ve kırmızı bant: uzaktan okunur
 		var hat := MeshInstance3D.new()
@@ -298,6 +300,13 @@ func _physics_process(delta: float) -> void:
 			_side_dir = want.normalized().rotated(Vector3.UP, PI / 2 * (1 if randf() < 0.5 else -1))
 	else:
 		_stuck = 0.0
+	# Oyuncuya yol ver (takipçiler ve yayalar önünü kesmesin)
+	if player and is_instance_valid(player) and state != S.CHASE and state != S.DOWN:
+		var away := global_position - player.global_position
+		away.y = 0
+		var dd := away.length()
+		if dd < 1.6 and dd > 0.01:
+			want += away / dd * (1.6 - dd) * 6.0
 	if state != S.DOWN:
 		hv = hv.move_toward(want, 25.0 * delta)
 	velocity.x = hv.x

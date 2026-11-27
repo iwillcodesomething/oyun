@@ -63,6 +63,7 @@ func setup(p_kind: String, p_player: SokakPlayer) -> void:
 		speed = 3.8; turn = 1.1
 	col.shape = bx
 	add_child(col)
+	collision_mask = 1   # insanlara takılmaz; devirme yakınlıkla yapılır
 
 
 func _box(size: Vector3, pos: Vector3, color: Color, parent: Node3D) -> MeshInstance3D:

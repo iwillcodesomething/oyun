@@ -83,6 +83,7 @@ func setup(p_kind: String) -> void:
 	add_child(col)
 	contact_monitor = true
 	max_contacts_reported = 4
+	collision_mask = 3   # dünya, eşya ve insanlar (fırlatılan eşya insanı devirir)
 	continuous_cd = not is_car
 	var pm := PhysicsMaterial.new()
 	pm.bounce = 0.35 if kind in ["karpuz", "ananas", "koni"] else 0.1
@@ -129,6 +130,7 @@ func _physics_process(delta: float) -> void:
 	_prev_vel = linear_velocity
 	if driven:
 		_drive(delta)
+	_set_drive_physics(driven)
 	if alarm_cd > 0.0:
 		alarm_cd -= delta
 	if is_car and not flipped and global_transform.basis.y.dot(Vector3.UP) < 0.3:
@@ -181,6 +183,8 @@ func shatter() -> void:
 		out = out.normalized() if out.length() > 0.01 else Vector3(randf() - 0.5, 0, randf() - 0.5).normalized()
 		piece.linear_velocity = v * 0.4 + out * randf_range(2.0, 5.0) + Vector3.UP * randf_range(2.0, 5.0)
 		piece.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 16.0
+		piece.collision_layer = 4   # katman 3: enkaz, kimseye takılmaz
+		piece.collision_mask = 1
 		var t := piece.get_tree().create_timer(randf_range(5.0, 7.0))
 		t.timeout.connect(piece.queue_free)
 	queue_free()
@@ -231,3 +235,19 @@ func touch(id: int) -> void:
 ## Bu eşyanın şu anki hareketi oyuncunun eseri mi (son 4 sn içinde oyuncu dokundu ya da sürüyor)?
 func by_player() -> bool:
 	return driven or (owner_id == 0 and Time.get_ticks_msec() - owner_ms < 4000)
+
+
+
+var _drive_phys := false
+
+
+## Sürülürken: insanlara takılmaz, duvara yapışmaz (kayar).
+func _set_drive_physics(on: bool) -> void:
+	if on == _drive_phys:
+		return
+	_drive_phys = on
+	collision_mask = 1 if on else 3
+	var pm := PhysicsMaterial.new()
+	pm.friction = 0.05 if on else 0.8
+	pm.bounce = 0.15 if on else 0.1
+	physics_material_override = pm

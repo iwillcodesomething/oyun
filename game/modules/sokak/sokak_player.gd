@@ -53,6 +53,8 @@ func _ready() -> void:
 	anim = SokakNpc.find_anim(model)
 	SokakNpc.loop_anims(anim)
 	floor_snap_length = 0.3
+	collision_layer = 8   # katman 4: oyuncu
+	collision_mask = 1    # yalnızca dünya ve eşya; insanların içinden geçer (A2.2 · X2)
 
 
 func _physics_process(delta: float) -> void:
@@ -240,7 +242,7 @@ func enter(v: Node3D) -> void:
 func exit_vehicle() -> Vector3:
 	var v := vehicle
 	vehicle = null
-	collision_layer = 1
+	collision_layer = 8
 	collision_mask = 1
 	model.visible = true
 	if v and is_instance_valid(v):
