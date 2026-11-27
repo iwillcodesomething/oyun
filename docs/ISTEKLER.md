@@ -1,5 +1,38 @@
 # Kullanıcı istekleri takip listesi
 
+## A5.1 testi (2026-11-27): eğlence 3, arayüz 1–2, "bir dönem daha" hayır
+Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.
+| # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
+|---|---|---|---|
+| P1 | Eğlence 3/5 (değişmedi) | Genel | 📌 bilgi |
+| P2 | Bir dönem daha oynamak istemedim | Motivasyon | ⏳ |
+| P3 | Görev kartı + mini harita + 3D işaret yön verdi, takılmadım | Yön | ✅ (Y5–Y9 kapandı) |
+| P4 | Ana kırmızı düğmenin yerdeki işi göstermesi anlaşılır | Yön | ✅ |
+| P5 | Çaylak dönemde 5 dk içinde başkan oldum | Tempo | ✅ (Y18 kapandı) |
+| P6 | Şehir büyük ama tekdüze | Şehir | ⏳ |
+| P7 | Ulaşım: bekleme uzun | Ulaşım | ⏳ |
+| P8 | Ulaşım: yolculuk uzun | Ulaşım | ⏳ |
+| P9 | Ulaşım: yolda yapılacak şey yok | Ulaşım | ⏳ |
+| P10 | Şehir hâlâ boş | Şehir | ⏳ |
+| P11 | Binalar birbirinin aynı | Şehir | ⏳ |
+| P12 | Sokakta olay yok | Şehir | ⏳ |
+| P13 | İnsan/araç az | Şehir | ⏳ |
+| P14 | Semtte yapacak iş yok | Şehir | ⏳ |
+| P15 | 3D ev içi denenmedi | Ev | 📌 bilgi (başkanlıktan sonra bıraktı) |
+| P16 | Gizli oda ve ev araması fark edilmedi | Ev | ⏳ |
+| P17 | Fırsatlara gelinmedi (ana zincir bitmedi) | Görev | ⏳ |
+| P18 | Şöhret seviyesi de dönem olayları da yeni döneme çekmiyor | Motivasyon | ⏳ |
+| P19 | Arayüz 1–2: kalabalık (önceki 3, geriledi) | Arayüz | ⏳ öncelik |
+| P20 | Kalabalık: görev kartı + şeritler | Arayüz | ⏳ |
+| P21 | Kalabalık: mini harita + sağ düğmeler | Arayüz | ⏳ |
+| P22 | Kalabalık: dünyadaki yazılar (tabelalar, KAPI, isimler, ışık sütunu) | Arayüz | ⏳ |
+| P23 | Kalabalık: kartlar / bildirimler | Arayüz | ⏳ |
+| P24 | Semt geçişinde takılma | Performans | ⏳ |
+| P25 | Kök neden: başkanlık sıkıcı | Çekirdek | ⏳ A6 |
+| P26 | Kök neden: kaos tekdüze (karpuz at, kaç, yükle) | Çekirdek | ⏳ |
+| P27 | Kök neden: gerçek oyuncu yok | Çekirdek | ⏳ B |
+| P28 | Kök neden: görsel / his zayıf | Çekirdek | ⏳ |
+
 ## A3–A5 testi (2026-11-27): eğlence 3, "bir dönem daha" hayır
 Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltme sprinti kapsamı onay bekliyor.
 | # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |

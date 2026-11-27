@@ -45,22 +45,22 @@ A3–A5 testindeki bulguların (Y2–Y20) düzeltmesi, tek sürüm. Kararlar: `d
 ## Sorular
 | # | Soru | Cevap |
 |---|---|---|
-| E1 | Eğlence (1–5) | |
-| E2 | "Bir dönem daha" oynamak istedin mi? Neden? | |
-| G1 | Görev kartı + mini harita + 3D işaret yön verdi mi? Takıldığın adım? | |
-| G2 | Ana kırmızı düğmenin yerdeki işi göstermesi anlaşılır mı? | |
-| T1 | Çaylak dönemde başkan olabildin mi? Kaç dakikada? | |
-| Ş1 | Şehir artık yeterince büyük mü? Semtler birbirinden farklı mı? | |
-| Ş2 | Taksi / tramvay / dolmuş: kullandın mı, keyifli mi? | |
-| Ş3 | Trafik ve kalabalık şehri canlı gösteriyor mu? Araba hızı (13 m/sn) nasıl? | |
-| V1 | 3D ev içi ve düzenleme (KOY/ÇEVİR/SİL): kullanışlı mı? | |
-| V2 | Gizli oda (kitaplık + kasa) ve görünür ev araması: ilginç mi? | |
-| K1 | Fırsatlar (vergi, tanıdık, Liman karaborsası, ikinci meslek): buldun mu? | |
-| M1 | Şöhret seviyesi ve açılanlar seni yeni döneme çekiyor mu? | |
-| M2 | Dönem olayları (kriz, deprem, festival…) çeşitlilik kattı mı? | |
-| U1 | Arayüz (1–5): kartlar ve paneller hâlâ önü kapatıyor mu? | |
-| D1 | FPS / takılma (sol altta FPS; özellikle semt değiştirirken) | |
-| X1 | Hata, donma, çökme | |
+| E1 | Eğlence (1–5)  | 3 (önceki 3) |
+| E2 | "Bir dönem daha" oynamak istedin mi? Neden?  | Hayır |
+| G1 | Görev kartı + mini harita + 3D işaret yön verdi mi? Takıldığın adım?  | Evet, takılmadım |
+| G2 | Ana kırmızı düğmenin yerdeki işi göstermesi anlaşılır mı?  | Anlaşılır |
+| T1 | Çaylak dönemde başkan olabildin mi? Kaç dakikada?  | Evet, 5 dk içinde |
+| Ş1 | Şehir artık yeterince büyük mü? Semtler birbirinden farklı mı?  | Büyük ama tekdüze. Sebep: binalar birbirinin aynı, sokakta olay yok, insan/araç az, semtte yapacak iş yok |
+| Ş2 | Taksi / tramvay / dolmuş: kullandın mı, keyifli mi?  | Kullandım, yavaş/sıkıcı. Sebep: bekleme uzun, yolculuk uzun, yolda yapılacak şey yok |
+| Ş3 | Trafik ve kalabalık şehri canlı gösteriyor mu? Araba hızı (13 m/sn) nasıl?  | Hâlâ boş |
+| V1 | 3D ev içi ve düzenleme (KOY/ÇEVİR/SİL): kullanışlı mı?  | Denemedim |
+| V2 | Gizli oda (kitaplık + kasa) ve görünür ev araması: ilginç mi?  | Fark etmedim |
+| K1 | Fırsatlar (vergi, tanıdık, Liman karaborsası, ikinci meslek): buldun mu?  | Oraya gelmedim |
+| M1 | Şöhret seviyesi ve açılanlar seni yeni döneme çekiyor mu?  | Şöhret de olaylar da çekmiyor |
+| M2 | Dönem olayları (kriz, deprem, festival…) çeşitlilik kattı mı?  | Şöhret de olaylar da çekmiyor |
+| U1 | Arayüz (1–5): kartlar ve paneller hâlâ önü kapatıyor mu?  | 1–2, kalabalık. En kalabalık: görev kartı + şeritler, mini harita + sağ düğmeler, dünyadaki yazılar, kartlar/bildirimler |
+| D1 | FPS / takılma (sol altta FPS; özellikle semt değiştirirken)  | Semt geçişinde takılıyor |
+| X1 | Hata, donma, çökme  | Hata yok (belirtilmedi) |
 
 ---
 
@@ -85,4 +85,13 @@ A3–A5 testindeki bulguların (Y2–Y20) düzeltmesi, tek sürüm. Kararlar: `d
 - Görünür ev araması yalnızca senin evin için var; botların evlerinin içi yok.
 
 ## Sonuçlar
-(Test sonrası doldurulacak.)
+Test tarihi: 2026-11-27 (soru-cevap). Bulgular `docs/ISTEKLER.md` → "A5.1 testi" (P1–P28).
+
+**Teşhis:**
+- Yön sorunu çözüldü: takılma yok, ana düğme anlaşılır, çaylak dönemde 5 dk içinde başkanlık.
+- Eğlence 3'te kaldı. Kök nedenler (kullanıcı): başkanlık sıkıcı, kaos tekdüze, gerçek oyuncu yok, görsel/his zayıf.
+- Arayüz 3'ten 1–2'ye düştü: A5.1'de eklenen görev kartı, mini harita, 3D etiketler ve kartlar ekranı doldurdu.
+- Şehir büyük ama tekdüze ve boş: aynı binalar, sokakta olay yok, az insan/araç, semtte yapacak iş yok.
+- Ulaşım yavaş: bekleme ve yolculuk uzun, yolda yapacak şey yok.
+- Semt geçişinde takılma (chunk yükleme).
+- Ev, gizli oda, fırsatlar ve şöhret görülmedi: oyuncu başkan olduktan sonra oyunu bıraktı.
