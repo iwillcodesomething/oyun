@@ -167,3 +167,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - Mobilya: Kenney Furniture Kit (CC0), public ayna `series-ai/jam-ready-assets` → `kenney-furniture-kit/3D/interior-furniture/Models/GLTF format/`.
 - Hatırlatıcı: kullanıcı isteğiyle 5 saat sonrası için "A5.1 sprintine devam" planlandı.
 - A5.1 tamam (2026-11-27): APK `build/absurdiye-a51-arm64.apk`, test formu `docs/test/A51-TEST.md`. Bot doğrulamasında bulunan gerçek hatalar düzeltildi: dans ederken yürünemiyordu (Y22), kovalanınca video adımı bitmiyordu (Y23). CPU kare (masaüstü, başsız): ort. 1,5 ms, p99 7,6 ms. Kullanıcı testi bekleniyor; sonra A6 kapsam onayı.
+
+## A6 kapsamı onaylandı (2026-11-27), kod başlamadı
+- Kararlar ISTEKLER M1–M6: nüfuza göre 8 koltuklu meclis; Ekstra kanun yapıcı; kanun herkesi bağlar; mecliste oylama; bütçe paneli; tek tablo veri modeli.
+- Başlama: kullanıcı "başla" deyince. Önerilen sıra: önce A5.1 testi ("sor sorularını"), bulgular A6 ile birlikte tek sprintte.

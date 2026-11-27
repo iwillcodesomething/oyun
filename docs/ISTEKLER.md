@@ -47,6 +47,16 @@ Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltm
 | Z14 | Ana zincirden sonra yan fırsatlar: vergi beyanı, tanıdık, karaborsa, gizli oda, 4 meslek; kepçe/rüşvet açıklama kartı | Y14, Y16, Y17 | ✅ test bekliyor |
 | Z15 | Paneller en fazla 3 seçenek + tek satır; kartlar altta küçük ve sıralı | Y19, Y20 | ✅ test bekliyor |
 
+### A6 kapsam kararları (2026-11-27, kullanıcı onaylı; kod başlamadı)
+| # | Karar | Karşıladığı | Durum |
+|---|---|---|---|
+| M1 | Meclis: saray yanında bina; nüfuza göre 8 koltuk (oyuncu + 7 bot), nüfuz ≥ 25 milletvekili; ayrı meclis seçimi yok | V5 | ⏳ A6 |
+| M2 | Modüler kanun "Ekstra": [KİM] → [NE] → [SÜRE] → [YAPTIRIM]; hazır yasalar varsayılan | V1, R12 | ⏳ A6 |
+| M3 | Kanun herkesi bağlar (başkan dahil); çiğneyen aranır; şehirde tabela ve polis davranışıyla görünür | V1, U2 | ⏳ A6 |
+| M4 | Mecliste oylama: teklif → 20 sn oylama; botlar eğilimine göre, oyuncu milletvekiliyse oy verir | V5 | ⏳ A6 |
+| M5 | Bütçe paneli: vergi gelirini polis / belediye / TV arasında dağıt; polis sayısı, yeniden yapım hızı, propaganda şehirde görünür | U2 | ⏳ A6 |
+| M6 | Kanun, ürün ve eylem tek tablodan (veri modeli) genişletilebilir | R12 | ⏳ A6 |
+
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
 |---|---|---|
