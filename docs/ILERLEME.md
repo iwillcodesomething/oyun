@@ -122,22 +122,24 @@ Adımlar:
 Kullanıcı: "Bozmaya başladın. A3 A4 A5'i inceleyecektim. 3.1 3.2 yaparsak bitmez." → Üç aşama birlikte yapılır, sonunda tek APK + tek test formu + ISTEKLER tablosu, sonra DUR.
 
 ### A3 · Şehir + hedef (ISTEKLER 7–11, X5)
-- [ ] Büyük Amerikan şehri: yol ızgarası (x,z ∈ −40, 0, 40), harita ±64. Merkez dört blok: KB saray meydanı, KD çarşı/merkez, GB TV + park, GD karakol + belediye + vergi dairesi. Dış halka: banliyö evleri (Kenney suburban), çimen, çit; boş arsalar ("SATILIK ARSA"). Kuzeyde gökdelenler.
-- [ ] Spawn, kaldırım, giriş noktaları yeni haritaya göre.
-- [ ] Görev zinciri (her an tek "sıradaki görev" + ok + ödül): kaos çıkar → video yükle → 5 takipçi → arsa al → ev kur → işe gir → nüfuz 40 / aday ol → başkan ol (seçim/darbe) → başkan olarak yasa çıkar.
-- [ ] Sürüş: daha az takılma (kaldırım/eşya), daha tutunan direksiyon, joystick bırakınca fren.
-- [ ] Performans: görünürlük mesafesi (visibility_range), düşük detaylı uzak binalar.
+- [x] Büyük Amerikan şehri: yol ızgarası (x,z ∈ −40, 0, 40), harita ±64. Merkez dört blok: KB saray meydanı, KD çarşı/merkez, GB TV + park, GD karakol + belediye + vergi dairesi. Dış halka: banliyö evleri (Kenney suburban), çimen, çit; boş arsalar ("SATILIK ARSA"). Kuzeyde gökdelenler.
+- [x] Spawn, kaldırım, giriş noktaları yeni haritaya göre.
+- [x] Görev zinciri (her an tek "sıradaki görev" + ok + ödül): kaos çıkar → video yükle → 5 takipçi → arsa al → ev kur → işe gir → nüfuz 40 / aday ol → başkan ol (seçim/darbe) → başkan olarak yasa çıkar.
+- [x] Sürüş: daha az takılma (kaldırım/eşya), daha tutunan direksiyon, joystick bırakınca fren.
+- [x] Performans: görünürlük mesafesi (visibility_range), düşük detaylı uzak binalar.
 ### A4 · Ev + inşa (ISTEKLER 12–15)
-- [ ] Para ekonomisi (SokakEconomy, test edilebilir): maaş, izlenme geliri, harcama.
-- [ ] Arsa satın al (banliyö arsası), ev kur (4 Kenney ev tipi, istediğin yere: kendi arsanda yasal, başka yerde kaçak).
-- [ ] İmar: yasal ev için imar izni (bekleme); kaçak yapıya belediye yıkım ekibi (kepçe) gelir; başkan "imar affı" çıkarabilir.
-- [ ] Ev paneli (gazete tarzı): eve gir (polis içeri giremez, arama emri hariç), gizli şifreli oda (para sakla: kayyum ve vergi bulamaz).
-- [ ] Botların da evi olur.
+- [x] Para ekonomisi (SokakEconomy, test edilebilir): maaş, izlenme geliri, harcama.
+- [x] Arsa satın al (banliyö arsası), ev kur (4 Kenney ev tipi, istediğin yere: kendi arsanda yasal, başka yerde kaçak).
+- [x] İmar: yasal ev için imar izni (bekleme); kaçak yapıya belediye yıkım ekibi (kepçe) gelir; başkan "imar affı" çıkarabilir.
+- [x] Ev paneli (gazete tarzı): eve gir (polis içeri giremez, arama emri hariç), gizli şifreli oda (para sakla: kayyum ve vergi bulamaz).
+- [x] Botların da evi olur.
 ### A5 · Ekonomi + kurumlar (ISTEKLER 16–21)
-- [ ] Kurumlar: karakol (polis), belediye (memur), TV (muhabir), vergi dairesi (müfettiş), çarşı (esnaf). Kapıya gir → İŞE GİR; vardiya görevleri (ok + ödeme).
-- [ ] Vergi: başkan oranı belirler; dönemsel tahsilat; vergi kaçırma (beyan düşür / gizli oda) → denetim riski, ceza.
-- [ ] Torpil: belediyede tanıdık edin (rüşvet): izin anında, kaçak denetimi atlanır; yolsuzluk soruşturması riski.
-- [ ] Çarşı ürünleri (karpuz, megafon, havai fişek, bayrak); başkan/kayyum ürün yasaklar (R9); yasaklı ürün karaborsada pahalı.
-- [ ] Vatandaş tepkisi olaya göre (T3/T4): alkış, kaçış, öfke.
+- [x] Kurumlar: karakol (polis), belediye (memur), TV (muhabir), vergi dairesi (müfettiş), çarşı (esnaf). Kapıya gir → İŞE GİR; vardiya görevleri (ok + ödeme).
+- [x] Vergi: başkan oranı belirler; dönemsel tahsilat; vergi kaçırma (beyan düşür / gizli oda) → denetim riski, ceza.
+- [x] Torpil: belediyede tanıdık edin (rüşvet): izin anında, kaçak denetimi atlanır; yolsuzluk soruşturması riski.
+- [x] Çarşı ürünleri (karpuz, megafon, havai fişek, bayrak); başkan/kayyum ürün yasaklar (R9); yasaklı ürün karaborsada pahalı.
+- [x] Vatandaş tepkisi olaya göre (T3/T4): alkış, kaçış, öfke.
 ### Kapanış
-- [ ] Testler + telefon bot doğrulaması (dikey/yatay) + tek APK + docs/test/A3-A5-TEST.md + ISTEKLER güncel → DUR
+- [x] Testler + telefon bot doğrulaması (dikey/yatay) + tek APK + docs/test/A3-A5-TEST.md + ISTEKLER güncel → DUR
+
+- A3–A5 tamam (2026-11-27): APK build/absurdiye-a3a5-arm64.apk, test formu docs/test/A3-A5-TEST.md, ekran görüntüleri docs/test/ekran/a3a5-*.png. Kullanıcı incelemesi bekleniyor. Bilinen eksik: serbest inşa (barikat/heykel) yok; ev içi 3D değil (gazete paneli).

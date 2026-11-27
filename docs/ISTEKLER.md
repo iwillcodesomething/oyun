@@ -18,7 +18,7 @@
 | X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | 🟡 azaldı: insanların içinden geçilir (ölçüm: kalabalıkta 2 sn'de 13,8/14,4 m), araç insanlara takılmaz, duvarda kayar, ağaç yuvarlak, enkaz takılmaz |
 | X3 | Araçta kamera kafa karıştırıyor | ✅ test bekliyor: araçta kamera dönmez |
 | X4 | Arayüz hâlâ dandik | ✅ test bekliyor: A3.1 Manşet arayüzü (üst şerit + yasa bandı ~%9 dikey, ~%11 yatay) |
-| X5 | Araba hâlâ 3/5: takılma, yönetim hissi, amaç yok, şehir küçük | ⏳ A3: büyük şehir + görevler; sürüş hissi ayarı |
+| X5 | Araba hâlâ 3/5: takılma, yönetim hissi, amaç yok, şehir küçük | ✅ test bekliyor: büyük şehir, görevler, bırakınca fren, daha iyi tutunma, max hız 18 |
 
 ## Yol haritası sırası (2026-11-27, onay bekliyor)
 Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda APK + test + DUR.
@@ -31,21 +31,21 @@ Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda 
 | 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ✅ test bekliyor |
 | 5 | A2 | T2 | Polis ve tank daha ilginç olsun (araçla kovalamaca, tankla bina yıkma) | ✅ kaçırılabilir, tank sürülür, binaları yıkar |
 | 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | 🟡 FPS göstergesi eklendi, ölçüm bekleniyor |
-| 7 | A3 · Şehir + hedef | V2a | Amerikan görünümlü şehir (geniş cadde, banliyö, merkezde gökdelen) | ⏳ |
-| 8 | A3 | U8 | Daha büyük şehir | ⏳ |
-| 9 | A3 | U3 | Hedef belirsiz → her an "sıradaki görev" ve ok | ⏳ |
-| 10 | A3 | U4 | Yapacak şey az → görev zinciri ve şehirde etkinlikler | ⏳ |
-| 11 | A3 | T7 | Görsel "dandik" hissi: yeni şehirde görsel cila | 🟡 |
-| 12 | A4 · Ev + inşa | V3 | Herkesin evi; istediği yere istediği evi kurabilsin | ⏳ |
-| 13 | A4 | U6 | İnşa etmek (Minecraft hissinin oyuncu tarafı) | ⏳ |
-| 14 | A4 | V9 | Evde gizli, şifreli bölüm/oda | ⏳ |
-| 15 | A4 | V4 | TR'deki gibi kanunlar: imar izni, kaçak yapı, imar affı (hiciv) | ⏳ |
-| 16 | A5 · Ekonomi + kurumlar | R10 / U7 | Kurumlara girip çalışmak (polis, belediye, TV, vergi dairesi, esnaf) | ⏳ |
-| 17 | A5 | V8 | Normal yaşam: meslek, maaş | ⏳ |
-| 18 | A5 | V6 | Vergi kaçırmak (denetim riski, gizli odayla bağlantılı) | ⏳ |
-| 19 | A5 | V7 | Belediyede tanıdık (torpil) | ⏳ |
-| 20 | A5 | R9 | Kayyumlara talimat: ürün yasağı (çarşı ile) | ⏳ |
-| 21 | A5 | T4 / T3 | Vatandaş neyi çektiğine göre farklı tepki verir (TV kurumu ile) | ⏳ |
+| 7 | A3 · Şehir + hedef | V2a | Amerikan görünümlü şehir (geniş cadde, banliyö, merkezde gökdelen) | ✅ test bekliyor |
+| 8 | A3 | U8 | Daha büyük şehir | ✅ test bekliyor: 78 m → 128 m, 3×3 yol ızgarası |
+| 9 | A3 | U3 | Hedef belirsiz → her an "sıradaki görev" ve ok | ✅ test bekliyor: 9 adımlı görev zinciri + ok + ödül |
+| 10 | A3 | U4 | Yapacak şey az → görev zinciri ve şehirde etkinlikler | ✅ test bekliyor: ev, meslek, çarşı, vergi, yıkım ekibi |
+| 11 | A3 | T7 | Görsel "dandik" hissi: yeni şehirde görsel cila | 🟡 Manşet arayüzü; şehirde ek cila yok |
+| 12 | A4 · Ev + inşa | V3 | Herkesin evi; istediği yere istediği evi kurabilsin | ✅ test bekliyor: 10 ev tipi, arsada yasal / başka yerde kaçak; botların da evi var |
+| 13 | A4 | U6 | İnşa etmek (Minecraft hissinin oyuncu tarafı) | 🟡 ev kurma var; barikat/heykel gibi serbest inşa yok |
+| 14 | A4 | V9 | Evde gizli, şifreli bölüm/oda | ✅ test bekliyor: 4 haneli şifre; kayyum/vergi göremez; ev aramasında zayıf şifre çözülür |
+| 15 | A4 | V4 | TR'deki gibi kanunlar: imar izni, kaçak yapı, imar affı (hiciv) | ✅ test bekliyor: imar izni 30 sn, kaçağa kepçe, rüşvet, imar affı |
+| 16 | A5 · Ekonomi + kurumlar | R10 / U7 | Kurumlara girip çalışmak (polis, belediye, TV, vergi dairesi, esnaf) | ✅ test bekliyor: 5 kurum, 5 meslek, maaş + görevler |
+| 17 | A5 | V8 | Normal yaşam: meslek, maaş | ✅ test bekliyor |
+| 18 | A5 | V6 | Vergi kaçırmak (denetim riski, gizli odayla bağlantılı) | ✅ test bekliyor: beyan tam/yarı/hiç; eksikte ~%60 denetim, 2 kat ceza + 20 sn hapis |
+| 19 | A5 | V7 | Belediyede tanıdık (torpil) | ✅ test bekliyor: 200 P; izin anında, kaçağa kepçe gelmez; %15 soruşturma riski |
+| 20 | A5 | R9 | Kayyumlara talimat: ürün yasağı (çarşı ile) | ✅ test bekliyor: başkan ürün yasaklar; karaborsa 3 kat + aranma |
+| 21 | A5 | T4 / T3 | Vatandaş neyi çektiğine göre farklı tepki verir (TV kurumu ile) | ✅ test bekliyor: YUH/AYIP (şiddet), BRAVO (şov), KAÇIN (yıkım) |
 | 22 | A6 · Meclis + kanun | V1 | Modüler kanun: [kim] → [ne] → [süre] → [yasakla / vergi / zorunlu görev]; yalnızca "Ekstra"da | ⏳ |
 | 23 | A6 | V5 | Meclis: herkesin kuralını değiştirmek, mecliste oylama | ⏳ |
 | 24 | A6 | U2 | Başkanlık boş olmasın: kanun, bütçe, polis yönetimi şehirde görünür etki yapar | ⏳ |
