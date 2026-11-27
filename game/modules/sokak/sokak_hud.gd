@@ -890,9 +890,13 @@ func _draw_admin(vs: Vector2) -> void:
 		return
 	if admin_tab == "ekstra":
 		var y3 := top + 92
-		y3 += _yururluk(px, y3, pw)
-		_kanun_kurucu(px, y3 + 6, pw)
-		_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+		if wide:
+			_yururluk(px, y3, pw / 2)
+			_kanun_kurucu(px + pw / 2, y3 - 10, pw / 2 - 10)
+		else:
+			y3 += _yururluk(px, y3, pw)
+			_kanun_kurucu(px, y3 + 6, pw)
+		_kapat(vs)
 		return
 	var colw := (pw - 60) / 2.0 if wide else pw - 40
 	var x1 := px + 20
@@ -924,7 +928,7 @@ func _draw_admin(vs: Vector2) -> void:
 	_pill(Rect2(x2, y2 + 6, colw, 58), "OPERASYONU BAŞLAT (%d/3)" % _selected.size(), "red", not _selected.is_empty() and pol.op_cd <= 0.0, func():
 		pol.dawn_op(0, _selected.duplicate())
 		_selected.clear(), 22)
-	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+	_kapat(vs)
 
 
 
@@ -1111,7 +1115,7 @@ func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
 		y += 54
 	y += 6
 	_pill(Rect2(px + 24, y, pw - 48, 56), "İMAR AFFI ÇIKARILDI" if eco.imar_affi else "İMAR AFFI ÇIKAR", "ink" if eco.imar_affi else "red", not eco.imar_affi, func(): eco.imar_affi_cikar(0), 22)
-	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+	_kapat(vs)
 
 
 # =================================================================================================
@@ -1464,16 +1468,17 @@ func secili_kanun() -> Dictionary:
 func _kanun_kurucu(px: float, y: float, pw: float) -> float:
 	var mc := mod.meclis
 	var y0 := y
+	var rh := 44.0 if _landscape(_vs()) else 58.0
 	for alan in ["kim", "ne", "sure", "yaptirim"]:
 		var L := _k_listesi(alan)
 		var ad := String(_k_tablo(alan)[L[k_sec[alan]]]["ad"])
 		var etiket: String = {"kim": "KİM", "ne": "NE", "sure": "SÜRE", "yaptirim": "YAPTIRIM"}[alan]
 		_b(etiket, Vector2(px + 24, y + 34), 17, Color(INK, 0.6))
 		var al: String = alan
-		_pill(Rect2(px + 110, y, 60, 50), "<", "paper", true, func(): k_sec[al] = (int(k_sec[al]) - 1 + _k_listesi(al).size()) % _k_listesi(al).size(), 24)
-		_h(ad, Vector2(px + 110 + (pw - 200) / 2.0, y + 36), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
-		_pill(Rect2(px + pw - 84, y, 60, 50), ">", "paper", true, func(): k_sec[al] = (int(k_sec[al]) + 1) % _k_listesi(al).size(), 24)
-		y += 58
+		_pill(Rect2(px + 110, y, 60, rh - 8), "<", "paper", true, func(): k_sec[al] = (int(k_sec[al]) - 1 + _k_listesi(al).size()) % _k_listesi(al).size(), 24)
+		_h(ad, Vector2(px + 110 + (pw - 200) / 2.0, y + rh * 0.62), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		_pill(Rect2(px + pw - 84, y, 60, rh - 8), ">", "paper", true, func(): k_sec[al] = (int(k_sec[al]) + 1) % _k_listesi(al).size(), 24)
+		y += rh
 	var k := secili_kanun()
 	var t := String(k["metin"])
 	var fs := 20
@@ -1482,7 +1487,7 @@ func _kanun_kurucu(px: float, y: float, pw: float) -> float:
 	y += 40
 	var ok := mc.teklif_edebilir(0)
 	var neden := "" if ok else ("OYLAMA SÜRÜYOR" if not mc.oylama.is_empty() else ("NÜFUZ %d GEREKİR" % int(SokakMeclis.MV_NUFUZ) if not mc.vekil_mi(0) else "BİRAZ BEKLE"))
-	_pill(Rect2(px + 24, y, pw - 48, 58), "MECLİSE GÖNDER" if ok else neden, "red", ok, func():
+	_pill(Rect2(px + 24, y, pw - 48, rh), "MECLİSE GÖNDER" if ok else neden, "red", ok, func():
 		if mod.meclis_teklif(secili_kanun()):
 			toast("TEKLİF MECLİSTE · 20 SN", Color(0.6, 0.85, 1)), 24)
 	return y + 66 - y0
@@ -1504,10 +1509,14 @@ func _yururluk(px: float, y: float, pw: float) -> float:
 
 func _draw_meclis(vs: Vector2) -> void:
 	var mc := mod.meclis
-	var pw := minf(vs.x - 30.0, 640.0)
+	var wide := _landscape(vs)
+	var pw := minf(vs.x - 30.0, 1100.0 if wide else 640.0)
 	var px := (vs.x - pw) / 2
 	var top := _top() + 10
 	_sheet(Rect2(px, top, pw, vs.y - top - 24), "MECLİS")
+	if wide and mc.vekil_mi(0):
+		_kanun_kurucu(px + pw / 2, top + 84, pw / 2 - 10)
+		pw = pw / 2
 	var y := top + 96
 	var vek := mc.vekiller()
 	var adlar := PackedStringArray()
@@ -1520,12 +1529,14 @@ func _draw_meclis(vs: Vector2) -> void:
 	y += _yururluk(px, y, pw)
 	draw_rect(Rect2(px + 20, y, pw - 40, 2), INK)
 	y += 14
-	if mc.vekil_mi(0):
+	if _landscape(vs) and mc.vekil_mi(0):
+		pass
+	elif mc.vekil_mi(0):
 		_kanun_kurucu(px, y, pw)
 	else:
 		_b("Nüfuzun %d olunca milletvekili olursun:" % int(SokakMeclis.MV_NUFUZ), Vector2(px + 24, y + 30), 20, INK)
 		_b("kanun teklif eder, oylamaya katılırsın.", Vector2(px + 24, y + 56), 20, INK)
-	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+	_kapat(vs)
 
 
 ## Oylama bandı: oyunu durdurmaz. Vekilsen EVET / HAYIR.
@@ -1556,9 +1567,17 @@ func _eylem_satiri(vs: Vector2, c: Vector2) -> void:
 	var h := 54.0
 	var y := c.y - 80.0 - L.size() * (h + 8)
 	var x := minf(c.x - w / 2, vs.x - w - 10)
+	var yatay := _landscape(vs)
 	for i in L.size():
 		var e: Array = L[i]
 		var id: String = e[0]
-		_pill(Rect2(x, y + i * (h + 8), w, h), e[1], "red" if id == "devir" else "paper", e[2], func():
+		var rr := Rect2(c.x - 70 - (L.size() - i) * (w + 8), c.y - h / 2, w, h) if yatay else Rect2(x, y + i * (h + 8), w, h)
+		_pill(rr, e[1], "red" if id == "devir" else "paper", e[2], func():
 			mod.eylem(id)
 			eylem_acik_t = 0.0, 20)
+
+
+## KAPAT düğmesi: dikeyde altta ortada; yatayda sağ üstte (alttaki düğmelerle çakışmasın).
+func _kapat(vs: Vector2) -> void:
+	var r := Rect2(vs.x - 190, _top() + 18, 160, 46) if _landscape(vs) else Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56)
+	_pill(r, "KAPAT", "ink", true, func(): panel = "", 22)
