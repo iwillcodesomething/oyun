@@ -86,6 +86,7 @@ func _label(text: String, pos: Vector3, size: int, color: Color) -> Label3D:
 	l.outline_size = 12
 	l.modulate = color
 	l.pixel_size = 0.006
+	l.visibility_range_end = 28.0   # A6 · Q2
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.position = pos

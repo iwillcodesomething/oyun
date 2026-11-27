@@ -112,6 +112,7 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 		rec.outline_size = 10
 		rec.font_size = 64
 		rec.pixel_size = 0.006
+		rec.visibility_range_end = 28.0   # A6 · Q2
 		rec.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		rec.no_depth_test = true
 		rec.position = Vector3(0, 2.35, 0)
@@ -123,6 +124,7 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 		sign_label.outline_size = 14
 		sign_label.modulate = Color(1, 0.85, 0.3)
 		sign_label.pixel_size = 0.006
+		sign_label.visibility_range_end = 28.0   # A6 · Q2
 		sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign_label.position = Vector3(0, 2.5, 0)
 		sign_label.visible = false
@@ -188,6 +190,7 @@ func _say_mood(text: String, col: Color) -> void:
 		mood.font_size = 56
 		mood.outline_size = 14
 		mood.pixel_size = 0.006
+		mood.visibility_range_end = 28.0   # A6 · Q2
 		mood.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		mood.no_depth_test = true
 		mood.position = Vector3(0, 2.9, 0)

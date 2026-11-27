@@ -478,8 +478,11 @@ func _mesh(mesh: Mesh, pos: Vector3, c: Color, emit := 0.0) -> MeshInstance3D:
 	return mi
 
 
-func _sign(text: String, pos: Vector3, c: Color, size := 120) -> Label3D:
+func _sign(text: String, pos: Vector3, c: Color, size := 120, range_m := 38.0) -> Label3D:
 	var l := Label3D.new()
+	l.visibility_range_end = range_m        # A6 · Q2: dünyadaki yazılar yalnız yakında
+	l.visibility_range_end_margin = 4.0
+	l.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	l.text = text
 	l.font = FONT
 	l.font_size = size
@@ -512,7 +515,7 @@ func _landmarks() -> void:
 	var ring := CylinderMesh.new(); ring.top_radius = PALACE_R; ring.bottom_radius = PALACE_R; ring.height = 0.05
 	var rm := _mesh(ring, palace_pos + Vector3(0, 0.03, 0), Color(1, 0.8, 0.2, 0.35))
 	(rm.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_sign("SARAY", PALACE_B + Vector3(0, 13.5, 0), Color(1, 0.85, 0.3))
+	_sign("SARAY", PALACE_B + Vector3(0, 13.5, 0), Color(1, 0.85, 0.3), 120, 90.0)
 	# TV kulesi: kırmızı-beyaz dilimler, tepede yanıp sönen ışık
 	for i in 6:
 		var seg := CylinderMesh.new(); seg.top_radius = 0.9 - i * 0.08; seg.bottom_radius = 1.0 - i * 0.08; seg.height = 3.2
@@ -2196,7 +2199,7 @@ func _econ_setup() -> void:
 		var ring := CylinderMesh.new(); ring.top_radius = 2.2; ring.bottom_radius = 2.2; ring.height = 0.04
 		var rm := _mesh(ring, p + Vector3(0, 0.03, 0), Color(0.95, 0.92, 0.85, 0.6))
 		(rm.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_sign("KAPI", p + Vector3(0, 2.6, 0), Color(0.95, 0.92, 0.85), 60)
+		pass   # A6 · Q2: "KAPI" yazısı kalktı; zemin halkası yeterli
 	# Parkta iki kaçak bot evi (memur görevleri ve yıkım ekibi için)
 	_spawn_house(2, Vector3(-28, 0, 14), PI / 2, "f", true, -1, 0.0)
 	_spawn_house(4, Vector3(-16, 0, 30), PI, "h", true, -1, 0.0)
@@ -3120,8 +3123,8 @@ func _build_obj_mark() -> void:
 	_obj_mark.add_child(cone)
 	_obj_pillar = MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 0.6
-	pm.bottom_radius = 0.6
+	pm.top_radius = 0.35
+	pm.bottom_radius = 0.35
 	pm.height = 60.0
 	_obj_pillar.mesh = pm
 	var mat := _mat(Color(1, 0.2, 0.2, 0.28), 1.0)
@@ -3157,7 +3160,7 @@ func _process_obj_mark() -> void:
 	var d := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(tg.x, tg.z))
 	_obj_mark.visible = d > 5.0 and not riding()
 	_obj_mark.global_position = Vector3(tg.x, sin(_t * 3.0) * 0.4, tg.z)
-	_obj_pillar.visible = d > 25.0
+	_obj_pillar.visible = d > 60.0
 	_obj_label.text = "%s · %d m" % [label, int(d)]
 
 

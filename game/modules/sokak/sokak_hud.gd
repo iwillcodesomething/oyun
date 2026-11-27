@@ -54,6 +54,8 @@ var _hits: Array = []
 var _base := Transform2D.IDENTITY
 var _tap_lp := Vector2.ZERO
 var _cards: Array = []
+var gorev_acik_t := 6.0
+var _last_gorev := ""
 var map_sel := Vector3.INF          # tam haritada seçilen nokta
 const MM := 200.0                   # mini harita boyu (UI birimi)
 const MM_R := 150.0                 # mini harita yarıçapı (metre)
@@ -139,7 +141,6 @@ func _buttons() -> Dictionary:
 		gy = mr0.position.y + 30
 		gx = mr0.position.x - 40
 	if mod != null and mod.riding():
-		b["gear"] = {"c": Vector2(gx, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
 		return b
 	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
 	if in_car:
@@ -149,9 +150,7 @@ func _buttons() -> Dictionary:
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
 		if not ctx.get("pulse", false):   # konumdaki iş varken DANS gizlenir (detay bandına yer)
 			b["dance"] = {"c": Vector2(vs.x - 300, vs.y - 250) if _landscape(vs) else Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
-	b["gear"] = {"c": Vector2(gx, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
-	if mod and not in_car and mod.my_house() < 0 and not mod.tutorial_active():
-		b["build"] = {"c": Vector2(gx, gy + 66), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
+	# A6 · Q2: ayar ve inşa MENÜ'de; burada düğme yok
 	return b
 
 
@@ -292,9 +291,9 @@ func _release_joy() -> void:
 
 # --- Dışarıdan çağrılanlar ----------------------------------------------------------------------
 func toast(text: String, color: Color) -> void:
-	_toasts.push_front({"text": text, "color": color, "life": 2.6})
-	if _toasts.size() > 2:
-		_toasts.resize(2)
+	_toasts.push_front({"text": text, "color": color, "life": 2.2})
+	if _toasts.size() > 1:
+		_toasts.resize(1)
 
 
 func pop_number(pos: Vector3, v: int, law: bool, text := "") -> void:
@@ -311,7 +310,7 @@ func flash(c: Color, text: String) -> void:
 
 ## A5.1 · Z15: kartlar oyunu durdurmaz; altta küçük ve sıralı gösterilir.
 func show_card(title: String, body: String) -> void:
-	_cards.append({"title": title, "body": body, "life": 9.0})
+	_cards.append({"title": title, "body": body, "life": 4.5})
 	card_title = title
 	card_body = body
 
@@ -339,6 +338,7 @@ func _process(delta: float) -> void:
 	for i in range(_toasts.size() - 1, -1, -1):
 		_toasts[i]["life"] -= delta
 		if _toasts[i]["life"] <= 0.0: _toasts.remove_at(i)
+	gorev_acik_t = maxf(0.0, gorev_acik_t - delta)
 	if not _cards.is_empty():
 		_cards[0]["life"] -= delta
 		if _cards[0]["life"] <= 0.0:
@@ -596,6 +596,7 @@ func _draw() -> void:
 		"ev": _draw_ev(vs)
 		"kurum": _draw_kurum(vs)
 		"harita": _draw_harita(vs)
+		"menu": _draw_menu(vs)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -651,32 +652,32 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 			draw_rect(Rect2(x + w2 * mark / 100.0 - 1, y + 28, 2, 8), RED)
 	# Gündem: küçük damga; dokununca açılır
 	var tr := _trend_rect(vs)
-	var done := mod.trends.filter(func(t): return t["done"]).size()
-	_pill(tr, "GÜNDEM %d/3" % done, "paper", true, func(): trends_open = not trends_open, 18)
-	if trends_open:
-		var ly := tr.end.y + 8
-		var lw := 300.0
-		_clip(Rect2(vs.x - lw - 14, ly, lw, 16 + mod.trends.size() * 30), 4)
-		for t in mod.trends:
-			ly += 30
-			var dn: bool = t["done"]
-			_b(("[X] " if dn else "[ ] ") + String(t["text"]).to_upper(), Vector2(vs.x - lw - 2, ly), 18, GREEN if dn else INK)
+	_pill(tr, "MENÜ", "paper", true, func():
+		panel = "menu"
+		_release_joy(), 20)
 	# Görev zinciri ve meslek görevi
 	if have_pol and not mod.tutorial_active():
 		var cy := _top() + 48
-		var car := mod.career()
+		var car := mod.career() if _cards.is_empty() else {}   # manşet bandı varken görev kartı gizli
 		if not car.is_empty():
 			var maxw := vs.x - _mms(vs) - 48 - (60.0 if _landscape(vs) else 0.0)
 			var ct := "%s %d/%d · %s" % [car["tur"], car["n"], car["of"], car["text"]]
 			var hs := 28
 			if _w(F_HEAD, ct, hs) > maxw - 20: hs = int(hs * (maxw - 20) / _w(F_HEAD, ct, hs))
-			var lines := _wrap(String(car.get("nasil", "")), 21, maxw - 24)
-			var ch := 44 + lines.size() * 25
+			if String(car["text"]) != _last_gorev:
+				_last_gorev = String(car["text"])
+				gorev_acik_t = 6.0
+			var acik := gorev_acik_t > 0.0
+			var lines := _wrap(String(car.get("nasil", "")), 21, maxw - 24) if acik else PackedStringArray()
+			if not acik:
+				hs = mini(hs, 22)
+			var ch := (44 if acik else 34) + lines.size() * 25
 			_clip(Rect2(14, cy, maxw, ch), 4)
 			draw_rect(Rect2(14, cy, 6, ch), RED if car["tur"] == "GÖREV" else GOLD)
-			_h(ct, Vector2(28, cy + 33), hs, INK)
+			_h(ct, Vector2(28, cy + (33 if acik else 26)), hs, INK)
 			for i in lines.size():
 				_b(lines[i], Vector2(28, cy + 58 + i * 25), 21, Color(INK, 0.8))
+			_hits.append([Rect2(14, cy, maxw, ch), func(): gorev_acik_t = 0.0 if gorev_acik_t > 0.0 else 6.0])
 			cy += ch + 8
 		if not mod.job_task.is_empty():
 			var jm := String(mod.politics.actor(0)["is"])
@@ -1074,7 +1075,7 @@ func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
 # A5.1: mini harita, tam harita (taksi, işaretle), yolculuk bilgisi
 # =================================================================================================
 func _mms(vs: Vector2) -> float:
-	return MM if vs.y > vs.x else 150.0      # yatayda küçük mini harita
+	return 160.0 if vs.y > vs.x else 140.0   # A6 · Q2: küçük mini harita
 
 
 func _landscape(vs: Vector2) -> bool:
@@ -1315,23 +1316,19 @@ func _wrap(text: String, size: int, maxw: float) -> PackedStringArray:
 	return out
 
 
-## Engellemeyen kart: düğmelerin üstünde, gazete kupürü. Dokununca geçer.
+## A6 · Q2: kart = 4,5 sn'lik manşet bandı (yasa bandının altında, tam genişlik). Dokununca geçer.
 func _card_strip(vs: Vector2) -> void:
 	var c: Dictionary = _cards[0]
-	var pw := minf(vs.x - 40.0, 620.0)
-	var lines := String(c["body"]).split("\n")
-	var h := 58 + lines.size() * 26
-	var r := Rect2((vs.x - pw) / 2, vs.y - 520 - h, pw, h)
-	var al := clampf(float(c["life"]) / 0.5, 0.0, 1.0)
-	draw_rect(Rect2(r.position + Vector2(5, 5), r.size), Color(INK, 0.7 * al))
-	draw_rect(r, Color(PAPER, al))
-	draw_rect(r, Color(INK, al), false, 2.5)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 6)), Color(RED, al))
-	_h(String(c["title"]), Vector2(r.position.x + 16, r.position.y + 38), 24, Color(RED, al))
-	for i in lines.size():
-		_b(lines[i], Vector2(r.position.x + 16, r.position.y + 66 + i * 26), 20, Color(INK, al))
-	var more := " +%d" % (_cards.size() - 1) if _cards.size() > 1 else ""
-	_b("TAMAM ×" + more, Vector2(r.end.x - 14, r.position.y + 34), 18, Color(INK, 0.6 * al), HORIZONTAL_ALIGNMENT_RIGHT)
+	var al := clampf(float(c["life"]) / 0.4, 0.0, 1.0)
+	var first := String(c["body"]).split("\n")[0]
+	var r := Rect2(0, _top() + 2, vs.x, 58)
+	draw_rect(r, Color(PAPER, 0.97 * al))
+	draw_rect(Rect2(0, r.end.y - 3, vs.x, 3), Color(RED, al))
+	_h(String(c["title"]), Vector2(14, r.position.y + 26), 22, Color(RED, al))
+	var bs := 18
+	var avail := vs.x - 28
+	if _w(F_BODY, first, bs) > avail: bs = int(bs * avail / _w(F_BODY, first, bs))
+	_b(first, Vector2(14, r.position.y + 48), bs, Color(INK, al))
 	_hits.append([r, func(): if not _cards.is_empty(): _cards.pop_front()])
 
 
@@ -1357,3 +1354,31 @@ func _ev_ui(vs: Vector2) -> void:
 	_pill(Rect2(px + 14, y + 158, bw2, 58), "GİZLİ DUVAR: " + String(SokakEv.DUVAR_AD[mod.ev.gizli_duvar]), "paper", true, func(): mod.ev_duvar_degistir(), 20)
 	_pill(Rect2(px + 24 + bw2, y + 158, bw2, 58), "BİTTİ", "ink", true, func(): mod.ev_toggle_edit(), 24)
 	_b("Yürü, kırmızı kare eşyanın yeri.", Vector2(px + pw / 2, y + 240), 18, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## A6 · Q2: MENÜ: gündem, harita, inşa, ayarlar. Ekrandaki küçük düğmelerin yerini alır.
+func _draw_menu(vs: Vector2) -> void:
+	var pw := minf(vs.x - 40.0, 560.0)
+	var px := (vs.x - pw) / 2
+	var n := mod.trends.size()
+	var h := 330.0 + n * 34.0
+	var r := Rect2(px, minf(_top() + 40, vs.y - h - 20), pw, h)
+	_sheet(r, "MENÜ")
+	var y := r.position.y + 100
+	_b("GÜNDEM", Vector2(px + 24, y), 18, RED)
+	for t in mod.trends:
+		y += 32
+		var dn: bool = t["done"]
+		_b(("[X] " if dn else "[ ] ") + String(t["text"]).to_upper(), Vector2(px + 24, y), 18, GREEN if dn else INK)
+	y += 24
+	var bw := (pw - 58) / 2.0
+	_pill(Rect2(px + 24, y, bw, 56), "HARİTA", "paper", true, func():
+		panel = "harita"
+		map_sel = Vector3.INF, 22)
+	var can_build: bool = not mod.riding() and mod.player.vehicle == null and mod.my_house() < 0 and not mod.tutorial_active() and not mod.in_house
+	_pill(Rect2(px + 34 + bw, y, bw, 56), "İNŞA ET", "paper", can_build, func():
+		panel = ""
+		mod.toggle_build(), 22)
+	y += 68
+	_pill(Rect2(px + 24, y, bw, 56), "AYARLAR", "paper", true, func(): panel = "settings", 22)
+	_pill(Rect2(px + 34 + bw, y, bw, 56), "KAPAT", "ink", true, func(): panel = "", 22)

@@ -124,7 +124,7 @@ func _shelter(p: Vector3, name_: String, id: String, vertical: bool) -> void:
 	l.pixel_size = 0.01
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = Vector3(0, 3.6, 0)
-	l.visibility_range_end = 120.0
+	l.visibility_range_end = 40.0
 	root.add_child(l)
 
 

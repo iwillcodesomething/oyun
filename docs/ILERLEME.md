@@ -174,7 +174,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 
 ## Aktif iş: A6 + Çekirdek sprinti (2026-11-27, onaylı, TEK SEFERDE)
 Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm64.apk) + docs/test/A6-TEST.md + ISTEKLER tablosu → DUR. Sonraki aşama B (online).
-- [ ] Sade arayüz (Q2)
+- [x] Sade arayüz (Q2): MENÜ (gündem, harita, inşa, ayarlar), tek satır görev kartı (6 sn açık, dokununca), mini harita 160/140, dünyadaki yazılar 28–38 m, KAPI yazısı kalktı, kartlar 4,5 sn manşet bandı, tek bildirim
 - [ ] Meclis + Ekstra kanun yapıcı + oylama + kanun herkesi bağlar + tek tablo veri modeli (M1–M4, M6)
 - [ ] Bütçe paneli ve şehirde görünür etkisi (M5)
 - [ ] Kaos çeşitliliği + vuruş hissi (Q3)
