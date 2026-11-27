@@ -424,7 +424,7 @@ func _physics_process(delta: float) -> void:
 	calm += delta
 	var chased := false
 	for u in units:
-		if (u.global_position - player.global_position).length() < 16.0:
+		if _unit_active(u) and (u.global_position - player.global_position).length() < 16.0:
 			chased = true
 	if live > 0 and calm >= CALM_SECONDS and not chased:
 		_upload(false)
@@ -636,6 +636,12 @@ func _update_stars() -> void:
 	stats["max_stars"] = maxi(int(stats["max_stars"]), stars)
 	if stars >= 3:
 		_trend("tank", player.global_position)
+
+
+func _unit_active(u: Node) -> bool:
+	if u is SokakNpc: return (u as SokakNpc).state != SokakNpc.S.LEAVE
+	if u is SokakVehicle: return not (u as SokakVehicle).leaving
+	return false
 
 
 func _unit_level(u: Node) -> int:
