@@ -23,8 +23,8 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 - [x] Vatandaş (çekme), izlenme ve video yükleme (ilk sürüm)
 - [x] Aranma: zabıta, polis, tank (ilk sürüm)
 - [x] Gündem görevleri, HUD, tur sonu (ilk sürüm)
-- [ ] Testler, ekran görüntüsü kontrolü, performans
-- [ ] APK (arm64) + test formu → DUR
+- [x] Testler (276), ekran görüntüsü kontrolü (performans: telefonda ölçülecek)
+- [x] APK (arm64, 34 MB) + test formu (docs/test/KURAL-DISI-3D-TEST.md) → DUR, kullanıcı testi bekleniyor
 
 ## Durum notu (2026-11-27, oturum içi)
 - Dosyalar: `game/modules/sokak/` → sokak_module.gd (dünya, izlenme, aranma, his), sokak_player.gd, sokak_npc.gd (vatandaş/zabıta), sokak_vehicle.gd (polis/tank), sokak_prop.gd (fizik eşya, karpuz dilimleri), sokak_hud.gd (joystick, düğmeler, HUD).
