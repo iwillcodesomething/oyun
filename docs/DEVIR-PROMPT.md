@@ -21,9 +21,36 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 - Onay olmadan yeni aşamaya geçme / kod yazma. Kullanıcı "sor sorularını" derse test sorularını AskUserQuestion ile sor.
 - Kullanıcının saydığı her isteği tek tek listele (`docs/ISTEKLER.md`); toplu "sonraki aşamada" deyip geçme.
 - Önce telefon: APK'dan önce telefon çözünürlüğünde (1080×2340, dpi 505) bot doğrulaması ve ekran görüntüsü; görüntüleri kullanıcıya göster.
-- Her adımda ilgili skill'i yükle (gamedev-router çıktısı). Kurulu olmayanlar: camera-systems, game-ai, input-systems.
+- Her adımda ilgili skill'i yükle; aşağıdaki "GitHub skill'leri" tablosuna bak.
 - Hedef kitle 18+, Android, Godot 4.7.2, targetSdk 36, minSdk 24, Compatibility. Test cihazı Samsung Galaxy S25+ (ve tablet). APK'lar `ARM64_ONLY=1` ile (≈35 MB; 62 MB'lık dosya telefona inmedi).
 - Hayali ülke "Absürdiye Cumhuriyeti"; gerçek kişi/parti/sembol yok (hiciv).
+
+## GitHub skill'leri (repoda kurulu, yeni oturumda otomatik gelir)
+- **Konum:** `.claude/skills/` (33 skill) ve `.claude/agents/` (impeccable ajanları). Kaynaklar ve lisanslar: `docs/KURULUM.md` (godogen, awesome-gamedev-agent-skills, impeccable, humanizer, stop-slop; godot-mcp `.mcp.json`'da).
+- **Kural:** Her işin başında `gamedev-router`'ı çalıştır, önerdiği skill'leri `Skill` aracıyla yükle. Kullanıcı skill kullanılıp kullanılmadığını takip ediyor; hangi skill'i neden yüklediğini kısaca söyle.
+- **Repoda YOK (router önerse de):** `camera-systems`, `game-ai`, `input-systems`, `create-game-assets`. Bu konuları bilgiyle yaz ve kullanıcıya bunu belirt.
+
+| Aşama / iş | Yüklenecek skill'ler |
+|---|---|
+| Her iş başı | `gamedev-router` |
+| Süreç / prototip | `prototype-fast`, `game-docs` (doküman istenirse) |
+| 3D sahne, ışık, kamera kurulumu | `godot-3d-essentials` |
+| Fizik, çarpışma katmanları, araçlar | `godot-physics`, `physics-tuning` yoksa bilgiyle |
+| Oyun hissi (sarsıntı, parçacık, vuruş) | `game-feel` |
+| Arayüz, HUD, paneller, ekran yönü, güvenli alan | `game-ui-ux`, `godot-ui-control`; görsel denetim için `impeccable` (+ `.claude/agents/impeccable-*`) |
+| Animasyon | `godot-animation` |
+| Ses, müzik | `godot-audio`, `audio-design` |
+| Kayıt (ev, para, ilerleme kalıcılığı) | `save-systems`, `godot-resources` |
+| A6 meclis / kanun yapıcı veri modeli | `godot-resources`, `game-ui-ux` |
+| Şehir / harita genişletme | `level-design`, `procedural-gen` |
+| Performans (büyük şehir, FPS) | `performance-optimization` |
+| B · online oda | `godot-multiplayer` |
+| Testler, CI | `godot-gdscript-headless-testing` |
+| APK / dışa aktarım | `godot-export` |
+| GDScript hataları, sahne yapısı | `godot-gdscript`, `godot-nodes-scenes`, `godot-signals-groups` |
+| Oyun içi Türkçe metinler | `humanizer` → `stop-slop` → `docs/TURKCE-METIN-KURALLARI.md` |
+| Asset üretimi | `asset-gen` YALNIZCA kullanıcı onayıyla (ROADMAP: üretilmiş görsel yasak; Kenney CC0 kullanılır) |
+| Motor seçimi / headless görüntü | `engine-guide` |
 
 ## Oyunun şu anki hâli (A3–A5 teslim edildi, test bekliyor)
 - **Modül:** `game/modules/sokak/` (module id `sokak`, varsayılan). Dosyalar:
