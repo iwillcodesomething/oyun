@@ -1458,6 +1458,7 @@ func look(dx: float, dy: float) -> void:
 
 func toggle_pov() -> void:
 	pov = not pov
+	SokakNpc.pov_mode = pov
 	if pov:
 		cam_pitch = -0.1
 	_play("flash", -4.0, 0.0)

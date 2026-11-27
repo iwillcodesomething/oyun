@@ -24,6 +24,8 @@ var fan_of := -1
 var sign_label: Label3D
 var _slot := Vector3.ZERO
 var tackle_cd := 0.0
+## POV açıkken kameraya çok yakın pankartlar gizlenir (ekranı kaplamasın)
+static var pov_mode := false
 const PLAYER_SIGNS := ["KAHRAMAN!", "SENİNLEYİZ", "BAŞKAN SEN OL", "KAOS SENSİN", "DEVAM!"]
 var state := S.WALK
 var target := Vector3.ZERO
@@ -303,6 +305,8 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(face.x, face.z), minf(1.0, delta * 8.0))
 	filming_weight = move_toward(filming_weight, 1.0 if state == S.FILM or state == S.FOLLOW else 0.0, delta * 2.0)
 	tackle_cd = maxf(0.0, tackle_cd - delta)
+	if sign_label and state == S.FOLLOW:
+		sign_label.visible = not pov_mode or player == null or global_position.distance_to(player.global_position) > 7.0
 	if phone:
 		phone.visible = state == S.FILM
 		phone.rotation.y = model.rotation.y

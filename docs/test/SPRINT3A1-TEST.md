@@ -1,7 +1,7 @@
 # Sprint 3A.1 · "Dönem · botlarla" test formu (telefon)
 
 - **Amaç:** Güç döngüsü eğlenceli mi? Kaos → nüfuz → aday/darbe → başkanlık → baskı → yeni darbe.
-- **Dosya:** `absurdiye-3a1b-arm64.apk` (3A.1b: takipçiler, heykel, korumalar) (uygulama adı **Kural Dışı 3D**; önceki sürümün üstüne kurulur). Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
+- **Dosya:** `absurdiye-3a1c-arm64.apk` (takipçiler, heykel, korumalar, POV, yıkılan/yeniden kurulan şehir) (uygulama adı **Kural Dışı 3D**; önceki sürümün üstüne kurulur). Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
 - **Açılış:** Üretim ekranı → **Serbest tur**. Bir dönem 15 dakika.
 
 ## Nasıl oynanır
@@ -25,6 +25,8 @@
 - **Heykel:** Başkanın dev taş heykeli meydanın ortasına dikilir; başkan değişince devrilir.
 - **Korumalar:** Başkan olunca 2 zabıta peşinden gelir, sana darbe yapanı yakalar.
 - **Oklar:** Ekran kenarında SARAY ve DARBECİ okları.
+- **POV:** Sağ üstteki POV düğmesi birinci şahısa geçirir (3P geri döner). Sağ yarıda sürükleyerek etrafa bak; üçüncü şahısta kamera döner.
+- **Yıkılan şehir:** Tank binaya çarpınca, karpuz topu patlayınca veya üstüne araba/eşya fırlatınca bina çöker (+40B). 40 sn sonra belediye yeniden kurar.
 
 **Bilinçli olarak YOK (3A.2'de):** Kurumlarda çalışmak, çarşı/ürün yasağı, yeniden doğan şehir, POV kamera, monarşi/sosyalizm haritaları, online.
 
@@ -42,6 +44,8 @@
 | T1 | Takipçi kalabalığı güç hissi verdi mi? (1–5) | |
 | T2 | Heykelin devrilmesi / kendi heykelin keyif verdi mi? | |
 | T3 | "Halk engelledi" anını yaşadın mı? | |
+| V1 | POV kullanışlı mı? Hangisinde daha çok oynadın (POV / 3P)? | |
+| V2 | Bina yıkılması ve yeniden kurulması "Minecraft" hissine yaklaştı mı? Ne eksik? | |
 | P6 | Seçim sıklığı (5 dk) iyi mi? | |
 | K1 | Düğmelerin yeni yeri ve kamera uzaklığı daha iyi mi? | |
 | K2 | Zabıtadan artık kaçabiliyor musun? | |

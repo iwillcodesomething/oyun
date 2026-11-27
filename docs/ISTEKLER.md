@@ -16,9 +16,9 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | R8 | Mal varlığına kayyum atayabilsin | ✅ | Paranın yarısı, 60 sn gelir ve nüfuz cezası |
 | R9 | Kayyumlara talimat paneli: yasakladığı ürünleri almayı yasaklasın | ⏳ 3A.2 | Çarşı ve ürünler gerekiyor |
 | R10 | Yönetim dışında başka kurumlar; insanlar içine girip çalışabilsin | ⏳ 3A.2 | Karakol (polis ol), TV kanalı, belediye, çarşı |
-| R11 | Binalar ve insanlar otomatik yeniden doğsun (Minecraft benzeri, bloklu olması şart değil) | 🔨 | İnsanlar ✅ (3A.1b). Binalar yıkılabilir ve yeniden kurulur: şimdi |
+| R11 | Binalar ve insanlar otomatik yeniden doğsun (Minecraft benzeri, bloklu olması şart değil) | ✅ | İnsanlar yol uçlarından yeniden gelir. 24 bina yıkılabilir (tank çarpması, karpuz topu, fırlatılan araba/eşya); moloz + "BELEDİYE YENİDEN YAPIYOR", 40 sn sonra yerden yükselerek kurulur. Oyuncunun inşa etmesi ⏳ (belediye kurumu, 3A.2) |
 | R12 | Oyun mekaniği artırılabilir olsun | 🟡 | Modüler yapı (politika, bot, eşya ayrı); yeni yasa/kurum eklemek tek tablo |
-| R13 | POV görüş seçeneği | 🔨 | Birinci şahıs kamera: şimdi |
+| R13 | POV görüş seçeneği | ✅ | Sağ üstte POV/3P düğmesi; sağ tarafta sürükle: bak (3P'de kamera döner); POV'da baktığın yere fırlatır |
 | R14 | Online olsun, bot ekleme seçeneği | 🟡 | Botlar ✅. Online ⏳ 3B (bedava: oyuncu barındırmalı oda) |
 | R15 | Sunucu bedava olsun (Firebase, Vercel vb.) | ⏳ 3B | Firebase/Supabase lobi + telefon sunucu; sonra Oracle Always Free |
 | R16 | Gerçek değil, hayali ülke | ✅ | Absürdiye Cumhuriyeti |
@@ -28,7 +28,7 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | # | İstek / geri bildirim | Durum | Not |
 |---|---|---|---|
 | T1 | Zabıtadan kaçılamıyor, hep daha hızlı | ✅ | 5,0 m/sn, oyuncu 8,0; takipçiler zabıtayı devirir |
-| T2 | Polis arabası sadece kovalıyor, tank etki uyandırmadı | 🟡 | Tank binaları yıkacak (R11 ile şimdi). Polis davranış çeşitliliği ⏳ |
+| T2 | Polis arabası sadece kovalıyor, tank etki uyandırmadı | 🟡 | Tank artık binaları yıkıyor (çarpınca bina çöker). Polis davranış çeşitliliği ⏳ |
 | T3 | Vatandaşlar sadece NPC gibi dolaşıyor | 🟡 | Takipçi kalabalığı ✅; olaya göre farklı tepki ⏳ |
 | T4 | Neyin videosunu çektiğine göre değişsin | ⏳ 3A.2 | Video türüne göre tepki (alkış, kaçış, öfke) |
 | T5 | Zabıtalar duvara toslayıp takılıyor | ✅ | Yan adım |
