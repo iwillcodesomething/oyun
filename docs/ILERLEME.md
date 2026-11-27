@@ -70,9 +70,9 @@ Adımlar:
 5. **Yön bulma yok.** → Ekran kenarında **saray ve darbeci okları**.
 6. Vatandaş sayısı az (10) → 22, eksilen yeniden doğar (3A.2'nin bir parçası öne çekildi).
 Adımlar:
-- [ ] NPC: FOLLOW durumu, pankart, tezahürat; dönüşüm (hayranlık)
-- [ ] Nüfuz = takipçi; jail/caught takipçi kaybı; bot liderlerin de takipçisi
-- [ ] Kalabalık: darbe hızı, zabıtayı devirme, operasyonu engelleme
-- [ ] Heykel (dikilir/devrilir), korumalar, TV kulesi yazısı
-- [ ] HUD: takipçi sayısı, kenar okları
-- [ ] Test, görsel kontrol, APK, form → DUR
+- [x] NPC: FOLLOW durumu, pankart, tezahürat; dönüşüm (hayranlık)
+- [x] Nüfuz = takipçi; jail/caught takipçi kaybı; bot liderlerin de takipçisi
+- [x] Kalabalık: darbe hızı, zabıtayı devirme, operasyonu engelleme
+- [x] Heykel (dikilir/devrilir), korumalar, TV kulesi yazısı
+- [x] HUD: takipçi sayısı, kenar okları
+- [x] Test (307), görsel kontrol, APK (build/absurdiye-3a1b-arm64.apk), form (docs/test/SPRINT3A1-TEST.md güncellendi) → DUR, kullanıcı testi bekleniyor

@@ -287,9 +287,6 @@ func dawn_op(by: int, targets: Array) -> bool:
 	for t in targets.slice(0, 3):
 		if t != president and actors[t]["jail"] <= 0.0:
 			actors[t]["jail"] = JAIL_TIME
-			if coup_actor == t:
-				coup_actor = -1
-				coup_ended.emit(t, false)
 			ids.append(t)
 	if ids.is_empty():
 		return false

@@ -1,7 +1,7 @@
 # Sprint 3A.1 · "Dönem · botlarla" test formu (telefon)
 
 - **Amaç:** Güç döngüsü eğlenceli mi? Kaos → nüfuz → aday/darbe → başkanlık → baskı → yeni darbe.
-- **Dosya:** `absurdiye-3a1-arm64.apk` (uygulama adı **Kural Dışı 3D**; önceki sürümün üstüne kurulur). Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
+- **Dosya:** `absurdiye-3a1b-arm64.apk` (3A.1b: takipçiler, heykel, korumalar) (uygulama adı **Kural Dışı 3D**; önceki sürümün üstüne kurulur). Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
 - **Açılış:** Üretim ekranı → **Serbest tur**. Bir dönem 15 dakika.
 
 ## Nasıl oynanır
@@ -17,6 +17,14 @@
 - **Bot başkan da aynısını sana yapar.** Nüfuzun yükselince şafak operasyonu gelebilir.
 - **Yasa çiğnemek** izlenmeyi ×2 yapar ama polis bot seni kovalar.
 - **Skor:** izlenme + başkanlık süresi.
+- **Takipçiler (3A.1b):** Kaosunu çeken vatandaşlar hayranın olur, pankartla peşinden yürür ("KAHRAMAN!", "BAŞKAN SEN OL"). Takipçi = nüfuz.
+  - Darbede takipçilerin saray halkasına girerse darbe hızlanır (×3'e kadar).
+  - Peşindeki zabıtayı 3+ takipçin devirir.
+  - Yanında 6+ takipçi varken gelen şafak operasyonunu **halk engeller**.
+  - Yakalanırsan veya içeri girersen takipçilerin bir kısmı dağılır. Botlar da miting yapıp takipçi toplar.
+- **Heykel:** Başkanın dev taş heykeli meydanın ortasına dikilir; başkan değişince devrilir.
+- **Korumalar:** Başkan olunca 2 zabıta peşinden gelir, sana darbe yapanı yakalar.
+- **Oklar:** Ekran kenarında SARAY ve DARBECİ okları.
 
 **Bilinçli olarak YOK (3A.2'de):** Kurumlarda çalışmak, çarşı/ürün yasağı, yeniden doğan şehir, POV kamera, monarşi/sosyalizm haritaları, online.
 
@@ -31,6 +39,9 @@
 | P3 | Şafak operasyonuna uğradın mı? Ne hissettin (komik / sinir / haksız)? | |
 | P4 | Darbe denemesi heyecanlı mıydı? 20 sn uzun mu, kısa mı? | |
 | P5 | Botlar canlı ve "rakip" gibi hissettirdi mi? | |
+| T1 | Takipçi kalabalığı güç hissi verdi mi? (1–5) | |
+| T2 | Heykelin devrilmesi / kendi heykelin keyif verdi mi? | |
+| T3 | "Halk engelledi" anını yaşadın mı? | |
 | P6 | Seçim sıklığı (5 dk) iyi mi? | |
 | K1 | Düğmelerin yeni yeri ve kamera uzaklığı daha iyi mi? | |
 | K2 | Zabıtadan artık kaçabiliyor musun? | |

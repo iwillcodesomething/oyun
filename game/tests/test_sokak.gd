@@ -60,3 +60,22 @@ func test_prop_factory_builds_shapes() -> bool:
 		t.ok(p.height() > 0.05, "%s: model boyutu ölçüldü" % k)
 		p.free()
 	return true
+
+
+func test_citizen_becomes_follower_and_scatters_on_bonk() -> bool:
+	var c := SokakNpc.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	c.setup("vatandas", null, r)
+	var leader := Node3D.new()
+	t.ok(not c.admire(0, leader, 0.6, "Sen"), "yarım hayranlık: henüz takipçi değil")
+	t.ok(c.admire(0, leader, 0.6, "Sen"), "hayranlık dolunca takipçi olur")
+	t.eq(c.state, SokakNpc.S.FOLLOW, "takip durumu")
+	t.ok(c.sign_label.visible, "pankart görünür")
+	c.bonk(Vector3.ZERO, 3.0)
+	t.eq(c.leader_id, -1, "devrilen takipçi dağılır")
+	var z := SokakNpc.new()
+	z.setup("zabita", null, r)
+	t.ok(not z.admire(0, leader, 5.0, "Sen"), "zabıta hayran olmaz")
+	c.free(); z.free(); leader.free()
+	return true

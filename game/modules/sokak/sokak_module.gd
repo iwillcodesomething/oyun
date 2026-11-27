@@ -1080,6 +1080,8 @@ func _on_jailed(ids: Array, by_op: bool) -> void:
 			_event("halk", player.global_position, V_FLIP, 4.0, true)
 			continue
 		_scatter_followers(id, 0.5)
+		if politics.coup_actor == id:
+			politics.fail_coup("GÖZALTINA ALINDI")
 		if id == 0:
 			player.knock(player.global_position, 0.0, 0.5)
 			if player.held:

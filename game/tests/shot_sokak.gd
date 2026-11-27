@@ -78,6 +78,16 @@ func _process(_d: float) -> bool:
 		m.politics.actors[0]["nufuz"] = 75.0
 		m.politics.register_candidate(0)
 		m.politics.next_election = m.politics.elapsed + 1.0
+	if frame == 20 and mode == "crowd":
+		m.bot = Callable()
+		var k := 0
+		for n in m.npcs:
+			if k < 9:
+				(n as SokakNpc).follow(0, m.player, "Sen")
+				k += 1
+		m.politics.actors[0]["nufuz"] = 80.0
+		m.player.global_position = Vector3(-11, 0.3, -9)
+		m.player_coup()
 	if frame == 20 and mode == "saray":
 		m.player.global_position = Vector3(-10, 0.3, -9)
 	if frame == 28 and mode == "tank":
