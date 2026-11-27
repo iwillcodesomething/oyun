@@ -148,3 +148,14 @@ Kullanıcı: "Bozmaya başladın. A3 A4 A5'i inceleyecektim. 3.1 3.2 yaparsak bi
 - Kullanıcı "sor sorularını" dedi; 16 soru (form 12 + 4 kök neden) AskUserQuestion ile soruldu. Cevaplar `docs/test/A3-A5-TEST.md`, bulgular `docs/ISTEKLER.md` Y1–Y21.
 - Teşhis: eğlence 3 (↑). Kontrol/FPS çözüldü. Ana sorunlar: keşfedilebilirlik + tempo (her adımda takılma), tekrar oynama motivasyonu (kalıcı ilerleme, çeşitlilik, 3D ev), şehir ölçeği (dar, tekdüze, boş, araç hızlı), kalabalık paneller ve kartlar.
 - Sıradaki: düzeltme sprinti kapsamı kullanıcı onayında; ardından A6 kapsam onayı.
+
+## Aktif iş: A5.1 · Düzeltme sprinti (2026-11-27, onaylı, TEK SEFERDE)
+Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/test/A51-TEST.md) + ISTEKLER tablosu → DUR. Sonra A6 kapsam onayı.
+- [ ] Yön + tempo: 3D hedef işareti, mesafe, yanıp sönen bağlamsal düğme, büyük görev şeridi, hızlı ilk dönem, garantili seçim (Z12, Z13)
+- [ ] Yan fırsatlar + kepçe/rüşvet kartı (Z14)
+- [ ] Arayüz sadeleştirme: paneller ≤3 seçenek, kart kuyruğu altta (Z15)
+- [ ] 2×2 km chunk'lı prosedürel şehir, 8 semt, trafik, kalabalık; araba 13 m/sn (Z2–Z4)
+- [ ] Mini harita + GPS, taksi/dolmuş, metro/tramvay (Z5–Z8)
+- [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)
+- [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)
+- [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR

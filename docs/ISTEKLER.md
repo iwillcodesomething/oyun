@@ -26,6 +26,25 @@ Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltm
 | Y20 | Kartlar/bildirimler önü kapatıyor | Arayüz | ⏳ |
 | Y21 | FPS akıcı, hata/çökme yok | Performans | ✅ (T8 kapandı) |
 
+### A5.1 düzeltme sprinti kararları (2026-11-27, kullanıcı onaylı)
+| # | Karar / istek | Karşıladığı | Durum |
+|---|---|---|---|
+| Z1 | 7 maddenin hepsi tek sprint (yön, tempo, sistemler, arayüz, şehir, kalıcı ilerleme, 3D ev) | Y2–Y20 | 🔨 |
+| Z2 | Şehir "en az Konya kadar büyük" → bu sprintte 2×2 km, parça parça yüklenen (chunk) prosedürel şehir, sonra 5 km+ büyümeye açık | Y10–Y12 | 🔨 |
+| Z3 | 8 semt (merkez, saray, çarşı, banliyö, liman, sanayi, gecekondu, çevre yolu) + trafik + kalabalık | Y11, Y12 | 🔨 |
+| Z4 | Araba en yüksek hız 18 → 13 m/sn | Y13 | 🔨 |
+| Z5 | Mini harita + GPS rotası (dokununca tam harita) | Y5, Y10 | 🔨 |
+| Z6 | Taksi / dolmuş: para öde, yol üzerinden hızlandırılmış yolculuk | Y10 | 🔨 |
+| Z7 | Metro / tramvay hattı: durağa yürü, bin, semtler arası geç | Y10 | 🔨 |
+| Z8 | Haritadan ışınlanma yok | Y10 | 🔨 |
+| Z9 | Kalıcı ilerleme: şöhret seviyesi + açılanlar (ev tipi, araç, kostüm, başlangıç bonusu), kayıtlı | Y2 | 🔨 |
+| Z10 | Dönem olayları: her dönemde 2–3 rastgele olay (kriz, deprem, festival, skandal) | Y3 | 🔨 |
+| Z11 | 3D ev içi, düzenlenebilir: mobilya yerleştir, gizli odayı istediğin duvara koy; ev araması ekranda görünür | Y4, Y15, V9 | 🔨 |
+| Z12 | Hedefte 3D işaret + mesafe; varınca ana düğme işin adıyla yanıp söner; büyük kalıcı görev şeridi + "ne yapacağın" satırı | Y5, Y6, Y8, Y9 | 🔨 |
+| Z13 | İlk dönem hızlı: 1 kaos, 3 takipçi, adaylık nüfuz 25; zincirde seçim garantili | Y7, Y18 | 🔨 |
+| Z14 | Ana zincirden sonra yan fırsatlar: vergi beyanı, tanıdık, karaborsa, gizli oda, 4 meslek; kepçe/rüşvet açıklama kartı | Y14, Y16, Y17 | 🔨 |
+| Z15 | Paneller en fazla 3 seçenek + tek satır; kartlar altta küçük ve sıralı | Y19, Y20 | 🔨 |
+
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
 |---|---|---|
