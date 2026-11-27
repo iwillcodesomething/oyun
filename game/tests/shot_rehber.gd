@@ -46,7 +46,10 @@ func _bot(mod: SokakModule) -> Dictionary:
 			if _cd <= 0:
 				_cd = 20
 				mod.hud._press("main")
-		5: res["move"] = Vector2(0.2, -1.0).normalized()
+		5:
+			var tgt := Vector3(2.0, 0, -30.0) if p.global_position.z > -20.0 else Vector3(30.0, 0, -2.0)
+			var d5 := tgt - p.global_position
+			res["move"] = Vector2(d5.x, d5.z).normalized()
 		6:
 			if _cd <= 0:
 				_cd = 20
@@ -78,5 +81,18 @@ func _process(_d: float) -> bool:
 		print("f%d adim=%d arac=%s elde=%s" % [frame, n, str(m.player.vehicle != null), str(m.player.held != null)])
 	if done_frame > 0 and frame == done_frame + 6:
 		_snap("kart")
+		if OS.get_cmdline_user_args().size() < 3:
+			return true
+		m.hud.panel = ""
+		m.politics.bot_free_for_test()
+		m.politics.actors[0]["nufuz"] = 85.0
+		m.politics.coup_actor = -1
+		m.player.global_position = m.palace_pos + Vector3(14, 0.3, 14)
+		m.player_coup()
+	if done_frame > 0 and frame == done_frame + 14:
+		_snap("darbe1")
+		m.player.global_position = m.palace_pos + Vector3(0, 0.3, 0)
+	if done_frame > 0 and frame == done_frame + 40:
+		_snap("darbe2")
 		return true
-	return frame > 1400
+	return frame > 2600

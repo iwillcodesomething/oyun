@@ -1834,12 +1834,19 @@ func _tutorial_frame(_delta: float) -> void:
 			_tut = -1
 			_save_set("rehber_bitti", true)
 			_play("trend", 0.0, 0.0)
+			_card_t = _t
 			if hud: hud.show_card("HAZIRSIN", "Kaos çıkar → izlenme → nüfuz\nNüfuz 40: ADAY OL\nNüfuz 70: DARBE YAP\nBaşkan ol, şehri yönet!")
 
 
 ## İlk kez gereken anda kısa açıklama kartları.
+var _card_t := -99.0
+
+
 func _cards_frame() -> void:
 	if hud == null or hud.panel != "" or _tut >= 0 or politics.actors.size() == 0:
+		return
+	# Darbe, kovalamaca ve hapis sırasında kart açılmaz; kartlar arası en az 20 sn
+	if politics.coup_actor == 0 or stars > 0 or politics.actor(0)["jail"] > 0.0 or _t - _card_t < 20.0:
 		return
 	if politics.can_candidate(0):
 		_card_once("aday", "ADAY OLABİLİRSİN", "Soldaki ADAY OL'a bas.\nSeçim her 5 dakikada bir.\nOylamada bir adaya dokun.")
@@ -1854,6 +1861,7 @@ func _card_once(key: String, title: String, body: String) -> void:
 		return
 	_cards_seen[key] = true
 	_save_set("kart_" + key, true)
+	_card_t = _t
 	hud.show_card(title, body)
 	_play("trend", -4.0, 0.0)
 
