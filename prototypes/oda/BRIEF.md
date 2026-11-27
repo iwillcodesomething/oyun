@@ -12,7 +12,7 @@ TIMEBOX:    tek sprint; sonunda tek APK + 4 soruluk test.
 KEEP IF:    "öfke attım" ≥ 4 VE kendiliğinden yeniden oynama.
 KILL IF:    ≤ 2 ya da 2 dakikadan önce bırakma.
 RETUNE IF:  tatmin var ama tek bir şey zayıf (ör. ses, kan, ezilme): tek ayarı değiştir, yeniden oynat.
-RESULT:     (test sonrası)
+RESULT:     (test sonrası) · APK build/oda-arm64.apk, form docs/test/ODA-TEST.md
 ```
 
 ## Kapsam (yalnız soruya hizmet eden)

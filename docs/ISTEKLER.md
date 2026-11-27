@@ -3,13 +3,13 @@
 ## ODA isteği (2026-11-27): proje yeniden açıldı
 | # | İstek | Durum |
 |---|---|---|
-| T1 | "asıl istediğim şey insanlara yapamadığım, içimde kalanlar" | 🔨 brief onayda |
-| T2 | İşkence makinesinde NPC'ler | 🔨 |
-| T3 | Hidrolik preste ezilenler | 🔨 |
-| T4 | "biraz sadistçe ama istiyorum" | 🔨 (kurgusal, anonim figürler; gerçek kişi yok) |
-| T5 | Biçim: 3D oda | 🔨 |
-| T6 | Seviye: kan + uzuv kopması | 🔨 |
-| T7 | Makineler: hidrolik pres, döner testere/öğütücü, elektrik/ateş çukuru, çivili duvar/top | 🔨 |
+| T1 | "asıl istediğim şey insanlara yapamadığım, içimde kalanlar" | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T2 | İşkence makinesinde NPC'ler | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T3 | Hidrolik preste ezilenler | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T4 | "biraz sadistçe ama istiyorum" | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T5 | Biçim: 3D oda | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T6 | Seviye: kan + uzuv kopması | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
+| T7 | Makineler: hidrolik pres, döner testere/öğütücü, elektrik/ateş çukuru, çivili duvar/top | ✅ test bekliyor (oda-arm64.apk, docs/test/ODA-TEST.md) |
 
 ## ÖFKE prototipi testi (2026-11-27): BIRAK (kill)
 | # | Geri bildirim | Durum |

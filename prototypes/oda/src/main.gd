@@ -139,7 +139,7 @@ func _ortam() -> void:
 		lamba.mesh = cm
 		lamba.material_override = mat(Color(1, 0.95, 0.8), 2.5)
 		lamba.position = Vector3(x, ODA.y - 0.2, 0)
-		dunya.add_child(lamba)
+		lamba.visible = false   # yukarıdan bakan kamerada sahneyi kapatıyordu
 
 
 func _kutu(size: Vector3, pos: Vector3, c: Color, katman := 1, gorunur := true) -> StaticBody3D:
