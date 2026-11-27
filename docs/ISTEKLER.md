@@ -14,17 +14,18 @@
 ## A2.1 testi sonrası (2026-11-27)
 | # | Geri bildirim | Durum |
 |---|---|---|
-| X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ✅ test bekliyor: dokunduğun yere balistik atış (ölçüm: hedefe ≤3,4 m, patlama yarıçapı 6 m); ATEŞ en yakın hedefe |
-| X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | ✅ test bekliyor: insanların içinden geçilir (ölçüm: kalabalıkta 2 sn'de 13,8/14,4 m), araç insanlara takılmaz, duvarda kayar, ağaç yuvarlak, enkaz takılmaz |
+| X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ✅ 4–5: dokunduğun yere balistik atış (ölçüm: hedefe ≤3,4 m, patlama yarıçapı 6 m); ATEŞ en yakın hedefe |
+| X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | 🟡 azaldı: insanların içinden geçilir (ölçüm: kalabalıkta 2 sn'de 13,8/14,4 m), araç insanlara takılmaz, duvarda kayar, ağaç yuvarlak, enkaz takılmaz |
 | X3 | Araçta kamera kafa karıştırıyor | ✅ test bekliyor: araçta kamera dönmez |
-| X4 | Arayüz hâlâ dandik | ⏳ A3 başında: önce görsel taslak + onay |
+| X4 | Arayüz hâlâ dandik | ⏳ A3 başında: görsel örnekler (3 tarz) → kullanıcı seçer → uygulanır |
+| X5 | Araba hâlâ 3/5: takılma, yönetim hissi, amaç yok, şehir küçük | ⏳ A3: büyük şehir + görevler; sürüş hissi ayarı |
 
 ## Yol haritası sırası (2026-11-27, onay bekliyor)
 Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda APK + test + DUR.
 
 | Sıra | Aşama | Kod | İstek | Durum |
 |---|---|---|---|---|
-| 1 | A2 · Kontrol + araç | U1 | Kontrol ve kamera kolay olsun | 🟡 test bekliyor |
+| 1 | A2 · Kontrol + araç | U1 | Kontrol ve kamera kolay olsun | ✅ telefonda 4–5 |
 | 2 | A2 | R18 | Dikey ve yatay oynanabilsin | ✅ test bekliyor |
 | 3 | A2 | R19 | POV'da etraf görünsün (geniş görüş, radar) | ✅ test bekliyor |
 | 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ✅ test bekliyor |

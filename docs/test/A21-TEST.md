@@ -60,3 +60,12 @@
 | A2 | Araba sürmek şimdi nasıl? (1–5) | |
 | A3 | Tankla dokunarak ateş etmek kolay mı? (1–5) | |
 | A4 | Telefonda rahatlık (1–5) | |
+
+### A2.2 sonuçları (2026-11-27)
+| Soru | Cevap |
+|---|---|
+| A1 Takılma | **Azaldı** (bitmedi) |
+| A2 Araba | **3** · sebepler: hâlâ takılıyor, yönetim hissi, yapılacak şey yok, şehir küçük |
+| A3 Tank dokunarak ateş | **4–5** ✅ |
+| A4 Telefonda rahatlık | **4–5** ✅ (A2.1 öncesi 1–2, A2.1'de 3) |
+| Arayüz yönü | "Örneklerle betimle, seçemedim" → Claude görsel örnekler hazırlıyor |
