@@ -132,9 +132,11 @@ func toast(text: String, color: Color) -> void:
 		_toasts.resize(3)
 
 
-func pop_number(pos: Vector3, v: int, law: bool) -> void:
-	_pops.append({"pos": pos + Vector3(randf_range(-0.6, 0.6), 2.2, 0), "text": "+" + SokakModule.fmt_views(v) + (" YASAK" if law else ""),
-		"color": Color(1, 0.55, 0.85) if law else C_TEXT, "life": 1.1, "size": 34 + mini(v / 1500, 26)})
+func pop_number(pos: Vector3, v: int, law: bool, text := "") -> void:
+	var tx := text if text != "" else "+" + SokakModule.fmt_views(v) + (" YASAK" if law else "")
+	var col := Color(0.6, 1, 0.6) if text != "" else (Color(1, 0.55, 0.85) if law else C_TEXT)
+	_pops.append({"pos": pos + Vector3(randf_range(-0.6, 0.6), 2.2, 0), "text": tx,
+		"color": col, "life": 1.1, "size": 34 + mini(v / 1500, 26)})
 
 
 func flash(c: Color, text: String) -> void:
@@ -254,6 +256,7 @@ func _draw() -> void:
 		if me["kayyum"] > 0.0:
 			_txt("KAYYUM %s" % _mmss(me["kayyum"]), Vector2(28, y + 80), 24, Color(1, 0.5, 0.4))
 		_txt("PARA %d" % int(me["para"]), Vector2(200, y + 26), 22, Color(C_TEXT, 0.6))
+		_txt("TAKİPÇİ %d" % int(mod.followers.get(0, 0)), Vector2(28, y + 80 + (26 if me["kayyum"] > 0.0 else 0)), 26, Color(0.6, 1, 0.6))
 	# Orta üst: başkan + seçim
 	if have_pol:
 		_txt("BAŞKAN", Vector2(vs.x / 2, 40), 20, Color(C_TEXT, 0.6), HORIZONTAL_ALIGNMENT_CENTER)
@@ -294,6 +297,13 @@ func _draw() -> void:
 		_txt("KAOS ÇIKAR · NÜFUZ TOPLA · BAŞKAN OL", Vector2(vs.x / 2, cy + 80), 26, Color(C_TEXT, k3), HORIZONTAL_ALIGNMENT_CENTER)
 	elif have_pol:
 		_txt("YASA: " + String(pol.law["text"]).to_upper(), Vector2(vs.x / 2, vs.y - 24), 20, Color(1, 0.55, 0.85, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 6)
+	# Kenar okları: saray (darbe yapabiliyorsan / darbedeysen), darbeci (başkansan)
+	if have_pol and mod.cam and pol.actor(0)["jail"] <= 0.0:
+		if pol.can_coup(0) or pol.coup_actor == 0:
+			_edge_arrow(mod.palace_pos + Vector3(0, 2, 0), C_GOLD, "SARAY", vs)
+		if pol.coup_actor > 0 and pol.is_president(0):
+			var cb := mod._bot_node(pol.coup_actor)
+			if cb: _edge_arrow(cb.global_position + Vector3(0, 2, 0), Color(1, 0.35, 0.3), "DARBECİ", vs)
 	# Hapis
 	if have_pol and pol.actor(0)["jail"] > 0.0:
 		draw_rect(Rect2(0, vs.y * 0.62, vs.x, 90), Color(C_INK, 0.75))
@@ -412,3 +422,28 @@ func _draw_admin(vs: Vector2) -> void:
 		pol.dawn_op(0, _selected.duplicate())
 		_selected.clear(), 28)
 	_pill(Rect2(vs.x / 2 - 130, vs.y - 230, 260, 64), "KAPAT", Color(0.4, 0.4, 0.45), true, func(): panel = "", 28)
+
+
+## Hedef ekrandaysa üstünde, değilse ekran kenarında ok + yazı.
+func _edge_arrow(world_pos: Vector3, col: Color, label: String, vs: Vector2) -> void:
+	var behind := mod.cam.is_position_behind(world_pos)
+	var sp := mod.cam.unproject_position(world_pos)
+	var center := vs / 2
+	var margin := Rect2(60, 260, vs.x - 120, vs.y - 520)
+	if not behind and margin.has_point(sp):
+		var bob := sin(_t * 6.0) * 8.0
+		var tip := sp + Vector2(0, -20 + bob)
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-22, -36), tip + Vector2(22, -36)]), col)
+		_txt(label, tip + Vector2(0, -46), 24, col, HORIZONTAL_ALIGNMENT_CENTER, 8)
+		return
+	var dir := (sp - center)
+	if behind: dir = -dir
+	if dir.length() < 1.0: dir = Vector2.UP
+	dir = dir.normalized()
+	# kenara izdüşür
+	var tx := (margin.size.x / 2) / maxf(absf(dir.x), 0.001)
+	var ty := (margin.size.y / 2) / maxf(absf(dir.y), 0.001)
+	var p := margin.get_center() + dir * minf(tx, ty)
+	var perp := Vector2(-dir.y, dir.x)
+	draw_colored_polygon(PackedVector2Array([p + dir * 30, p - dir * 10 + perp * 22, p - dir * 10 - perp * 22]), col)
+	_txt(label, p - dir * 50 + Vector2(0, 8), 22, col, HORIZONTAL_ALIGNMENT_CENTER, 8)

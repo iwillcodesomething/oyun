@@ -60,6 +60,13 @@ var tv_pos := Vector3(-18, 0, 18)
 var karakol_pos := Vector3(19, 0, 19)
 var cell_pos := Vector3(12, 0, 16)
 const PALACE_R := 4.5
+const CITIZENS := 22
+var followers := {}        # lider id → takipçi sayısı (her kare)
+var _respawn_t := 0.0
+var _fan_t := 0.0
+var statue: RigidBody3D
+var tv_label: Label3D
+var guards: Array = []
 var _law_acc := 0.0
 var _jail_shown := false
 
@@ -199,7 +206,7 @@ func _build() -> void:
 	world.add_child(cam)
 	cam.current = true
 	_place_camera(1.0)
-	for i in 10:
+	for i in CITIZENS:
 		_spawn_citizen()
 	politics.setup(seed_value if seed_value != 0 else 1)
 	politics.toast.connect(func(tx, c): if hud: hud.toast(tx, c))
@@ -216,6 +223,8 @@ func _build() -> void:
 		b.setup(i, String(a["name"]), String(a["kind"]), self)
 		b.global_position = Vector3(rng.randf_range(-10, 10), 0.3, rng.randf_range(-10, 10))
 		bots.append(b)
+	_raise_statue(politics.president)
+	_update_tv()
 	# Ses
 	for k in SFX:
 		_streams[k] = load(SFX[k])
@@ -416,6 +425,7 @@ func _landmarks() -> void:
 	var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = cyl; sb.add_child(cs); world.add_child(sb)
 	sb.position = tv_pos + Vector3(0, 10, 0)
 	_sign("TV", tv_pos + Vector3(0, 22.5, 0), Color(1, 0.4, 0.4))
+	tv_label = _sign("", tv_pos + Vector3(0, 12, 0), Color(1, 0.85, 0.3), 100)
 	# Karakol: lacivert bina + mavi tepe lambası; yanında parmaklıklı nezarethane
 	var kb := BoxMesh.new(); kb.size = Vector3(7, 4.5, 6)
 	_mesh(kb, karakol_pos + Vector3(0, 2.25, 0), Color(0.2, 0.28, 0.55))
@@ -471,7 +481,7 @@ func _props() -> void:
 	# Kavşakta yol çalışması: koniler
 	for i in 8:
 		var a := i * TAU / 8.0
-		_add_prop("koni", Vector3(cos(a) * 2.6, 0, sin(a) * 2.6))
+		_add_prop("koni", Vector3(cos(a) * 5.0, 0, sin(a) * 5.0))
 	# Çöp torbaları ve sandıklar
 	for p in [Vector3(-11, 0, -8), Vector3(-11.6, 0, -8.6), Vector3(12, 0, 11), Vector3(-6, 0, -13)]:
 		_add_prop("torba", p, rng.randf() * TAU)
@@ -486,7 +496,7 @@ func _props() -> void:
 	_add_prop("sedan", Vector3(-2.3, 0.35, 26), PI)
 
 
-func _spawn_citizen() -> void:
+func _spawn_citizen(at_edge := false) -> void:
 	var c := SokakNpc.new()
 	world.add_child(c)
 	c.setup("vatandas", player, rng)
@@ -494,6 +504,9 @@ func _spawn_citizen() -> void:
 	var along := rng.randf_range(-24, 24)
 	var off := rng.randf_range(6, 10) * (1 if rng.randi() % 2 == 0 else -1)
 	c.global_position = (Vector3(along, 0.2, off) if side < 2 else Vector3(off, 0.2, along))
+	if at_edge:   # yeniden doğan: bir yol ucundan yürüyerek girer
+		var e: Vector3 = [Vector3(5, 0.2, 33), Vector3(-5, 0.2, -33), Vector3(33, 0.2, -5), Vector3(-33, 0.2, 5)][rng.randi() % 4]
+		c.global_position = e
 	npcs.append(c)
 
 
@@ -524,6 +537,7 @@ func _physics_process(delta: float) -> void:
 	# Politika: zaman, hapis, darbe
 	politics.update(delta)
 	_politics_frame(delta)
+	_crowd_frame(delta)
 	# Dans: her zaman şov (izlenme); günün yasası dans ise ×2 ve ısı
 	if player.dancing:
 		_dance_acc += delta
@@ -631,14 +645,23 @@ func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, 
 		combo += 1
 		max_combo = maxi(max_combo, combo)
 	var filming := 0
+	var watchers: Array = []
 	for n in npcs:
 		var c := n as SokakNpc
 		if c.global_position.distance_to(pos) < 18.0:
 			c.notice(pos, big)
-		if c.state == SokakNpc.S.FILM:
+			if c.state == SokakNpc.S.FILM:
+				watchers.append(c)
+		if c.state == SokakNpc.S.FILM or (c.state == SokakNpc.S.FOLLOW and c.leader_id == 0):
 			filming += 1
 	var mult := (1.0 + 0.35 * filming) * (1.0 + 0.25 * mini(combo, 8)) * (2.0 if law else 1.0)
 	var v := int(base * mult)
+	# Hayranlık: seni çekenler takipçin olabilir
+	if politics.actors.size() > 0 and kind != "push":
+		var amt := clampf(v / 5000.0, 0.06, 0.9)
+		for c2 in watchers:
+			if (c2 as SokakNpc).admire(0, player, amt, "Sen"):
+				_on_new_follower(0, c2)
 	live += v
 	heat = minf(HEAT_MAX, heat + h * (2.0 if law else 1.0))
 	if hud and v >= 400:
@@ -855,6 +878,7 @@ func _on_caught(_who: Node) -> void:
 		return   # bu zabıta darbeci botu kovalıyor
 	if politics.coup_actor == 0:
 		politics.fail_coup("YAKALANDI")
+	_scatter_followers(0, 0.3)
 	_play("caught", 2.0, 0.0)
 	_trauma = 1.0
 	player.knock((_who as Node3D).global_position, 6.0, 2.0)
@@ -1022,7 +1046,12 @@ func _politics_frame(delta: float) -> void:
 	if politics.coup_actor >= 0:
 		var who: Node3D = player if politics.coup_actor == 0 else _bot_node(politics.coup_actor)
 		if who:
-			politics.coup_tick(delta, in_palace(who))
+			var crowd := 0
+			for n in npcs:
+				var c := n as SokakNpc
+				if c.state == SokakNpc.S.FOLLOW and c.leader_id == politics.coup_actor and in_palace(c):
+					crowd += 1
+			politics.coup_tick(delta, in_palace(who), minf(3.0, 1.0 + crowd * 0.2))
 			if politics.coup_actor == 0 and in_palace(player):
 				heat = maxf(heat, STAR_AT[1] + 1.0)   # darbe: polis gelir
 				calm = 0.0
@@ -1037,6 +1066,20 @@ func _bot_node(id: int) -> SokakBot:
 
 func _on_jailed(ids: Array, by_op: bool) -> void:
 	for id in ids:
+		if id == 0 and by_op and _followers_near(0, player.global_position, 7.0).size() >= 6:
+			# Halk engelledi: takipçilerden ikisi içeri girer, sen kurtulursun
+			politics.actor(0)["jail"] = 0.0
+			var near := _followers_near(0, player.global_position, 7.0)
+			for k in 2:
+				(near[k] as SokakNpc).unfollow()
+				(near[k] as SokakNpc).bonk(player.global_position, 4.0)
+			_play("trend", 0.0, 0.0)
+			_trauma = 0.6
+			if hud: hud.flash(Color(0.2, 0.55, 0.25), "HALK ENGELLEDİ")
+			politics.gain(0, 8.0)
+			_event("halk", player.global_position, V_FLIP, 4.0, true)
+			continue
+		_scatter_followers(id, 0.5)
 		if id == 0:
 			player.knock(player.global_position, 0.0, 0.5)
 			if player.held:
@@ -1086,6 +1129,20 @@ func _on_coup_ended(id: int, success: bool) -> void:
 
 func _on_president_changed(id: int, _how: String) -> void:
 	_play("upload", 0.0, 0.0)
+	_topple_statue(id == 0)
+	get_tree().create_timer(1.2).timeout.connect(func(): _raise_statue(id))
+	_update_tv()
+	for g in guards:
+		if is_instance_valid(g): (g as SokakNpc).dismiss()
+	guards.clear()
+	if id == 0:
+		for i in 2:
+			var z := SokakNpc.new()
+			world.add_child(z)
+			z.setup("zabita", player, rng)
+			z.global_position = player.global_position + Vector3(2 - i * 4, 0.3, 3)
+			z.follow(0, player, "")
+			guards.append(z)
 	if id == 0:
 		heat = 0.0
 		for u in units:
@@ -1102,3 +1159,160 @@ func player_candidate() -> void:
 func player_coup() -> void:
 	if politics.start_coup(0):
 		if hud: hud.toast("SARAYA KOŞ, HALKAYI 20 SN TUT", Color(1, 0.85, 0.3))
+
+
+# --- Takipçiler, heykel, korumalar (Sprint 3A.1b) ------------------------------------------------
+func _followers_near(id: int, at: Vector3, r: float) -> Array:
+	var out: Array = []
+	for n in npcs:
+		var c := n as SokakNpc
+		if c.state == SokakNpc.S.FOLLOW and c.leader_id == id and c.global_position.distance_to(at) < r:
+			out.append(c)
+	return out
+
+
+func _on_new_follower(id: int, c: SokakNpc) -> void:
+	politics.gain(id, 4.0)
+	if id == 0:
+		_play("coin", -6.0, 0.15)
+		if hud: hud.pop_number(c.global_position, 0, false, "+TAKİPÇİ")
+
+
+## Lider içeri girdi / yakalandı: takipçilerin bir kısmı dağılır.
+func _scatter_followers(id: int, frac: float) -> void:
+	var mine: Array = []
+	for n in npcs:
+		var c := n as SokakNpc
+		if c.state == SokakNpc.S.FOLLOW and c.leader_id == id:
+			mine.append(c)
+	var k := int(ceil(mine.size() * frac))
+	for i in k:
+		(mine[i] as SokakNpc).unfollow()
+	if id == 0 and k > 0 and hud:
+		hud.toast("%d TAKİPÇİ DAĞILDI" % k, Color(1, 0.6, 0.4))
+
+
+func _crowd_frame(delta: float) -> void:
+	# Takipçi sayıları ve pasif nüfuz
+	followers.clear()
+	for n in npcs:
+		var c := n as SokakNpc
+		if c.state == SokakNpc.S.FOLLOW and c.role == "vatandas":
+			followers[c.leader_id] = int(followers.get(c.leader_id, 0)) + 1
+	for id in followers:
+		politics.gain(id, 0.03 * followers[id] * delta)
+	# Botların mitingi ve kaosu da hayran toplar (2 sn'de bir)
+	_fan_t -= delta
+	if _fan_t <= 0.0:
+		_fan_t = 2.0
+		for b in bots:
+			var bt := b as SokakBot
+			if not is_instance_valid(bt) or bt.state != SokakBot.S.RALLY:
+				continue
+			for n in npcs:
+				var c := n as SokakNpc
+				if c.global_position.distance_to(bt.global_position) < 9.0:
+					c.admire(bt.id, bt, 0.18, String(politics.actor(bt.id)["name"]))
+	# Kalabalık seni korur: peşindeki zabıtayı devirir
+	for u in units:
+		if u is SokakNpc:
+			var z := u as SokakNpc
+			if z.state != SokakNpc.S.CHASE or z.chase_target != null or z.tackle_cd > 0.0:
+				continue
+			if z.global_position.distance_to(player.global_position) > 4.0:
+				continue
+			var mob := _followers_near(0, z.global_position, 4.0)
+			if mob.size() >= 3:
+				z.tackle_cd = 6.0
+				z.bonk((mob[0] as Node3D).global_position, 7.0)
+				_play("punch", 0.0)
+				_trauma = minf(1.0, _trauma + 0.3)
+				if hud: hud.toast("TAKİPÇİLERİN ZABITAYI DEVİRDİ", Color(0.6, 1, 0.6))
+				_event("mob", z.global_position, V_BONK_ZABITA, 6.0)
+	# Korumalar: başkanken sana darbe yapan botu yakalar
+	if politics.coup_actor > 0 and politics.is_president(0):
+		var cb := _bot_node(politics.coup_actor)
+		if cb:
+			for g in guards:
+				if is_instance_valid(g) and (g as SokakNpc).global_position.distance_to(cb.global_position) < 2.0:
+					politics.fail_coup("KORUMALARA YAKALANDI")
+					break
+	# Eksilen vatandaşlar yol uçlarından yeniden gelir
+	_respawn_t -= delta
+	if _respawn_t <= 0.0:
+		_respawn_t = 4.0
+		var cnt := npcs.filter(func(n): return (n as SokakNpc).role == "vatandas").size()
+		if cnt < CITIZENS:
+			_spawn_citizen(true)
+
+
+func _stone(root: Node) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.78, 0.76, 0.7)
+	m.roughness = 0.9
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = m
+
+
+## Meydana başkanın dev heykeli dikilir (yerden yükselir).
+func _raise_statue(id: int) -> void:
+	if world == null:
+		return
+	var st := RigidBody3D.new()
+	st.mass = 4000.0
+	st.freeze = true
+	var model_name: String = "character-male-a" if id == 0 else SokakBot.MODELS[(id - 1) % SokakBot.MODELS.size()]
+	var m: Node3D = SokakProp.model("res://assets/kenney3d/chars/%s.glb" % model_name).instantiate()
+	m.scale = Vector3.ONE * 9.0
+	m.position.y = 1.2
+	st.add_child(m)
+	_stone(m)
+	var ped := MeshInstance3D.new()
+	var pm := BoxMesh.new(); pm.size = Vector3(3.2, 1.2, 3.2)
+	ped.mesh = pm
+	ped.material_override = _mat(Color(0.6, 0.58, 0.55))
+	ped.position.y = 0.6
+	st.add_child(ped)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new(); bs.size = Vector3(3.2, 7.2, 3.2)
+	cs.shape = bs
+	cs.position.y = 3.6
+	st.add_child(cs)
+	var plate := Label3D.new()
+	plate.text = ("SEN" if id == 0 else String(politics.actor(id)["name"])).to_upper()
+	plate.font = FONT
+	plate.font_size = 90
+	plate.outline_size = 18
+	plate.modulate = Color(1, 0.85, 0.3)
+	plate.pixel_size = 0.01
+	plate.position = Vector3(0, 0.6, 1.65)
+	st.add_child(plate)
+	world.add_child(st)
+	st.global_position = Vector3(0, -7.5, 0)
+	statue = st
+	var tw := create_tween()
+	tw.tween_property(st, "global_position", Vector3(0, 0, 0), 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_play("boom2", -6.0, 0.0)
+	_trauma = minf(1.0, _trauma + 0.4)
+
+
+## Eski başkanın heykeli devrilir (darbe / seçim kaybı).
+func _topple_statue(by_player: bool) -> void:
+	if statue == null or not is_instance_valid(statue):
+		return
+	var st := statue
+	statue = null
+	st.freeze = false
+	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+	st.apply_impulse(dir * st.mass * 3.0, Vector3(0, 6.0, 0))
+	_play("crunch", 3.0, 0.0)
+	_trauma = minf(1.0, _trauma + 0.6)
+	_burst(Vector3(0, 2, 0), Color(0.85, 0.82, 0.75), 40, 6.0, 0.5)
+	if by_player:
+		_event("heykel", Vector3(0, 1, 0), V_FLIP * 2, 0.0, true)
+	get_tree().create_timer(7.0).timeout.connect(func(): if is_instance_valid(st): st.queue_free())
+
+
+func _update_tv() -> void:
+	if tv_label:
+		tv_label.text = "BAŞKAN\n" + ("SEN" if politics.is_president(0) else politics.president_name().to_upper())

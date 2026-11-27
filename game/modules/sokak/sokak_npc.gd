@@ -5,7 +5,7 @@ extends CharacterBody3D
 
 signal caught_player(npc: SokakNpc)
 
-enum S { WALK, FILM, FLEE, DOWN, CHASE, LEAVE }
+enum S { WALK, FILM, FLEE, DOWN, CHASE, LEAVE, FOLLOW }
 
 const CITIZEN_MODELS := ["character-female-a", "character-female-b", "character-female-c", "character-female-d",
 	"character-female-e", "character-female-f", "character-male-b", "character-male-c", "character-male-d", "character-male-e"]
@@ -16,6 +16,15 @@ const GRAVITY := 22.0
 
 var role := "vatandas"   # "vatandas" | "zabita"
 var chase_target: Node3D   # null: oyuncuyu kovalar; dolu: darbeci botu kovalar
+## Takipçi (Sprint 3A.1b): kaosunu çektiği kişinin hayranı olur, pankartla peşinden yürür.
+var leader: Node3D
+var leader_id := -1
+var fan := 0.0
+var fan_of := -1
+var sign_label: Label3D
+var _slot := Vector3.ZERO
+var tackle_cd := 0.0
+const PLAYER_SIGNS := ["KAHRAMAN!", "SENİNLEYİZ", "BAŞKAN SEN OL", "KAOS SENSİN", "DEVAM!"]
 var state := S.WALK
 var target := Vector3.ZERO
 var timer := 0.0
@@ -104,6 +113,16 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 		rec.position = Vector3(0, 2.35, 0)
 		rec.visible = false
 		add_child(rec)
+		sign_label = Label3D.new()
+		sign_label.font = SokakModule.FONT
+		sign_label.font_size = 54
+		sign_label.outline_size = 14
+		sign_label.modulate = Color(1, 0.85, 0.3)
+		sign_label.pixel_size = 0.006
+		sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign_label.position = Vector3(0, 2.5, 0)
+		sign_label.visible = false
+		add_child(sign_label)
 		_pick_target(rng)
 
 
@@ -116,9 +135,47 @@ func _pick_target(rng: RandomNumberGenerator) -> void:
 	timer = rng.randf_range(4.0, 9.0)
 
 
+## Hayranlık biriktir; 1'e ulaşınca takipçi olur. true: yeni takipçi.
+func admire(id: int, node: Node3D, amount: float, name_: String) -> bool:
+	if role != "vatandas" or state == S.FOLLOW or state == S.DOWN or node == null:
+		return false
+	if fan_of != id:
+		fan_of = id
+		fan = 0.0
+	fan += amount
+	if fan >= 1.0:
+		follow(id, node, name_)
+		return true
+	return false
+
+
+func follow(id: int, node: Node3D, name_: String) -> void:
+	state = S.FOLLOW
+	leader = node
+	leader_id = id
+	fan = 0.0
+	var a := randf() * TAU
+	_slot = Vector3(cos(a), 0, sin(a)) * randf_range(2.2, 4.8)
+	if sign_label:
+		sign_label.text = PLAYER_SIGNS[randi() % PLAYER_SIGNS.size()] if id == 0 else name_.to_upper() + "!"
+		sign_label.visible = true
+
+
+func unfollow() -> void:
+	if state != S.FOLLOW:
+		return
+	leader = null
+	leader_id = -1
+	fan_of = -1
+	state = S.WALK
+	timer = 0.0
+	if sign_label:
+		sign_label.visible = false
+
+
 ## Kaos gördü: telefonu çıkar.
 func notice(at: Vector3, big: bool) -> void:
-	if role != "vatandas" or state == S.DOWN:
+	if role != "vatandas" or state == S.DOWN or state == S.FOLLOW:
 		return
 	if big and global_position.distance_to(at) < 7.0:
 		state = S.FLEE
@@ -136,6 +193,8 @@ func bonk(from: Vector3, power: float) -> void:
 	d.y = 0
 	d = d.normalized() if d.length() > 0.01 else Vector3.FORWARD
 	velocity = d * power + Vector3.UP * power * 0.5
+	if state == S.FOLLOW:
+		unfollow()
 	state = S.DOWN
 	timer = 2.8 if role == "vatandas" else 3.2
 
@@ -168,6 +227,19 @@ func _physics_process(delta: float) -> void:
 			else:
 				want = d.normalized() * WALK_SPEED
 				a = "walk"
+		S.FOLLOW:
+			if leader == null or not is_instance_valid(leader):
+				unfollow()
+			else:
+				var goal := leader.global_position + _slot
+				var d5 := goal - global_position
+				d5.y = 0
+				if d5.length() > 1.0:
+					want = d5.normalized() * minf(8.5, 2.0 + d5.length() * 1.6)
+					a = "sprint" if d5.length() > 3.0 else "walk"
+				else:
+					face = leader.global_position - global_position
+					a = "emote-yes" if role == "vatandas" else "idle"
 		S.FILM:
 			if player:
 				face = player.global_position - global_position
@@ -229,7 +301,8 @@ func _physics_process(delta: float) -> void:
 		face = want
 	if face.length() > 0.1 and model:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(face.x, face.z), minf(1.0, delta * 8.0))
-	filming_weight = move_toward(filming_weight, 1.0 if state == S.FILM else 0.0, delta * 2.0)
+	filming_weight = move_toward(filming_weight, 1.0 if state == S.FILM or state == S.FOLLOW else 0.0, delta * 2.0)
+	tackle_cd = maxf(0.0, tackle_cd - delta)
 	if phone:
 		phone.visible = state == S.FILM
 		phone.rotation.y = model.rotation.y

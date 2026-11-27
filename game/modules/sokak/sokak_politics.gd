@@ -97,6 +97,8 @@ func can_coup(id: int) -> bool:
 
 ## Nüfuz kazancı (kayyum altındaysa yarısı).
 func gain(id: int, amount: float) -> void:
+	if id < 0 or id >= actors.size():
+		return
 	var a: Dictionary = actors[id]
 	var k := 0.5 if a["kayyum"] > 0.0 else 1.0
 	a["nufuz"] = clampf(a["nufuz"] + amount * k, 0.0, 150.0)
@@ -242,11 +244,11 @@ func start_coup(id: int) -> bool:
 
 
 ## Darbeci sarayda duruyorsa her karede çağrılır.
-func coup_tick(delta: float, in_palace: bool) -> void:
+func coup_tick(delta: float, in_palace: bool, crowd_mult := 1.0) -> void:
 	if coup_actor < 0:
 		return
 	if in_palace:
-		coup_progress += delta * (1.0 + repression * 0.1)
+		coup_progress += delta * (1.0 + repression * 0.1) * crowd_mult
 	if coup_progress >= COUP_HOLD:
 		var id := coup_actor
 		coup_actor = -1
