@@ -68,6 +68,14 @@ func test_sidewalk_near_stays_close() -> bool:
 		if p.distance_to(c) > 100.0 or SokakCity.on_road(p) or not SokakCity.on_island(p):
 			bad += 1
 	t.eq(bad, 0, "kaldırım noktası yakın, yolda değil, adada")
+	# küçük yarıçapta bile sabit noktaya düşmez (taksi inişi)
+	var far := 0
+	for i in 100:
+		var c2 := Vector3(r.randf_range(-800, 800), 0, r.randf_range(-800, 800))
+		var q := SokakCity.sidewalk_near(r, c2, 0.0, 10.0)
+		if q.distance_to(c2) > 40.0 or SokakCity.on_road(q):
+			far += 1
+	t.eq(far, 0, "dar yarıçapta kaldırım yakın ve yolda değil")
 	return true
 
 

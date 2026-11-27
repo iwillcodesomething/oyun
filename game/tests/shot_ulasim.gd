@@ -63,6 +63,7 @@ func _process(_d: float) -> bool:
 		"taksi_bekle":
 			if el == 20: _snap("taksi_geliyor")
 			if m.riding():
+				print("taksiye binildi: ", m.player.global_position.round(), " rota ", m.transit.taxi.get("path"))
 				_go("taksi_yolda")
 			elif el > 1200:
 				fails.append("taksi gelmedi"); _go("tramvay")
@@ -70,7 +71,7 @@ func _process(_d: float) -> bool:
 			if el == 60: _snap("taksi_yolculuk")
 			if not m.riding():
 				var d := m.player.global_position.distance_to(Vector3(600, 0, -100))
-				print("taksi vardı, hedefe uzaklık %.1f m, süre %d kare" % [d, el])
+				print("taksi vardı, hedefe uzaklık %.1f m, süre %d kare, oyuncu %s, taksi aşaması %s" % [d, el, str(m.player.global_position.round()), str(m.transit.taxi.get("phase"))])
 				if d > 30.0: fails.append("taksi hedefe varmadı")
 				_snap("taksi_vardi")
 				_go("tramvay")

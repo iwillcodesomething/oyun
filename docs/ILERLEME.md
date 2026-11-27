@@ -155,7 +155,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [ ] Yan fırsatlar + kepçe/rüşvet kartı (Z14)
 - [ ] Arayüz sadeleştirme: paneller ≤3 seçenek, kart kuyruğu altta (Z15)
 - [x] 2×2 km chunk'lı prosedürel şehir, 8 semt, kalabalık oyuncu çevresinde, araba 13 m/sn (Z2–Z4); trafik 2. adımda
-- [ ] Mini harita + GPS, taksi/dolmuş, metro/tramvay (Z5–Z8)
+- [x] Mini harita + GPS (yerde kırmızı şerit), tam harita (taksi + işaretle), taksi, dolmuş (D–B) ve tramvay (K–G) hatları, trafik (12 araç, kaza = izlenme) (Z5–Z8)
 - [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)
 - [ ] 3D düzenlenebilir ev içi + gizli oda + görünür ev araması (Z11)
 - [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR

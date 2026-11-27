@@ -1152,7 +1152,7 @@ func _transit_info(vs: Vector2) -> void:
 	if t == "":
 		return
 	var w := _w(F_HEAD, t, 22) + 30
-	var y := _top() + 2 + (42.0 if mod.politics.actors.size() > 0 and mod.politics.coup_actor == 0 else 0.0)
+	var y := vs.y - 470.0     # düğmelerin üstü: üst şeritteki çiplerle çakışmaz
 	draw_rect(Rect2(vs.x / 2 - w / 2, y, w, 38), INK)
 	draw_rect(Rect2(vs.x / 2 - w / 2, y, 6, 38), GOLD)
 	_h(t, Vector2(vs.x / 2 + 3, y + 28), 22, PAPER, HORIZONTAL_ALIGNMENT_CENTER)

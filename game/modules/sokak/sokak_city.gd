@@ -154,7 +154,14 @@ static func sidewalk_near(r: RandomNumberGenerator, center: Vector3, rmin: float
 			q = Vector3(p.x, 0, roundf(p.z / ROAD) * ROAD + off)
 		if maxf(absf(q.x), absf(q.z)) < RING - 2.0 and q.distance_to(center) <= rmax + 15.0:
 			return q
-	return Vector3(6, 0, 6)
+	# Yedek: en yakın yolun kaldırımı (asla sabit bir noktaya düşme: istemsiz ışınlanma olur)
+	var sr := snap_to_road(center)
+	var off := Vector3(6.5, 0, 0) if road_dist(sr.x) < 0.01 else Vector3(0, 0, 6.5)
+	if road_dist(sr.x) < 0.01 and road_dist(sr.z) < 9.0:
+		sr.z += 12.0
+	elif road_dist(sr.z) < 0.01 and road_dist(sr.x) < 9.0:
+		sr.x += 12.0
+	return sr + off
 
 
 # --- Kalıcı kurulum ----------------------------------------------------------------------------
