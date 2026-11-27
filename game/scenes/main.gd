@@ -2,6 +2,7 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
+	"sokak": "Kural Dışı 3D · his prototipi",
 	"kural": "Kural Dışı · his prototipi",
 	"climb": "Aday 1 · Tırmanış",
 	"runner": "Aday 2 · Ritim koşusu",
@@ -13,6 +14,7 @@ const MODULE_SETTING := "prototip/module"
 const LOCK_TEXT := "Cihaz saati değişti. Günün turu ve seri bugün kilitli. Serbest tur açık."
 
 var startup_ms := 0
+var bg: ColorRect
 var module_id := "climb"
 var mode := "free"
 var seed_value := 0
@@ -36,11 +38,11 @@ var _last_near: Dictionary = {}
 
 func _ready() -> void:
 	startup_ms = Time.get_ticks_msec()
-	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "kural"))
+	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "sokak"))
 	if not MODULES.has(module_id):
-		module_id = "kural"
+		module_id = "sokak"
 	get_tree().set_quit_on_go_back(false)
-	var bg := ColorRect.new()
+	bg = ColorRect.new()
 	bg.color = Color(0.07, 0.07, 0.08)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -157,6 +159,7 @@ func _make_module(id: String) -> RoundModule:
 		"runner": return RunnerModule.new()
 		"orbit": return OrbitModule.new()
 		"kural": return KuralModule.new()
+		"sokak": return SokakModule.new()
 		_: return ClimbModule.new()
 
 
@@ -177,6 +180,7 @@ func _start(p_mode: String) -> void:
 		seed_value = Time.get_ticks_usec() % DailySeed.USER_SEED_MAX
 		rules.merge(Meta.game.free_mode_rules())
 	current_module = _make_module(module_id)
+	bg.visible = not current_module.has_method("is_3d")
 	add_child(current_module)
 	move_child(current_module, 1)
 	director.reset(runner.clock)

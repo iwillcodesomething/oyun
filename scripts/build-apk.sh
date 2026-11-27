@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prototip debug APK'larını üretir: her prototip ayrı uygulama (aynı anda kurulabilir).
-#   build/prototip-kural-disi.apk       (Kural Dışı · his prototipi, varsayılan)
+#   build/prototip-kural-disi-3d.apk    (Kural Dışı 3D · his prototipi, varsayılan)
 # Seçenek: --eski → Sprint 2'de reddedilen adayları da üretir (aday1-tirmanis, aday2-kosu, aday4-donus).
 # Ortam: ARM64_ONLY=1 → yalnızca arm64-v8a (yaklaşık yarı boyut; S25+ gibi 64 bit telefonlarda test için).
 # Seçenek: --vulkan → ek olarak Kural Dışı'nın Vulkan (Mobile) arka uçlu karşılaştırma APK'sı.
@@ -43,14 +43,17 @@ build_variant() {
   rm -rf "${W:?}"
 }
 
-build_variant kural kural-disi "Kural Dışı" kural gl_compatibility
+build_variant sokak kural-disi-3d "Kural Dışı 3D" sokak gl_compatibility
+if [ "${1:-}" = "--eski" ]; then
+  build_variant kural kural-disi "Kural Dışı" kural gl_compatibility
+fi
 if [ "${1:-}" = "--eski" ]; then
   build_variant climb  aday1-tirmanis "P2 Aday 1 Tırmanış" aday1 gl_compatibility
   build_variant runner aday2-kosu     "P2 Aday 2 Koşu"     aday2 gl_compatibility
   build_variant orbit  aday4-donus    "P2 Aday 4 Dönüş"    aday4 gl_compatibility
 fi
 if [ "${1:-}" = "--vulkan" ]; then
-  build_variant kural kural-vulkan "Kural Dışı Vulkan" kuralv mobile
+  build_variant sokak kural-3d-vulkan "Kural Dışı 3D Vulkan" sokakv mobile
 fi
 
 # Doğrulama: hedef/minimum API, izin, bildirim alıcısı, imza

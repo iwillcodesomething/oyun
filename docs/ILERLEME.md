@@ -17,11 +17,18 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 
 ## Adımlar
 - [x] Konsept ve ROADMAP güncellemesi
-- [ ] Asset'ler (3D GLB, ses, müzik, font) + CREDITS.md
-- [ ] Sahne: mahalle, oyuncu, kamera, joystick + düğmeler
-- [ ] Fizik eşyalar, tut/fırlat, karpuz parçalanma, oyun hissi
-- [ ] Vatandaş (çekme), izlenme ve video yükleme
-- [ ] Aranma: zabıta, polis, tank
-- [ ] Gündem görevleri, HUD, tur sonu
+- [x] Asset'ler (3D GLB, ses, müzik, font) + CREDITS.md
+- [x] Sahne: mahalle, oyuncu, kamera, joystick + düğmeler (ilk sürüm yazıldı, görsel kontrol sürüyor)
+- [x] Fizik eşyalar, tut/fırlat, karpuz parçalanma, oyun hissi (ilk sürüm)
+- [x] Vatandaş (çekme), izlenme ve video yükleme (ilk sürüm)
+- [x] Aranma: zabıta, polis, tank (ilk sürüm)
+- [x] Gündem görevleri, HUD, tur sonu (ilk sürüm)
 - [ ] Testler, ekran görüntüsü kontrolü, performans
 - [ ] APK (arm64) + test formu → DUR
+
+## Durum notu (2026-11-27, oturum içi)
+- Dosyalar: `game/modules/sokak/` → sokak_module.gd (dünya, izlenme, aranma, his), sokak_player.gd, sokak_npc.gd (vatandaş/zabıta), sokak_vehicle.gd (polis/tank), sokak_prop.gd (fizik eşya, karpuz dilimleri), sokak_hud.gd (joystick, düğmeler, HUD).
+- main.gd: varsayılan modül `sokak`; 3D modülde arka plan ColorRect gizlenir. Jolt fizik açık.
+- Görsel/akış kontrolü: `xvfb-run -a godot --path game --resolution 720x1280 --script res://tests/shot_sokak.gd -- <klasör> 30,240,600` (bot oynar, ekran görüntüsü + durum satırı).
+- Kurulu olmayan skill'ler: camera-systems, game-ai, input-systems (router listeliyor, klasör yok); bu kısımlar bilgiyle yazıldı.
+- Sıradaki: ekran görüntüsünü incele → düzelt → test_sokak.gd → `ARM64_ONLY=1 scripts/build-apk.sh` → test formu → DUR.

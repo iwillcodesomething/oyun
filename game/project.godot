@@ -38,10 +38,11 @@ pointing/emulate_touch_from_mouse=true
 [physics]
 
 common/physics_ticks_per_second=60
+3d/physics_engine="Jolt Physics"
 
 [prototip]
 
-module="kural"
+module="sokak"
 
 [rendering]
 

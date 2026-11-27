@@ -1,0 +1,816 @@
+class_name SokakModule
+extends RoundModule
+## "Kural Dışı 3D" his prototipi (docs/KONSEPT-KURAL-DISI-3D.md).
+## 3 dakikalık gün: absürt kaos çıkar, vatandaşlar telefonla çeker → izlenme.
+## Kaos "canlı" videoda birikir; ortalık sakinleşince video yüklenir (kasa).
+## Aranma: ★1 zabıta, ★2 polis arabası, ★3 tank. Yakalanırsan canlı video silinir.
+##
+## Not: Fizik Godot/Jolt ile _physics_process'te akar; step() yalnızca süreyi sayar.
+## Cihazlar arası determinizm bu prototipin kapsamı dışında (konsept dokümanı, teknik not).
+
+const LAW := "Bugün sokakta dans etmek yasak."
+const FONT := preload("res://assets/fonts/LuckiestGuy-Regular.ttf")
+const MUSIC_CALM := "res://assets/kenney/music/MishiefStroll.ogg"
+const MUSIC_CHASE := "res://assets/kenney/music/PolkaTrain.ogg"
+
+# Taban izlenme (vatandaş sayısı ve kombo ile çarpılır)
+const V_BREAK := 1200
+const V_BONK := 2500
+const V_BONK_ZABITA := 6000
+const V_ALARM := 1500
+const V_FLIP := 12000
+const V_CRUSH := 2500
+const V_BOOM := 5000
+const V_THROW := 150
+const V_PUSH := 120
+const V_DANCE := 900          # saniyede; yasak olduğu için ×2 (LAW)
+const V_TREND := 30000
+# Aranma ısısı
+const STAR_AT := [8.0, 35.0, 80.0]
+const HEAT_MAX := 120.0
+const CALM_SECONDS := 3.5     # bu kadar olaysız geçerse video yüklenir
+
+const SFX := {
+	"crate": "res://assets/kenney/sfx/crate1.ogg", "soft": "res://assets/kenney/sfx/soft.ogg",
+	"metal": "res://assets/kenney/sfx/metal1.ogg", "metal2": "res://assets/kenney/sfx/metal2.ogg",
+	"splat": "res://assets/kenney/sfx/impactSoft_heavy_002.ogg", "glass": "res://assets/kenney/sfx/impactGlass_heavy_001.ogg",
+	"punch": "res://assets/kenney/sfx/impactPunch_medium_000.ogg", "caught": "res://assets/kenney/sfx/caught.ogg",
+	"woosh": "res://assets/kenney/sfx/woosh.ogg", "jump": "res://assets/kenney/sfx/footstep_concrete_000.ogg",
+	"land": "res://assets/kenney/sfx/footstep_concrete_002.ogg", "upload": "res://assets/kenney/sfx/bank.ogg",
+	"coin": "res://assets/kenney/sfx/coin.ogg", "siren": "res://assets/kenney/sfx/twoTone1.ogg",
+	"star": "res://assets/kenney/sfx/lowThreeTone.ogg", "trend": "res://assets/kenney/sfx/powerUp2.ogg",
+	"boom": "res://assets/kenney/sfx/explosionCrunch_000.ogg", "boom2": "res://assets/kenney/sfx/lowFrequency_explosion_000.ogg",
+	"crunch": "res://assets/kenney/sfx/explosionCrunch_002.ogg", "alarm": "res://assets/kenney/sfx/twoTone1.ogg",
+	"grab": "res://assets/kenney/sfx/flap.ogg", "flash": "res://assets/kenney/sfx/tick.ogg",
+	"start": "res://assets/kenney/sfx/start.ogg", "end": "res://assets/kenney/sfx/end.ogg",
+	"cannon": "res://assets/kenney/sfx/impactMetal_002.ogg",
+}
+
+var world: Node3D
+var player: SokakPlayer
+var cam: Camera3D
+var hud: SokakHud
+var props: Array = []
+var npcs: Array = []
+var units: Array = []          # zabıta + araçlar
+var rng := RandomNumberGenerator.new()
+
+var views := 0                 # yüklenmiş (skor)
+var live := 0                  # canlı video (henüz yüklenmedi)
+var heat := 0.0
+var stars := 0
+var combo := 0
+var max_combo := 0
+var calm := 0.0                # son olaydan beri geçen süre
+var time_left := 180.0
+var trends := [
+	{"id": "karpuz_zabita", "text": "Zabıtaya karpuz at", "done": false},
+	{"id": "dans_polis", "text": "Polisin önünde dans et", "done": false},
+	{"id": "tank", "text": "Tankı çağır", "done": false},
+]
+var stats := {"uploads": 0, "caught": 0, "lost": 0, "best_video": 0, "breaks": 0, "flips": 0, "bonks": 0, "max_stars": 0}
+## Bot / test girdisi (null değilse dokunmatik yerine bu kullanılır)
+var bot: Callable
+
+var _trauma := 0.0
+var _t := 0.0
+var _audio: Array = []
+var _streams := {}
+var _music: AudioStreamPlayer
+var _music_mode := ""
+var _siren_t := 0.0
+var _dance_acc := 0.0
+var _dance_law_t := 0.0
+var _push_cd := {}
+var _ticks := 0
+var _duration_ticks := 10800
+var _built := false
+
+
+func module_id() -> String:
+	return "sokak"
+
+
+func is_3d() -> bool:
+	return true
+
+
+func _on_start() -> void:
+	_duration_ticks = int(rules.get(RULE_DURATION_SECONDS, 180)) * 60
+	_ticks = 0
+	rng.seed = seed_value
+	if is_inside_tree() and not _built:
+		_build()
+
+
+func _ready() -> void:
+	if not _built:
+		_build()
+
+
+func _on_step(_tick: int, _actions: int) -> void:
+	_ticks += 1
+	time_left = maxf(0.0, (_duration_ticks - _ticks) / 60.0)
+	if _ticks >= _duration_ticks:
+		finish()
+
+
+func _on_finish() -> void:
+	# Süre bitti: kovalayan yoksa canlı video yüklenir, varsa kaybolur.
+	if live > 0:
+		if stars == 0:
+			_upload(true)
+		else:
+			stats["lost"] += live
+			live = 0
+	if is_inside_tree():
+		_play("end", 0.0)
+		if _music: _music.stop()
+
+
+func produce_score() -> Dictionary:
+	var s := stats.duplicate()
+	s["views"] = views
+	s["max_combo"] = max_combo
+	s["trends"] = trends.filter(func(t): return t["done"]).size()
+	var lines := PackedStringArray()
+	lines.append("İzlenme %s" % fmt_views(views))
+	lines.append("Yüklenen video %d · En iyi video %s" % [s["uploads"], fmt_views(int(s["best_video"]))])
+	if int(s["lost"]) > 0:
+		lines.append("Silinen %s · Yakalanma %d" % [fmt_views(int(s["lost"])), s["caught"]])
+	lines.append("Gündem %d/3 · En yüksek aranma %d yıldız" % [s["trends"], s["max_stars"]])
+	s["summary"] = "\n".join(lines)
+	return {"score": views, "stats": s}
+
+
+static func fmt_views(n: int) -> String:
+	if n < 1000:
+		return str(n)
+	if n < 1000000:
+		return ("%.1fB" % (n / 1000.0)).replace(".", ",")
+	return ("%.2fMn" % (n / 1000000.0)).replace(".", ",")
+
+
+# --- Dünya kurulumu -------------------------------------------------------------------------
+func _build() -> void:
+	_built = true
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	svc.size = get_viewport_rect().size
+	svc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(svc)
+	var sv := SubViewport.new()
+	sv.size = Vector2i(get_viewport_rect().size)
+	sv.msaa_3d = Viewport.MSAA_2X
+	sv.audio_listener_enable_3d = false
+	svc.add_child(sv)
+	world = Node3D.new()
+	sv.add_child(world)
+	_env()
+	_ground()
+	_city()
+	player = SokakPlayer.new()
+	world.add_child(player)
+	player.global_position = Vector3(7, 0.2, 7)
+	player.threw.connect(func(p: SokakProp): _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
+	player.grabbed.connect(func(_p): _play("grab", -6.0))
+	player.jumped.connect(func(): _play("jump", -8.0))
+	player.landed.connect(_on_landed)
+	player.pushed.connect(_on_pushed)
+	cam = Camera3D.new()
+	cam.fov = 55.0
+	cam.far = 160.0
+	world.add_child(cam)
+	cam.current = true
+	_place_camera(1.0)
+	for i in 12:
+		_spawn_citizen()
+	# Ses
+	for k in SFX:
+		_streams[k] = load(SFX[k])
+	for i in 14:
+		var ap := AudioStreamPlayer.new()
+		add_child(ap)
+		_audio.append(ap)
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -10.0
+	add_child(_music)
+	_set_music("calm")
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	hud = SokakHud.new()
+	hud.mod = self
+	layer.add_child(hud)
+	_play("start", -2.0)
+
+
+func _env() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.36, 0.6, 0.92)
+	sm.sky_horizon_color = Color(0.78, 0.86, 0.95)
+	sm.ground_bottom_color = Color(0.5, 0.55, 0.6)
+	sm.ground_horizon_color = Color(0.78, 0.86, 0.95)
+	sky.sky_material = sm
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.78, 0.86, 0.95)
+	env.fog_density = 0.006
+	var we := WorldEnvironment.new()
+	we.environment = env
+	world.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.light_energy = 1.15
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 45.0
+	world.add_child(sun)
+
+
+func _static_box(size: Vector3, pos: Vector3, yaw: float = 0.0) -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	sb.add_child(cs)
+	world.add_child(sb)
+	sb.position = pos
+	sb.rotation.y = yaw
+	return sb
+
+
+func _model(path: String, pos: Vector3, s: float, yaw: float = 0.0) -> Node3D:
+	var m: Node3D = SokakProp.model(path).instantiate()
+	m.scale = Vector3.ONE * s
+	m.position = pos
+	m.rotation.y = yaw
+	world.add_child(m)
+	return m
+
+
+func _ground() -> void:
+	# Taban: geniş kaldırım rengi zemin + çarpışma
+	var g := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(140, 140)
+	g.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.72, 0.74, 0.76)
+	g.material_override = mat
+	world.add_child(g)
+	_static_box(Vector3(140, 2, 140), Vector3(0, -1, 0))
+	const T := 8.0
+	for i in range(-5, 6):
+		var c := i * T
+		if i == 0:
+			_model("res://assets/kenney3d/roads/road-crossroad.glb", Vector3(0, 0.01, 0), T)
+			continue
+		_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(0, 0.01, c), T)
+		_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(c, 0.01, 0), T, PI / 2)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			for a in range(1, 5):
+				for b in range(1, 5):
+					_model("res://assets/kenney3d/roads/tile-low.glb", Vector3(sx * a * T, 0.005, sz * b * T), T)
+	# Sınır duvarları (görünmez)
+	for s in [-1, 1]:
+		_static_box(Vector3(2, 8, 90), Vector3(s * 39, 4, 0))
+		_static_box(Vector3(90, 8, 2), Vector3(0, 4, s * 39))
+
+
+func _city() -> void:
+	var names := ["a", "b", "c", "d", "e", "f", "g", "h"]
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			for k in 3:
+				var along := 12.0 + k * 8.5
+				# x kenarı (yola bakan cephe merkeze döner)
+				var p1 := Vector3(sx * along, 0, sz * 34.0)
+				var p2 := Vector3(sx * 34.0, 0, sz * along)
+				for p in [p1, p2]:
+					var bn: String = names[r.randi() % names.size()]
+					var yaw := atan2(-p.x, -p.z)
+					yaw = snappedf(yaw, PI / 2)
+					var m := _model("res://assets/kenney3d/city/building-%s.glb" % bn, p, 8.0, yaw)
+					_static_box(Vector3(7.4, 12, 7.4), p + Vector3(0, 6, 0), yaw)
+					if r.randf() < 0.5:
+						var aw := _model("res://assets/kenney3d/city/detail-awning.glb", Vector3.ZERO, 8.0, yaw)
+						aw.global_transform = m.global_transform
+	# Ağaçlar, saksılar, lambalar (kaldırımda)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			for k in [14.0, 26.0]:
+				for p in [Vector3(sx * 5.2, 0, sz * k), Vector3(sx * k, 0, sz * 5.2)]:
+					_model("res://assets/kenney3d/sub/tree-large.glb", p, 7.0, r.randf() * TAU)
+					_static_box(Vector3(0.8, 4, 0.8), p + Vector3(0, 2, 0))
+			var lp := Vector3(sx * 4.6, 0, sz * 20.0)
+			_model("res://assets/kenney3d/roads/light-square.glb", lp, 8.0, PI / 2 * (1 if sx > 0 else -1))
+	_props()
+
+
+func _add_prop(kind: String, pos: Vector3, yaw: float = 0.0) -> SokakProp:
+	var p := SokakProp.make(kind)
+	world.add_child(p)
+	p.global_position = pos
+	p.rotation.y = yaw
+	p.impact.connect(_on_prop_impact)
+	p.broke.connect(_on_prop_broke)
+	props.append(p)
+	return p
+
+
+func _props() -> void:
+	# Manav tezgâhı (kuzeydoğu köşe): sandıklar üstünde karpuz piramidi
+	var base := Vector3(9.5, 0, -9.5)
+	for i in 3:
+		_add_prop("sandik", base + Vector3(i * 0.8 - 0.8, 0.0, 0))
+	for i in 3:
+		_add_prop("sandik", base + Vector3(i * 0.8 - 0.8, 0.0, 0.8))
+	var n := 0
+	for row in 3:
+		for i in 3 - row:
+			for j in 2:
+				if n < 12:
+					_add_prop("karpuz", base + Vector3(-0.55 + i * 0.5 + row * 0.25, 0.75 + row * 0.42, -0.1 + j * 0.9))
+					n += 1
+	for i in 4:
+		_add_prop("ananas", base + Vector3(2.2, 0, -0.6 + i * 0.5))
+	# Pizza kulesi (güneybatı)
+	for i in 9:
+		_add_prop("pizza", Vector3(-9.0, 0.05 + i * 0.1, 9.5), i * 0.15)
+	# Kavşakta yol çalışması: koniler
+	for i in 8:
+		var a := i * TAU / 8.0
+		_add_prop("koni", Vector3(cos(a) * 2.6, 0, sin(a) * 2.6))
+	# Çöp torbaları ve sandıklar
+	for p in [Vector3(-11, 0, -8), Vector3(-11.6, 0, -8.6), Vector3(12, 0, 11), Vector3(-6, 0, -13)]:
+		_add_prop("torba", p, rng.randf() * TAU)
+	for p in [Vector3(-13, 0, 6), Vector3(-13, 0.75, 6), Vector3(6.5, 0, 13)]:
+		_add_prop("sandik", p, rng.randf())
+	# Park etmiş arabalar
+	_add_prop("sedan", Vector3(2.3, 0.35, 15), 0.0)
+	_add_prop("taksi", Vector3(-2.3, 0.35, -18), PI)
+	_add_prop("van", Vector3(16, 0.35, 2.3), PI / 2)
+	_add_prop("suv", Vector3(-22, 0.35, -2.3), -PI / 2)
+	_add_prop("cop", Vector3(2.4, 0.35, -28), 0.0)
+	_add_prop("sedan", Vector3(-2.3, 0.35, 26), PI)
+
+
+func _spawn_citizen() -> void:
+	var c := SokakNpc.new()
+	world.add_child(c)
+	c.setup("vatandas", player, rng)
+	var side := rng.randi() % 4
+	var along := rng.randf_range(-24, 24)
+	var off := rng.randf_range(6, 10) * (1 if rng.randi() % 2 == 0 else -1)
+	c.global_position = (Vector3(along, 0.2, off) if side < 2 else Vector3(off, 0.2, along))
+	npcs.append(c)
+
+
+# --- Kare döngüsü ------------------------------------------------------------------------------
+func _physics_process(delta: float) -> void:
+	if not _built or player == null or is_finished():
+		return
+	_t += delta
+	# Girdi
+	props = props.filter(func(p): return is_instance_valid(p))
+	npcs = npcs.filter(func(n): return is_instance_valid(n))
+	units = units.filter(func(u): return is_instance_valid(u))
+	var mv := Vector2.ZERO
+	if bot.is_valid():
+		var b: Dictionary = bot.call(self)
+		mv = b.get("move", Vector2.ZERO)
+		if b.get("grab", false): player.grab_or_throw(props)
+		if b.get("jump", false): player.try_jump()
+		if b.get("dance", false): player.toggle_dance()
+	elif hud:
+		mv = hud.joy
+		mv += Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	player.move_input = mv
+	player.cam_yaw = 0.0
+	props = props.filter(func(p): return is_instance_valid(p))
+	npcs = npcs.filter(func(n): return is_instance_valid(n))
+	units = units.filter(func(u): return is_instance_valid(u))
+	# Dans (günün yasası)
+	if player.dancing:
+		_dance_acc += delta
+		if _dance_acc >= 0.5:
+			_dance_acc -= 0.5
+			_event("dance", player.global_position, V_DANCE, 1.5, false, true)
+		var near_cop := false
+		for u in units:
+			if (u.global_position - player.global_position).length() < 13.0 and (u is SokakVehicle):
+				near_cop = true
+		if near_cop:
+			_dance_law_t += delta
+			if _dance_law_t > 1.5:
+				_trend("dans_polis", player.global_position)
+		else:
+			_dance_law_t = 0.0
+	# Sakinlik → video yükleme
+	calm += delta
+	var chased := false
+	for u in units:
+		if (u.global_position - player.global_position).length() < 16.0:
+			chased = true
+	if live > 0 and calm >= CALM_SECONDS and not chased:
+		_upload(false)
+	# Isı söner
+	if calm > 2.5:
+		heat = maxf(0.0, heat - delta * (3.0 if not chased else 1.0))
+	_update_stars()
+	# Siren sesi
+	var has_car := units.any(func(u): return u is SokakVehicle and not u.leaving)
+	if has_car:
+		_siren_t -= delta
+		if _siren_t <= 0.0:
+			_siren_t = 0.9
+			_play("siren", -12.0, 0.0)
+	_set_music("chase" if stars >= 2 else "calm")
+	for k in _push_cd.keys():
+		_push_cd[k] -= delta
+		if _push_cd[k] <= 0.0: _push_cd.erase(k)
+	if calm > 1.6 and combo > 0:
+		combo = 0
+
+
+func _process(delta: float) -> void:
+	if not _built or cam == null:
+		return
+	_trauma = maxf(0.0, _trauma - delta * 1.4)
+	_place_camera(delta)
+
+
+func _place_camera(delta: float) -> void:
+	if player == null:
+		return
+	var zoom := 1.0 + stars * 0.18 + (0.12 if player.held else 0.0)
+	var off := Vector3(0, 13.0, 11.0) * zoom
+	var pv := Vector3(player.velocity.x, 0, player.velocity.z)
+	var target := player.global_position + off + pv * 0.35
+	cam.global_position = cam.global_position.lerp(target, minf(1.0, delta * 5.0)) if delta < 1.0 else target
+	var look := player.global_position + Vector3(0, 1.0, 0) + pv * 0.25
+	if cam.global_position.distance_to(look) > 0.5:
+		cam.look_at(look, Vector3.UP)
+	var s := _trauma * _trauma
+	cam.h_offset = sin(_t * 47.0) * 0.6 * s
+	cam.v_offset = cos(_t * 53.0) * 0.45 * s
+
+
+func _set_music(mode: String) -> void:
+	if mode == _music_mode or _music == null:
+		return
+	_music_mode = mode
+	var st: AudioStream = load(MUSIC_CHASE if mode == "chase" else MUSIC_CALM)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	_music.stream = st
+	_music.play()
+
+
+func _play(key: String, db: float = 0.0, pitch_var: float = 0.08) -> void:
+	if not _streams.has(key) or _streams[key] == null:
+		return
+	for a in _audio:
+		var ap: AudioStreamPlayer = a
+		if not ap.playing:
+			ap.stream = _streams[key]
+			ap.volume_db = db
+			ap.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+			ap.play()
+			return
+
+
+# --- Olaylar → izlenme, ısı, his ---------------------------------------------------------------
+## Kaos olayı. base: taban izlenme. h: aranma ısısı. show: yüzen sayı göster.
+func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, law: bool = false) -> void:
+	calm = 0.0
+	if kind != "dance":
+		combo += 1
+		max_combo = maxi(max_combo, combo)
+	var filming := 0
+	for n in npcs:
+		var c := n as SokakNpc
+		if c.global_position.distance_to(pos) < 18.0:
+			c.notice(pos, big)
+		if c.state == SokakNpc.S.FILM:
+			filming += 1
+	var mult := (1.0 + 0.35 * filming) * (1.0 + 0.25 * mini(combo, 8)) * (2.0 if law else 1.0)
+	var v := int(base * mult)
+	live += v
+	heat = minf(HEAT_MAX, heat + h * (2.0 if law else 1.0))
+	if hud and v >= 400:
+		hud.pop_number(pos, v, law)
+
+
+func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
+	if not is_instance_valid(p):
+		return
+	var pos := p.global_position
+	if speed >= 99.0:   # araba devrildi
+		stats["flips"] += 1
+		_event("flip", pos, V_FLIP, 10.0, true)
+		_play("crunch", 2.0)
+		_trauma = minf(1.0, _trauma + 0.6)
+		_burst(pos, Color(0.9, 0.9, 0.85), 30, 7.0, 0.5)
+		return
+	var mat: String = SokakProp.KINDS[p.kind]["mat"]
+	var k := clampf(speed / 14.0, 0.15, 1.0)
+	match mat:
+		"metal": _play("metal" if randf() < 0.5 else "metal2", -10.0 + 10.0 * k)
+		"wood": _play("crate", -10.0 + 10.0 * k)
+		_: _play("soft", -10.0 + 8.0 * k, 0.2)
+	if other is SokakNpc and speed > 4.0:
+		var npc := other as SokakNpc
+		npc.bonk(pos, minf(speed, 10.0))
+		stats["bonks"] += 1
+		_play("punch", 0.0)
+		_trauma = minf(1.0, _trauma + 0.25)
+		if npc.role == "zabita":
+			_event("bonk_zabita", pos, V_BONK_ZABITA, 12.0)
+			if p.kind == "karpuz":
+				_trend("karpuz_zabita", pos)
+		else:
+			_event("bonk", pos, V_BONK, 5.0)
+	elif other is SokakProp and (other as SokakProp).is_car and speed > 6.0 and not p.is_car:
+		var car := other as SokakProp
+		if car.alarm_cd <= 0.0:
+			car.alarm_cd = 3.0
+			_play("alarm", -2.0, 0.0)
+			_event("alarm", car.global_position, V_ALARM, 4.0)
+	if speed > 8.0:
+		_burst(pos, Color(1, 1, 1, 0.8), 6, 3.0, 0.25)
+
+
+func _on_prop_broke(p: SokakProp) -> void:
+	var pos := p.global_position
+	stats["breaks"] += 1
+	_play("splat", 2.0, 0.15)
+	_trauma = minf(1.0, _trauma + 0.3)
+	_burst(pos, Color(0.95, 0.25, 0.35), 26, 6.0, 0.22)
+	_burst(pos, Color(0.35, 0.75, 0.3), 10, 4.0, 0.2)
+	_splat(pos)
+	_event("break", pos, V_BREAK, 3.0)
+
+
+func _on_pushed(p: SokakProp, spd: float) -> void:
+	var id := p.get_instance_id()
+	if _push_cd.has(id) or spd < 4.0:
+		return
+	_push_cd[id] = 0.6
+	_event("push", p.global_position, V_PUSH, 0.4)
+
+
+func _on_landed(spd: float) -> void:
+	if spd > 6.0:
+		_play("land", -4.0)
+		_burst(player.global_position, Color(0.9, 0.9, 0.9, 0.7), 8, 2.5, 0.3)
+		if player.model:
+			player.model.scale = Vector3(2.5 * 1.25, 2.5 * 0.75, 2.5 * 1.25)
+			var tw := create_tween()
+			tw.tween_property(player.model, "scale", Vector3.ONE * 2.5, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _upload(final: bool) -> void:
+	if live <= 0:
+		return
+	views += live
+	stats["uploads"] += 1
+	stats["best_video"] = maxi(int(stats["best_video"]), live)
+	if hud:
+		hud.toast("VİDEO YÜKLENDİ +%s" % fmt_views(live), Color(0.45, 0.95, 0.5))
+	live = 0
+	combo = 0
+	if not final:
+		_play("upload", 0.0, 0.0)
+		_play("coin", -4.0, 0.0)
+
+
+func _trend(id: String, pos: Vector3) -> void:
+	for t in trends:
+		if t["id"] == id and not t["done"]:
+			t["done"] = true
+			_play("trend", 0.0, 0.0)
+			_burst(pos + Vector3.UP, Color(1, 0.85, 0.2), 40, 8.0, 0.25)
+			_burst(pos + Vector3.UP, Color(0.3, 0.7, 1.0), 30, 8.0, 0.25)
+			live += V_TREND
+			calm = 0.0
+			if hud:
+				hud.toast("GÜNDEM: %s +%s" % [String(t["text"]).to_upper(), fmt_views(V_TREND)], Color(1, 0.85, 0.25))
+
+
+# --- Aranma seviyesi --------------------------------------------------------------------------
+func _update_stars() -> void:
+	var s := 0
+	for i in STAR_AT.size():
+		if heat >= STAR_AT[i]:
+			s = i + 1
+	if s > stars:
+		for lvl in range(stars + 1, s + 1):
+			_spawn_level(lvl)
+		_play("star", 0.0, 0.0)
+		if hud:
+			var msg: String = ["", "ZABITA GELİYOR", "POLİS GELİYOR", "TANK GELİYOR"][s]
+			hud.toast(msg, Color(1, 0.35, 0.3))
+	elif s < stars:
+		for u in units:
+			var lvl := _unit_level(u)
+			if lvl > s:
+				_dismiss(u)
+	stars = s
+	stats["max_stars"] = maxi(int(stats["max_stars"]), stars)
+	if stars >= 3:
+		_trend("tank", player.global_position)
+
+
+func _unit_level(u: Node) -> int:
+	if u is SokakNpc: return 1
+	if u is SokakVehicle: return 2 if (u as SokakVehicle).kind == "polis" else 3
+	return 0
+
+
+func _dismiss(u: Node) -> void:
+	if u is SokakNpc:
+		(u as SokakNpc).dismiss()
+	elif u is SokakVehicle:
+		(u as SokakVehicle).leaving = true
+		get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(u): u.queue_free())
+
+
+func _road_entry() -> Vector3:
+	# Oyuncuya en uzak yol ucundan gir
+	var ends := [Vector3(1.8, 0.3, 34), Vector3(-1.8, 0.3, -34), Vector3(34, 0.3, -1.8), Vector3(-34, 0.3, 1.8)]
+	var best: Vector3 = ends[0]
+	var bd := -1.0
+	for e in ends:
+		var d: float = e.distance_to(player.global_position)
+		if d > bd:
+			bd = d; best = e
+	return best
+
+
+func _spawn_level(lvl: int) -> void:
+	match lvl:
+		1:
+			for i in 2:
+				var z := SokakNpc.new()
+				world.add_child(z)
+				z.setup("zabita", player, rng)
+				var dir := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
+				z.global_position = player.global_position + dir * 18.0
+				z.global_position = z.global_position.clamp(Vector3(-30, 0.2, -30), Vector3(30, 0.2, 30))
+				z.caught_player.connect(_on_caught)
+				units.append(z)
+		2:
+			var v := SokakVehicle.new()
+			world.add_child(v)
+			v.setup("polis", player)
+			v.global_position = _road_entry()
+			v.yaw = atan2(-v.global_position.x, -v.global_position.z)
+			v.caught_player.connect(_on_caught)
+			units.append(v)
+		3:
+			var t := SokakVehicle.new()
+			world.add_child(t)
+			t.setup("tank", player)
+			t.global_position = _road_entry()
+			t.yaw = atan2(-t.global_position.x, -t.global_position.z)
+			t.caught_player.connect(_on_caught)
+			t.fire.connect(_tank_fire)
+			t.crushed.connect(_on_crushed)
+			units.append(t)
+			_trauma = 0.8
+			_play("boom2", 0.0, 0.0)
+
+
+func _on_caught(_who: Node) -> void:
+	if player.stunned > 0.0:
+		return
+	_play("caught", 2.0, 0.0)
+	_trauma = 1.0
+	player.knock((_who as Node3D).global_position, 6.0, 2.0)
+	stats["caught"] += 1
+	if live > 0:
+		stats["lost"] += live
+		if hud:
+			hud.toast("YAKALANDIN · VİDEO SİLİNDİ -%s" % fmt_views(live), Color(1, 0.3, 0.3))
+	elif hud:
+		hud.toast("YAKALANDIN", Color(1, 0.3, 0.3))
+	live = 0
+	combo = 0
+	heat = 0.0
+	for u in units:
+		_dismiss(u)
+	stars = 0
+
+
+func _on_crushed(p: SokakProp) -> void:
+	if not is_instance_valid(p):
+		return
+	var id := p.get_instance_id()
+	if _push_cd.has(id):
+		return
+	_push_cd[id] = 1.5
+	_play("crunch", 0.0)
+	_trauma = minf(1.0, _trauma + 0.35)
+	_event("crush", p.global_position, V_CRUSH, 0.0, true)
+	if p.kind == "karpuz":
+		p.shatter()
+
+
+func _tank_fire(from: Vector3, dir: Vector3) -> void:
+	_play("cannon", 2.0, 0.0)
+	_trauma = minf(1.0, _trauma + 0.3)
+	_burst(from, Color(0.9, 0.85, 0.8), 14, 4.0, 0.4)
+	var shell := SokakProp.make("karpuz")
+	world.add_child(shell)
+	shell.global_position = from
+	shell.linear_velocity = dir * 15.0 + Vector3.UP * 7.0
+	shell.angular_velocity = Vector3(8, 3, 0)
+	shell.body_entered.connect(func(_o): _explode(shell), CONNECT_ONE_SHOT)
+
+
+func _explode(shell: SokakProp) -> void:
+	if not is_instance_valid(shell):
+		return
+	var pos := shell.global_position
+	shell.queue_free()
+	_play("boom", 3.0, 0.1)
+	_trauma = 1.0
+	_burst(pos, Color(1.0, 0.55, 0.15), 40, 10.0, 0.5)
+	_burst(pos, Color(0.95, 0.25, 0.35), 30, 8.0, 0.25)
+	_burst(pos, Color(0.4, 0.4, 0.42), 20, 4.0, 0.7)
+	_splat(pos)
+	for o in props:
+		var p := o as SokakProp
+		if is_instance_valid(p) and p != shell:
+			var d := p.global_position - pos
+			if d.length() < 6.0:
+				p.apply_central_impulse((d.normalized() + Vector3.UP) * p.mass * (6.0 - d.length()) * 1.6)
+	for n in npcs:
+		if (n as SokakNpc).global_position.distance_to(pos) < 5.0:
+			(n as SokakNpc).bonk(pos, 8.0)
+	for u in units:
+		if u is SokakNpc and (u as SokakNpc).global_position.distance_to(pos) < 5.0:
+			(u as SokakNpc).bonk(pos, 8.0)
+	if player.global_position.distance_to(pos) < 4.0:
+		player.knock(pos, 9.0, 1.1)
+	_event("boom", pos, V_BOOM, 0.0, true)
+
+
+# --- Görsel efektler ---------------------------------------------------------------------------
+func _burst(pos: Vector3, color: Color, amount: int, spd: float, size: float) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = amount
+	p.lifetime = 0.9
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = spd * 0.5
+	p.initial_velocity_max = spd
+	p.gravity = Vector3(0, -14, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var bm := BoxMesh.new()
+	bm.size = Vector3.ONE * size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if color.a < 1.0:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.material = mat
+	p.mesh = bm
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1)); curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	world.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
+
+
+func _splat(pos: Vector3) -> void:
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.6, 1.6) * randf_range(0.8, 1.3)
+	m.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.85, 0.2, 0.3, 0.75)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	world.add_child(m)
+	m.global_position = Vector3(pos.x, 0.03, pos.z)
+	m.rotation.y = randf() * TAU
