@@ -21,10 +21,10 @@ Atılabilir prototip (ayrı uygulama: "ÖFKE"; ana oyunun yerine geçmez, yanın
 ## Sorular (4)
 | # | Soru | Cevap |
 |---|---|---|
-| 1 | Öfke attın mı? (1–5) | |
-| 2 | Turu kendiliğinden yeniden oynadın mı? | |
-| 3 | En tatmin eden an neydi? | |
-| 4 | Ne eksik ya da fazla? | |
+| 1 | Öfke attın mı? (1–5)  | 1–2 |
+| 2 | Turu kendiliğinden yeniden oynadın mı?  | Hayır |
+| 3 | En tatmin eden an neydi?  | Hiçbiri |
+| 4 | Ne eksik ya da fazla?  | Görseller çok basit, sesler zayıf/sahte, kontrol/kamera zor, takılıyor/yavaş |
 
 **Karar ölçütü (brief):**
 - **Devam et:** 1. soruya ≥ 4 ve kendiliğinden tekrar oynama.
@@ -47,4 +47,5 @@ Atılabilir prototip (ayrı uygulama: "ÖFKE"; ana oyunun yerine geçmez, yanın
 - Tek oyunculu; "başkasını sinir etmek" online aşamasına kaldı.
 
 ## Sonuçlar
-(Test sonrası doldurulacak.)
+Test tarihi: 2026-11-27. **Karar (brief ölçütü): BIRAK (kill).** Öfke 1–2, tekrar oynanmadı, hiçbir an tatmin etmedi.
+Öğrenilen: Bu fantezi (gerçekçi yıkım, çığlık, alev) üretim kalitesine dayanıyor. Gri kutu görsel, sentetik ses, tek parça ragdoll ve telefonda düşük FPS ile tatmin oluşmuyor. Mekanik çeşitliliği tek başına yetmedi.

@@ -199,3 +199,4 @@ Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda
 - [x] ÖFKE barı + KIYAMET (meteor, deprem, ateş yağmuru)
 - [x] Sesler (yerel sentez) + HUD + tur sonu
 - [x] Telefon doğrulaması (1080x2340), APK build/ofke-arm64.apk, docs/test/OFKE-TEST.md → DUR
+- ÖFKE testi (2026-11-27): **KILL** (öfke 1–2, tekrar yok, hiçbir an tatmin etmedi; görsel, ses, kontrol/kamera, FPS zayıf). ISTEKLER O1–O7. Yön kararı kullanıcıda.
