@@ -55,10 +55,11 @@ var units: Array = []          # zabıta + araçlar
 var rng := RandomNumberGenerator.new()
 var politics := SokakPolitics.new()
 var bots: Array = []
-var palace_pos := Vector3(-14, 0, -14)
-var tv_pos := Vector3(-18, 0, 18)
-var karakol_pos := Vector3(19, 0, 19)
-var cell_pos := Vector3(12, 0, 16)
+var palace_pos := Vector3(-18, 0, -12)
+const PALACE_B := Vector3(-22, 0, -24)
+var tv_pos := Vector3(-26, 0, 26)
+var karakol_pos := Vector3(28, 0, 30)
+var cell_pos := Vector3(14, 0, 30)
 const PALACE_R := 4.5
 const CITIZENS := 22
 var followers := {}        # lider id → takipçi sayısı (her kare)
@@ -234,6 +235,7 @@ func _build() -> void:
 		b.setup(i, String(a["name"]), String(a["kind"]), self)
 		b.global_position = Vector3(rng.randf_range(-10, 10), 0.3, rng.randf_range(-10, 10))
 		bots.append(b)
+	_econ_setup()
 	_raise_statue(politics.president)
 	_update_tv()
 	_build_beam()
@@ -311,63 +313,121 @@ func _model(path: String, pos: Vector3, s: float, yaw: float = 0.0) -> Node3D:
 	return m
 
 
+const GRID := [-40.0, 0.0, 40.0]   # yol çizgileri (x ve z)
+const HALF := 64.0                  # harita yarı genişliği (A3: büyük şehir)
+var statue_pos := Vector3(-10, 0, -26)
+var market_pos := Vector3(26, 0, -24)      # çarşı kapısı
+var belediye_pos := Vector3(28, 0, 14)     # belediye kapısı
+var vergi_pos := Vector3(12, 0, 14)        # vergi dairesi kapısı
+var plots: Array = []   # {pos, yaw, owner, house, kacak, permit_t, sign}
+
+
 func _ground() -> void:
-	# Taban: geniş kaldırım rengi zemin + çarpışma
 	var g := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(140, 140)
+	pm.size = Vector2(HALF * 2 + 40, HALF * 2 + 40)
 	g.mesh = pm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.56, 0.58)
-	g.material_override = mat
+	g.material_override = _mat(Color(0.55, 0.56, 0.58))
 	world.add_child(g)
-	_static_box(Vector3(140, 2, 140), Vector3(0, -1, 0))
+	_static_box(Vector3(HALF * 2 + 40, 2, HALF * 2 + 40), Vector3(0, -1, 0))
+	# Banliyö çimleri (güney, doğu, batı şeritleri) ve park
+	var lawn := Color(0.42, 0.62, 0.32)
+	for r in [Rect2(-HALF, 44, HALF * 2, 20), Rect2(44, -36, 20, 80), Rect2(-HALF, -36, 20, 80), Rect2(-36, 4, 32, 32)]:
+		var lm := MeshInstance3D.new()
+		var lp := PlaneMesh.new()
+		lp.size = r.size
+		lm.mesh = lp
+		lm.material_override = _mat(lawn)
+		lm.position = Vector3(r.get_center().x, 0.004, r.get_center().y)
+		world.add_child(lm)
+	# Yol ızgarası
 	const T := 8.0
-	for i in range(-5, 6):
-		var c := i * T
-		if i == 0:
-			_model("res://assets/kenney3d/roads/road-crossroad.glb", Vector3(0, 0.01, 0), T)
-			continue
-		_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(0, 0.01, c), T)
-		_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(c, 0.01, 0), T, PI / 2)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			for a in range(1, 5):
-				for b in range(1, 5):
-					_model("res://assets/kenney3d/roads/tile-low.glb", Vector3(sx * a * T, 0.005, sz * b * T), T)
+	for c in GRID:
+		var t := -HALF
+		while t <= HALF:
+			var on_cross := false
+			for g2 in GRID:
+				if absf(t - g2) < 0.1: on_cross = true
+			if on_cross:
+				_model("res://assets/kenney3d/roads/road-crossroad.glb", Vector3(c, 0.01, t), T)
+			else:
+				_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(c, 0.01, t), T)
+				_model("res://assets/kenney3d/roads/road-straight.glb", Vector3(t, 0.012, c), T, PI / 2)
+			t += T
 	# Sınır duvarları (görünmez)
-	for s in [-1, 1]:
-		_static_box(Vector3(2, 8, 90), Vector3(s * 39, 4, 0))
-		_static_box(Vector3(90, 8, 2), Vector3(0, 4, s * 39))
+	for sgn in [-1, 1]:
+		_static_box(Vector3(2, 8, HALF * 2 + 8), Vector3(sgn * (HALF + 2), 4, 0))
+		_static_box(Vector3(HALF * 2 + 8, 8, 2), Vector3(0, 4, sgn * (HALF + 2)))
+
+
+func _near_road(v: float) -> bool:
+	for g in GRID:
+		if absf(v - g) < 9.0:
+			return true
+	return false
 
 
 func _city() -> void:
 	var names := ["a", "b", "c", "d", "e", "f", "g", "h"]
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			for k in 3:
-				var along := 12.0 + k * 8.5
-				# x kenarı (yola bakan cephe merkeze döner)
-				var p1 := Vector3(sx * along, 0, sz * 34.0)
-				var p2 := Vector3(sx * 34.0, 0, sz * along)
-				for p in [p1, p2]:
-					var bn: String = names[r.randi() % names.size()]
-					var yaw := atan2(-p.x, -p.z)
-					yaw = snappedf(yaw, PI / 2)
-					_make_building(bn, p, yaw, r.randf() < 0.5)
-	# Ağaçlar, saksılar, lambalar (kaldırımda)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			for k in [14.0, 26.0]:
-				for p in [Vector3(sx * 5.2, 0, sz * k), Vector3(sx * k, 0, sz * 5.2)]:
-					_model("res://assets/kenney3d/sub/tree-large.glb", p, 7.0, r.randf() * TAU)
-					_static_cyl(0.45, 4.0, p + Vector3(0, 2, 0))
-			var lp := Vector3(sx * 4.6, 0, sz * 20.0)
-			_model("res://assets/kenney3d/roads/light-square.glb", lp, 8.0, PI / 2 * (1 if sx > 0 else -1))
+	# Kuzey: gökdelenli şehir merkezi
+	var x := -58.0
+	while x <= 58.0:
+		if not _near_road(x):
+			var sk: String = ["a", "b", "c", "d", "e"][r.randi() % 5]
+			_make_building_path("res://assets/kenney3d/city/building-skyscraper-%s.glb" % sk, Vector3(x, 0, -55), 0.0, 7.0, Vector3(9, 22, 9), false)
+		x += 11.0
+	# Çarşı bloğu (KD): ticari binalar
+	for p in [Vector3(10, 0, -31), Vector3(18, 0, -31), Vector3(32, 0, -10), Vector3(32, 0, -18)]:
+		_make_building(names[r.randi() % names.size()], p, atan2(-p.x, -p.z), r.randf() < 0.6)
+	_make_building("e", market_pos + Vector3(0, 0, -5), 0.0, true)
+	_sign("ÇARŞI", market_pos + Vector3(0, 8, -5), Color(1, 0.85, 0.3), 110)
+	# Belediye ve vergi dairesi (GD)
+	_make_building("d", belediye_pos + Vector3(4, 0, 0), -PI / 2, false)
+	_sign("BELEDİYE", belediye_pos + Vector3(4, 9, 0), Color(0.75, 0.9, 1), 100)
+	_make_building("c", vergi_pos + Vector3(0, 0, -4), PI, false)
+	_sign("VERGİ DAİRESİ", vergi_pos + Vector3(0, 9, -4), Color(1, 0.75, 0.75), 90)
+	# Ağaçlar: park ve blok köşeleri
+	for p in [Vector3(-30, 0, 10), Vector3(-14, 0, 12), Vector3(-20, 0, 32), Vector3(-32, 0, 22), Vector3(-8, 0, 30),
+			Vector3(8, 0, -8), Vector3(-8, 0, -8), Vector3(8, 0, 34), Vector3(34, 0, 34), Vector3(-34, 0, -34)]:
+		_model("res://assets/kenney3d/sub/tree-large.glb", p, 7.0, r.randf() * TAU)
+		_static_cyl(0.45, 4.0, p + Vector3(0, 2, 0))
+	_plots(r)
 	_landmarks()
 	_props()
+
+
+## Banliyö arsaları: güney, doğu ve batı şeritleri. Botlara birer ev, gerisi satılık.
+func _plots(r: RandomNumberGenerator) -> void:
+	plots.clear()
+	var spots: Array = []
+	var t := -58.0
+	while t <= 58.0:
+		if not _near_road(t):
+			spots.append([Vector3(t, 0, 54), PI])          # güney şerit, yüzü kuzeye (yola)
+			if absf(t) < 34.0:
+				spots.append([Vector3(54, 0, t), -PI / 2])  # doğu
+				spots.append([Vector3(-54, 0, t), PI / 2])  # batı
+		t += 13.0
+	for sp in spots:
+		plots.append({"pos": sp[0], "yaw": sp[1], "owner": -1, "house": null, "kacak": false, "permit_t": 0.0, "sign": null, "model": ""})
+	# Botlar: yarısının evi var (yasal)
+	var houses := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]
+	for i in range(1, 8):
+		var pi := (i * 3) % plots.size()
+		plots[pi]["owner"] = i
+		build_house_on(pi, houses[r.randi() % houses.size()], false)
+	for k in plots.size():
+		if plots[k]["owner"] < 0:
+			_plot_sign(k)
+
+
+func _plot_sign(k: int) -> void:
+	var pl: Dictionary = plots[k]
+	if pl["sign"] and is_instance_valid(pl["sign"]):
+		(pl["sign"] as Node).queue_free()
+	pl["sign"] = _sign("SATILIK ARSA", (pl["pos"] as Vector3) + Vector3(0, 3, 0), Color(0.95, 0.95, 0.85), 70)
 
 
 func _mat(c: Color, emit := 0.0) -> StandardMaterial3D:
@@ -407,23 +467,23 @@ func _sign(text: String, pos: Vector3, c: Color, size := 120) -> Label3D:
 func _landmarks() -> void:
 	# Saray: beyaz gövde, altın kubbe, bayrak, önünde altın darbe halkası
 	var body := BoxMesh.new(); body.size = Vector3(9, 6, 7)
-	_mesh(body, Vector3(-19, 3, -19), Color(0.93, 0.9, 0.84))
-	_static_box(Vector3(9, 6, 7), Vector3(-19, 3, -19))
+	_mesh(body, PALACE_B + Vector3(0, 3, 0), Color(0.93, 0.9, 0.84))
+	_static_box(Vector3(9, 6, 7), PALACE_B + Vector3(0, 3, 0))
 	var dome := SphereMesh.new(); dome.radius = 2.4; dome.height = 3.2
-	_mesh(dome, Vector3(-19, 6.8, -19), Color(1, 0.78, 0.2))
+	_mesh(dome, PALACE_B + Vector3(0, 6.8, 0), Color(1, 0.78, 0.2))
 	for i in 4:
 		var col := CylinderMesh.new(); col.top_radius = 0.35; col.bottom_radius = 0.35; col.height = 6
-		_mesh(col, Vector3(-22.5 + i * 2.3, 3, -15.2), Color(0.98, 0.97, 0.94))
+		_mesh(col, PALACE_B + Vector3(-3.5 + i * 2.3, 3, 3.8), Color(0.98, 0.97, 0.94))
 	var pole := CylinderMesh.new(); pole.top_radius = 0.08; pole.bottom_radius = 0.08; pole.height = 5
-	_mesh(pole, Vector3(-19, 10.5, -19), Color(0.3, 0.3, 0.3))
+	_mesh(pole, PALACE_B + Vector3(0, 10.5, 0), Color(0.3, 0.3, 0.3))
 	var flag := BoxMesh.new(); flag.size = Vector3(2.2, 1.3, 0.05)
-	_mesh(flag, Vector3(-17.8, 12.2, -19), Color(0.55, 0.2, 0.75))   # hayali ülke: mor-turuncu bayrak
+	_mesh(flag, PALACE_B + Vector3(1.2, 12.2, 0), Color(0.55, 0.2, 0.75))   # hayali ülke: mor-turuncu bayrak
 	var flag2 := BoxMesh.new(); flag2.size = Vector3(2.2, 0.45, 0.06)
-	_mesh(flag2, Vector3(-17.8, 12.2, -19), Color(1, 0.55, 0.1))
+	_mesh(flag2, PALACE_B + Vector3(1.2, 12.2, 0), Color(1, 0.55, 0.1))
 	var ring := CylinderMesh.new(); ring.top_radius = PALACE_R; ring.bottom_radius = PALACE_R; ring.height = 0.05
 	var rm := _mesh(ring, palace_pos + Vector3(0, 0.03, 0), Color(1, 0.8, 0.2, 0.35))
 	(rm.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_sign("SARAY", Vector3(-19, 13.5, -19), Color(1, 0.85, 0.3))
+	_sign("SARAY", PALACE_B + Vector3(0, 13.5, 0), Color(1, 0.85, 0.3))
 	# TV kulesi: kırmızı-beyaz dilimler, tepede yanıp sönen ışık
 	for i in 6:
 		var seg := CylinderMesh.new(); seg.top_radius = 0.9 - i * 0.08; seg.bottom_radius = 1.0 - i * 0.08; seg.height = 3.2
@@ -469,8 +529,8 @@ func _add_prop(kind: String, pos: Vector3, yaw: float = 0.0) -> SokakProp:
 
 
 func _props() -> void:
-	# Manav tezgâhı (kuzeydoğu köşe): sandıklar üstünde karpuz piramidi
-	var base := Vector3(9.5, 0, -9.5)
+	# Manav tezgâhı (çarşı önü): sandıklar üstünde karpuz piramidi
+	var base := Vector3(14, 0, -14)
 	for i in 3:
 		_add_prop("sandik", base + Vector3(i * 0.8 - 0.8, 0.0, 0))
 	for i in 3:
@@ -484,37 +544,35 @@ func _props() -> void:
 					n += 1
 	for i in 4:
 		_add_prop("ananas", base + Vector3(2.2, 0, -0.6 + i * 0.5))
-	# Pizza kulesi (güneybatı)
+	# Pizza kulesi (park)
 	for i in 9:
-		_add_prop("pizza", Vector3(-9.0, 0.05 + i * 0.1, 9.5), i * 0.15)
-	# Kavşakta yol çalışması: koniler
+		_add_prop("pizza", Vector3(-12.0, 0.05 + i * 0.1, 12.0), i * 0.15)
+	# Merkez kavşakta yol çalışması
 	for i in 8:
 		var a := i * TAU / 8.0
 		_add_prop("koni", Vector3(cos(a) * 5.0, 0, sin(a) * 5.0))
 	# Çöp torbaları ve sandıklar
-	for p in [Vector3(-11, 0, -8), Vector3(-11.6, 0, -8.6), Vector3(12, 0, 11), Vector3(-6, 0, -13)]:
+	for p in [Vector3(20, 0, -20), Vector3(20.6, 0, -20.6), Vector3(-12, 0, -14), Vector3(12, 0, 20), Vector3(-44, 0, 10)]:
 		_add_prop("torba", p, rng.randf() * TAU)
-	for p in [Vector3(-13, 0, 6), Vector3(-13, 0.75, 6), Vector3(6.5, 0, 13)]:
+	for p in [Vector3(-14, 0, 18), Vector3(-14, 0.75, 18), Vector3(8, 0, 22)]:
 		_add_prop("sandik", p, rng.randf())
-	# Park etmiş arabalar
-	_add_prop("sedan", Vector3(2.3, 0.35, 15), 0.0)
-	_add_prop("taksi", Vector3(-2.3, 0.35, -18), PI)
-	_add_prop("van", Vector3(16, 0.35, 2.3), PI / 2)
-	_add_prop("suv", Vector3(-22, 0.35, -2.3), -PI / 2)
-	_add_prop("cop", Vector3(2.4, 0.35, -28), 0.0)
-	_add_prop("sedan", Vector3(-2.3, 0.35, 26), PI)
+	# Park etmiş arabalar (yolların kenarında)
+	var cars := [["sedan", Vector3(2.4, 0.35, 18), 0.0], ["taksi", Vector3(-2.4, 0.35, -22), PI], ["van", Vector3(20, 0.35, 2.4), PI / 2],
+		["suv", Vector3(-24, 0.35, -2.4), -PI / 2], ["cop", Vector3(2.4, 0.35, -30), 0.0], ["sedan", Vector3(-2.4, 0.35, 28), PI],
+		["taksi", Vector3(42.4, 0.35, -18), 0.0], ["sedan", Vector3(-37.6, 0.35, 20), PI], ["suv", Vector3(18, 0.35, 42.4), PI / 2],
+		["van", Vector3(-20, 0.35, -37.6), -PI / 2], ["sedan", Vector3(50, 0.35, 37.6), PI / 2]]
+	for c in cars:
+		_add_prop(c[0], c[1], c[2])
 
 
 func _spawn_citizen(at_edge := false) -> void:
 	var c := SokakNpc.new()
 	world.add_child(c)
 	c.setup("vatandas", player, rng)
-	var side := rng.randi() % 4
-	var along := rng.randf_range(-24, 24)
-	var off := rng.randf_range(6, 10) * (1 if rng.randi() % 2 == 0 else -1)
-	c.global_position = (Vector3(along, 0.2, off) if side < 2 else Vector3(off, 0.2, along))
+	c.global_position = sidewalk_point(rng, 50.0) + Vector3(0, 0.2, 0)
 	if at_edge:   # yeniden doğan: bir yol ucundan yürüyerek girer
-		var e: Vector3 = [Vector3(5, 0.2, 33), Vector3(-5, 0.2, -33), Vector3(33, 0.2, -5), Vector3(-33, 0.2, 5)][rng.randi() % 4]
+		var line: float = GRID[rng.randi() % 3]
+		var e: Vector3 = [Vector3(line + 5, 0.2, 60), Vector3(line - 5, 0.2, -60), Vector3(60, 0.2, line - 5), Vector3(-60, 0.2, line + 5)][rng.randi() % 4]
 		c.global_position = e
 	npcs.append(c)
 
@@ -544,6 +602,16 @@ func _physics_process(delta: float) -> void:
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
+	if politics.actors.size() > 0:
+		economy.update(delta)
+		_job_frame(delta)
+		_kacak_frame(delta)
+		_bot_econ_frame(delta)
+		_career_frame()
+		_ghost_frame()
+		_megafon_t = maxf(0.0, _megafon_t - delta)
+		if in_house:
+			heat = maxf(0.0, heat - delta * 6.0)
 	if pov:
 		var fwd := -cam.global_transform.basis.z
 		player.aim_dir = fwd
@@ -720,16 +788,18 @@ func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, 
 	for n in npcs:
 		var c := n as SokakNpc
 		if c.global_position.distance_to(pos) < 18.0:
-			c.notice(pos, big)
+			c.notice(pos, big, kind)
 			if c.state == SokakNpc.S.FILM:
 				watchers.append(c)
 		if c.state == SokakNpc.S.FILM or (c.state == SokakNpc.S.FOLLOW and c.leader_id == 0):
 			filming += 1
 	var mult := (1.0 + 0.35 * filming) * (1.0 + 0.25 * mini(combo, 8)) * (2.0 if law else 1.0)
 	var v := int(base * mult)
+	if not (kind in ["dance", "push", "korna", "araba", "throw"]):
+		_chaos_count += 1
 	# Hayranlık: seni çekenler takipçin olabilir
 	if politics.actors.size() > 0 and kind != "push":
-		var amt := clampf(v / 5000.0, 0.06, 0.9)
+		var amt := clampf(v / 5000.0, 0.06, 0.9) * (2.5 if _megafon_t > 0.0 else 1.0)
 		for c2 in watchers:
 			if (c2 as SokakNpc).admire(0, player, amt, "Sen"):
 				_on_new_follower(0, c2)
@@ -838,6 +908,8 @@ func _upload(final: bool) -> void:
 		return
 	views += live
 	politics.gain(0, live / 2000.0)
+	if politics.actors.size() > 0:
+		economy.kazan(0, live / 1000.0)   # izlenme geliri
 	stats["uploads"] += 1
 	stats["best_video"] = maxi(int(stats["best_video"]), live)
 	if hud:
@@ -908,15 +980,14 @@ func _dismiss(u: Node) -> void:
 
 func _road_entry() -> Vector3:
 	# Oyuncuya en uzak yol ucundan gir
-	var ends := [Vector3(1.8, 0.3, 34), Vector3(-1.8, 0.3, -34), Vector3(34, 0.3, -1.8), Vector3(-34, 0.3, 1.8)]
-	var best: Vector3 = ends[0]
+	var best := Vector3(1.8, 0.3, 60)
 	var bd := -1.0
-	for e in ends:
-		var d: float = e.distance_to(player.global_position)
-		if d > bd:
-			bd = d; best = e
+	for line in GRID:
+		for e in [Vector3(line + 1.8, 0.3, 60), Vector3(line - 1.8, 0.3, -60), Vector3(60, 0.3, line - 1.8), Vector3(-60, 0.3, line + 1.8)]:
+			var d: float = e.distance_to(player.global_position)
+			if d > bd:
+				bd = d; best = e
 	return best
-
 
 func _spawn_level(lvl: int) -> void:
 	match lvl:
@@ -927,7 +998,7 @@ func _spawn_level(lvl: int) -> void:
 				z.setup("zabita", player, rng)
 				var dir := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized()
 				z.global_position = player.global_position + dir * 18.0
-				z.global_position = z.global_position.clamp(Vector3(-30, 0.2, -30), Vector3(30, 0.2, 30))
+				z.global_position = z.global_position.clamp(Vector3(-58, 0.2, -58), Vector3(58, 0.2, 58))
 				z.caught_player.connect(_on_caught)
 				units.append(z)
 		2:
@@ -958,7 +1029,7 @@ func on_caught_by(who: Node) -> void:
 
 
 func _on_caught(_who: Node) -> void:
-	if player.stunned > 0.0 or politics.actor(0)["jail"] > 0.0:
+	if player.stunned > 0.0 or politics.actor(0)["jail"] > 0.0 or in_house:
 		return
 	if _who is SokakNpc and (_who as SokakNpc).chase_target != null:
 		return   # bu zabıta darbeci botu kovalıyor
@@ -1194,6 +1265,8 @@ func _on_jailed(ids: Array, by_op: bool) -> void:
 		if politics.coup_actor == id:
 			politics.fail_coup("GÖZALTINA ALINDI")
 		if id == 0:
+			if in_house:
+				exit_house()
 			if player.vehicle != null:
 				toggle_vehicle()
 			player.knock(player.global_position, 0.0, 0.5)
@@ -1404,10 +1477,10 @@ func _raise_statue(id: int) -> void:
 	plate.position = Vector3(0, 0.6, 1.65)
 	st.add_child(plate)
 	world.add_child(st)
-	st.global_position = Vector3(0, -7.5, 0)
+	st.global_position = statue_pos + Vector3(0, -7.5, 0)
 	statue = st
 	var tw := create_tween()
-	tw.tween_property(st, "global_position", Vector3(0, 0, 0), 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(st, "global_position", statue_pos, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_play("boom2", -6.0, 0.0)
 	_trauma = minf(1.0, _trauma + 0.4)
 
@@ -1423,9 +1496,9 @@ func _topple_statue(by_player: bool) -> void:
 	st.apply_impulse(dir * st.mass * 3.0, Vector3(0, 6.0, 0))
 	_play("crunch", 3.0, 0.0)
 	_trauma = minf(1.0, _trauma + 0.6)
-	_burst(Vector3(0, 2, 0), Color(0.85, 0.82, 0.75), 40, 6.0, 0.5)
+	_burst(statue_pos + Vector3(0, 2, 0), Color(0.85, 0.82, 0.75), 40, 6.0, 0.5)
 	if by_player:
-		_event("heykel", Vector3(0, 1, 0), V_FLIP * 2, 0.0, true)
+		_event("heykel", statue_pos + Vector3(0, 1, 0), V_FLIP * 2, 0.0, true)
 	get_tree().create_timer(7.0).timeout.connect(func(): if is_instance_valid(st): st.queue_free())
 
 
@@ -1958,6 +2031,17 @@ func objective() -> Dictionary:
 		return {}
 	if politics.actors.size() > 0 and politics.coup_actor == 0 and not in_palace(player):
 		return {"pos": palace_pos + Vector3(0, 2, 0), "label": "SARAY", "col": Color(1, 0.82, 0.2)}
+	if in_house or build_mode:
+		return {}
+	if not job_task.is_empty():
+		var tg: Variant = job_task.get("target")
+		var tp := Vector3.INF
+		if tg is Node3D and is_instance_valid(tg): tp = (tg as Node3D).global_position
+		elif tg is Vector3: tp = tg
+		if tp != Vector3.INF:
+			return {"pos": tp + Vector3(0, 2.2, 0), "label": String(job_task.get("label", "GÖREV"))}
+	if politics.actors.size() > 0:
+		return career_target()
 	return {}
 
 
@@ -1994,3 +2078,631 @@ func _static_cyl(r: float, h: float, pos: Vector3) -> void:
 	sb.add_child(cs)
 	world.add_child(sb)
 	sb.position = pos
+
+
+
+## Rastgele bir kaldırım noktası (yol ızgarasının iki yanı).
+static func sidewalk_point(r: RandomNumberGenerator, span := 58.0) -> Vector3:
+	var line: float = GRID[r.randi() % 3]
+	var along := r.randf_range(-span, span)
+	var off := r.randf_range(5.5, 7.5) * (1 if r.randi() % 2 == 0 else -1)
+	return Vector3(line + off, 0, along) if r.randi() % 2 == 0 else Vector3(along, 0, line + off)
+
+
+## Herhangi bir yol (dosyadaki yol yolundaki) model + kutu çarpışması olan bina.
+func _make_building_path(path: String, p: Vector3, yaw: float, sc: float, box: Vector3, awning: bool) -> void:
+	var m := _model(path, p, sc, yaw)
+	for gi in m.find_children("*", "GeometryInstance3D", true, false):
+		(gi as GeometryInstance3D).visibility_range_end = 150.0
+	var body := _static_box(box, p + Vector3(0, box.y / 2, 0), yaw)
+	body.set_meta("bina", buildings.size())
+	buildings.append({"model": m, "awning": null, "body": body, "hp": BUILDING_HP * 2.0, "pos": p, "yaw": yaw, "down": false, "rubble": []})
+
+
+# =================================================================================================
+# A3–A5: evler, inşa, imar, kurumlar, meslek görevleri, çarşı, görev zinciri
+# =================================================================================================
+var economy := SokakEconomy.new()
+var houses: Array = []      # {owner, pos, yaw, tip, kacak, node, body, permit_t, plot, label, scaffold}
+var in_house := false
+var build_mode := false
+var build_tip := 0
+var _ghost: Node3D
+var _ghost_ok := false
+var _ghost_legal := false
+var _ghost_plot := -1
+var job_task := {}
+var _kepce: Node3D
+var _kepce_house := -1
+var _kepce_t := 0.0
+var _kacak_t := 60.0
+var _bot_econ_t := 25.0
+var _megafon_t := 0.0
+var _career_i := 0
+var _chaos_count := 0
+var _player_law := false
+const HOUSE_TIPS := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]
+const CAREER := [
+	{"text": "3 KAOS ÇIKAR", "ödül": 40},
+	{"text": "VİDEO YÜKLE: SAKİN KAL", "ödül": 40},
+	{"text": "5 TAKİPÇİ TOPLA", "ödül": 60},
+	{"text": "BANLİYÖDEN ARSA AL", "ödül": 60},
+	{"text": "EVİNİ KUR", "ödül": 80},
+	{"text": "BİR KURUMDA İŞE GİR", "ödül": 60},
+	{"text": "NÜFUZ 40: ADAY OL", "ödül": 80},
+	{"text": "BAŞKAN OL: SEÇİM YA DA DARBE", "ödül": 150},
+	{"text": "BAŞKAN OLARAK YASA ÇIKAR", "ödül": 100},
+]
+
+
+func kurum_kapilari() -> Dictionary:
+	return {"karakol": karakol_pos + Vector3(-5, 0, -4), "belediye": belediye_pos, "tv": tv_pos + Vector3(5, 0, -5),
+		"vergi": vergi_pos, "carsi": market_pos}
+
+
+func _econ_setup() -> void:
+	economy.setup(politics, seed_value if seed_value != 0 else 1)
+	economy.toast.connect(func(tx, c): if hud: hud.toast(tx, c))
+	economy.jailed.connect(func(id): _on_jailed([id], false))
+	politics.law_changed.connect(func(_l): if politics.is_president(0): _player_law = true)
+	# Kapı işaretleri
+	for k in kurum_kapilari():
+		var p: Vector3 = kurum_kapilari()[k]
+		var ring := CylinderMesh.new(); ring.top_radius = 2.2; ring.bottom_radius = 2.2; ring.height = 0.04
+		var rm := _mesh(ring, p + Vector3(0, 0.03, 0), Color(0.95, 0.92, 0.85, 0.6))
+		(rm.material_override as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_sign("KAPI", p + Vector3(0, 2.6, 0), Color(0.95, 0.92, 0.85), 60)
+	# Parkta iki kaçak bot evi (memur görevleri ve yıkım ekibi için)
+	_spawn_house(2, Vector3(-28, 0, 14), PI / 2, "f", true, -1, 0.0)
+	_spawn_house(4, Vector3(-16, 0, 30), PI, "h", true, -1, 0.0)
+
+
+# --- Evler -----------------------------------------------------------------------------------------
+func build_house_on(plot_i: int, tip: String, kacak: bool) -> void:
+	var pl: Dictionary = plots[plot_i]
+	var idx := _spawn_house(int(pl["owner"]), pl["pos"], pl["yaw"], tip, kacak, plot_i, 0.0)
+	pl["house"] = idx
+
+
+func _spawn_house(owner: int, pos: Vector3, yaw: float, tip: String, kacak: bool, plot: int, permit_t: float) -> int:
+	var m := _model("res://assets/kenney3d/sub/building-type-%s.glb" % tip, pos, 7.0, yaw)
+	var body := _static_box(Vector3(9, 6, 7.5), pos + Vector3(0, 3, 0), yaw)
+	var lab := _sign("", pos + Vector3(0, 7.5, 0), Color(1, 0.85, 0.3), 60)
+	var h := {"owner": owner, "pos": pos, "yaw": yaw, "tip": tip, "kacak": kacak, "node": m, "body": body,
+		"permit_t": permit_t, "plot": plot, "label": lab, "scaffold": null}
+	if permit_t > 0.0:
+		m.visible = false
+		var sc := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(9, 5, 7.5)
+		sc.mesh = bm
+		var mat := _mat(Color(1, 0.8, 0.1, 0.35))
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sc.material_override = mat
+		sc.position = pos + Vector3(0, 2.5, 0)
+		sc.rotation.y = yaw
+		world.add_child(sc)
+		h["scaffold"] = sc
+	houses.append(h)
+	_house_label(houses.size() - 1)
+	return houses.size() - 1
+
+
+func _house_label(i: int) -> void:
+	var h: Dictionary = houses[i]
+	var who := "SENİN EVİN" if int(h["owner"]) == 0 else (String(politics.actor(int(h["owner"]))["name"]).to_upper() + " EVİ" if politics.actors.size() > int(h["owner"]) else "EV")
+	var st := ""
+	if float(h["permit_t"]) > 0.0: st = " · İMAR İZNİ %d SN" % int(ceil(h["permit_t"]))
+	elif bool(h["kacak"]) and not economy.imar_affi: st = " · KAÇAK"
+	(h["label"] as Label3D).text = who + st
+	(h["label"] as Label3D).modulate = Color(1, 0.4, 0.35) if bool(h["kacak"]) and not economy.imar_affi else Color(1, 0.85, 0.3)
+
+
+func house_door(i: int) -> Vector3:
+	var h: Dictionary = houses[i]
+	var yaw: float = h["yaw"]
+	return (h["pos"] as Vector3) + Vector3(sin(yaw), 0, cos(yaw)) * 5.5
+
+
+func my_house() -> int:
+	for i in houses.size():
+		if int(houses[i]["owner"]) == 0 and houses[i]["node"] != null:
+			return i
+	return -1
+
+
+func my_plot() -> int:
+	for k in plots.size():
+		if int(plots[k]["owner"]) == 0:
+			return k
+	return -1
+
+
+func _collapse_house(i: int, why: String) -> void:
+	var h: Dictionary = houses[i]
+	var p: Vector3 = h["pos"]
+	for key in ["node", "body", "label", "scaffold"]:
+		if h[key] and is_instance_valid(h[key]):
+			(h[key] as Node).queue_free()
+		h[key] = null
+	h["owner"] = -2   # yıkıldı
+	if int(h["plot"]) >= 0:
+		plots[int(h["plot"])]["house"] = null
+	_play("boom", 3.0, 0.0)
+	_trauma = 0.8
+	for k in 3:
+		_burst(p + Vector3(randf_range(-3, 3), 2 + k * 2, randf_range(-3, 3)), Color(0.8, 0.78, 0.72, 0.85), 30, 7.0, 0.8)
+	if hud: hud.toast(why, Color(1, 0.4, 0.3))
+
+
+# --- İnşa modu ---------------------------------------------------------------------------------
+func toggle_build() -> void:
+	build_mode = not build_mode
+	if build_mode:
+		if my_house() >= 0:
+			build_mode = false
+			if hud: hud.toast("ZATEN BİR EVİN VAR", Color(1, 0.6, 0.4))
+			return
+		_make_ghost()
+	elif _ghost:
+		_ghost.queue_free()
+		_ghost = null
+
+
+func build_cycle(d: int) -> void:
+	build_tip = (build_tip + d + HOUSE_TIPS.size()) % HOUSE_TIPS.size()
+	if _ghost:
+		_ghost.queue_free()
+	_make_ghost()
+
+
+func _make_ghost() -> void:
+	_ghost = SokakProp.model("res://assets/kenney3d/sub/building-type-%s.glb" % HOUSE_TIPS[build_tip]).instantiate()
+	_ghost.scale = Vector3.ONE * 7.0
+	world.add_child(_ghost)
+
+
+func _ghost_frame() -> void:
+	if not build_mode or _ghost == null:
+		return
+	var f := player.facing
+	var pos := player.global_position + f * 10.0
+	pos.y = 0
+	var yaw := snappedf(atan2(-f.x, -f.z), PI / 2)   # ön cephe oyuncuya baksın
+	_ghost_plot = -1
+	var mp := my_plot()
+	if mp >= 0 and (plots[mp]["pos"] as Vector3).distance_to(pos) < 12.0:
+		pos = plots[mp]["pos"]
+		yaw = plots[mp]["yaw"]
+		_ghost_plot = mp
+	_ghost.global_position = pos
+	_ghost.rotation.y = yaw
+	_ghost_legal = _ghost_plot >= 0
+	_ghost_ok = _ghost_legal or _build_spot_ok(pos)
+	var col := Color(0.3, 1, 0.4, 0.45) if _ghost_ok and _ghost_legal else (Color(1, 0.75, 0.2, 0.45) if _ghost_ok else Color(1, 0.2, 0.2, 0.45))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+
+
+func _build_spot_ok(pos: Vector3) -> bool:
+	if absf(pos.x) > 58 or absf(pos.z) > 58:
+		return false
+	for g in GRID:
+		if absf(pos.x - g) < 7.0 or absf(pos.z - g) < 7.0:
+			return false   # yola ev kurulmaz
+	for lm in [PALACE_B, palace_pos, tv_pos, karakol_pos, cell_pos, belediye_pos, vergi_pos, market_pos, statue_pos]:
+		if (lm as Vector3).distance_to(pos) < 12.0:
+			return false
+	for h in houses:
+		if h["node"] != null and (h["pos"] as Vector3).distance_to(pos) < 11.0:
+			return false
+	return true
+
+
+func build_price() -> int:
+	return SokakEconomy.FIYAT["ev"] + SokakEconomy.FIYAT["izin_harci"] if _ghost_legal else SokakEconomy.FIYAT["kacak_ev"]
+
+
+func confirm_build() -> void:
+	if not build_mode or not _ghost_ok:
+		if hud: hud.toast("BURAYA EV KURULAMAZ", Color(1, 0.4, 0.3))
+		return
+	if not economy.harca(0, build_price()):
+		return
+	var pos := _ghost.global_position
+	var yaw := _ghost.rotation.y
+	var permit := economy.izin_suresi(0) if _ghost_legal else 0.0
+	var idx := _spawn_house(0, pos, yaw, HOUSE_TIPS[build_tip], not _ghost_legal, _ghost_plot, permit)
+	if _ghost_plot >= 0:
+		plots[_ghost_plot]["house"] = idx
+	toggle_build()
+	_play("boom2", -4.0, 0.0)
+	if hud: hud.toast("İMAR İZNİ BEKLENİYOR" if permit > 0.0 else ("EVİN HAZIR" if not houses[idx]["kacak"] else "KAÇAK EVİN HAZIR · BELEDİYEYE DİKKAT"), Color(1, 0.85, 0.3))
+
+
+func buy_plot(k: int) -> void:
+	if int(plots[k]["owner"]) >= 0 or my_plot() >= 0:
+		return
+	if not economy.harca(0, SokakEconomy.FIYAT["arsa"]):
+		return
+	plots[k]["owner"] = 0
+	if plots[k]["sign"] and is_instance_valid(plots[k]["sign"]):
+		(plots[k]["sign"] as Label3D).text = "SENİN ARSAN"
+	_play("upload", 0.0, 0.0)
+	if hud: hud.toast("ARSA SENİN · ŞİMDİ EVİNİ KUR", Color(0.6, 1, 0.6))
+
+
+# --- Ev içi ----------------------------------------------------------------------------------------
+func enter_house() -> void:
+	if my_house() < 0:
+		return
+	in_house = true
+	player.frozen = true
+	player.model.visible = false
+	player.collision_layer = 0
+	if player.held:
+		player.grab_or_throw(props)
+	if hud:
+		hud.panel = "ev"
+		hud.ev_unlocked = false
+		hud.keypad = ""
+
+
+func exit_house() -> void:
+	if not in_house:
+		return
+	in_house = false
+	player.frozen = false
+	player.model.visible = true
+	player.collision_layer = 8
+	if my_house() >= 0:
+		player.global_position = house_door(my_house()) + Vector3(0, 0.3, 0)
+	if hud: hud.panel = ""
+
+
+# --- Konum eylemleri (sol, damganın altındaki hap) -------------------------------------------------
+func location_action() -> Dictionary:
+	if player == null or player.vehicle != null or in_house or build_mode or _tut >= 0:
+		return {}
+	var pp := player.global_position
+	if _kepce and _kepce_house >= 0 and int(houses[_kepce_house]["owner"]) == 0 and pp.distance_to(_kepce.global_position) < 8.0:
+		return {"id": "rusvet", "label": "RÜŞVET VER · %d" % SokakEconomy.FIYAT["rusvet"]}
+	var mh := my_house()
+	if mh >= 0 and float(houses[mh]["permit_t"]) <= 0.0 and pp.distance_to(house_door(mh)) < 4.5:
+		return {"id": "ev", "label": "EVE GİR"}
+	for k in plots.size():
+		if (plots[k]["pos"] as Vector3).distance_to(pp) < 7.5:
+			if int(plots[k]["owner"]) < 0 and my_plot() < 0:
+				return {"id": "arsa:%d" % k, "label": "ARSA AL · %d" % SokakEconomy.FIYAT["arsa"]}
+			if int(plots[k]["owner"]) == 0 and plots[k]["house"] == null and mh < 0:
+				return {"id": "insa", "label": "EVİNİ KUR"}
+	var kk := kurum_kapilari()
+	for k in kk:
+		if (kk[k] as Vector3).distance_to(pp) < 3.5:
+			return {"id": "kurum:" + k, "label": String(SokakEconomy.KURUMLAR[k]["ad"]) + "'A GİR" if k != "karakol" and k != "tv" else String(SokakEconomy.KURUMLAR[k]["ad"]) + (" 'A GİR" if k == "tv" else "'A GİR")}
+	return {}
+
+
+func location_press(id: String) -> void:
+	if id == "ev":
+		enter_house()
+	elif id == "insa":
+		toggle_build()
+	elif id == "rusvet":
+		if economy.harca(0, SokakEconomy.FIYAT["rusvet"]):
+			if hud: hud.toast("YIKIM EKİBİ İKNA OLDU", Color(1, 0.85, 0.3))
+			_kepce_leave()
+	elif id.begins_with("arsa:"):
+		buy_plot(int(id.split(":")[1]))
+	elif id.begins_with("kurum:"):
+		if hud:
+			hud.kurum = id.split(":")[1]
+			hud.panel = "kurum"
+
+
+# --- Çarşı ürünleri --------------------------------------------------------------------------------
+func buy_item(u: String) -> void:
+	var r := economy.satin_al(0, u)
+	if not r["ok"]:
+		return
+	if r["karaborsa"]:
+		heat = minf(HEAT_MAX, heat + 10.0)
+		if hud: hud.toast("KARABORSADAN ALDIN · ARANIYORSUN", Color(1, 0.4, 0.3))
+	_play("coin", 0.0, 0.0)
+	match u:
+		"karpuz":
+			if player.held == null:
+				var p := _add_prop("karpuz", player.global_position + Vector3(0, 2.2, 0))
+				p.sleeping = false
+				player.held = p
+				p.freeze = true
+				p.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+				p.collision_layer = 0
+		"megafon":
+			_megafon_t = 45.0
+			if hud: hud.toast("MEGAFON: 45 SN BOYUNCA ÇİFT HAYRAN", Color(0.6, 1, 0.6))
+		"fisek":
+			_firework(player.global_position + player.facing * 3.0)
+	if hud: hud.panel = ""
+
+
+func _firework(pos: Vector3) -> void:
+	_play("boom", 0.0, 0.2)
+	for c in [Color(1, 0.3, 0.3), Color(1, 0.85, 0.2), Color(0.3, 0.7, 1), Color(0.6, 1, 0.5)]:
+		_burst(pos + Vector3(randf_range(-1, 1), 4 + randf() * 3, randf_range(-1, 1)), c, 26, 9.0, 0.25)
+	_trauma = minf(1.0, _trauma + 0.3)
+	_event("fisek", pos, V_BOOM, 6.0, true)
+
+
+# --- Meslek görevleri ------------------------------------------------------------------------------
+func _job_frame(delta: float) -> void:
+	var meslek := String(politics.actor(0).get("is", ""))
+	if meslek == "" or politics.actor(0)["jail"] > 0.0 or in_house:
+		job_task = {}
+		return
+	if job_task.is_empty() or String(job_task.get("meslek", "")) != meslek:
+		job_task = _new_task(meslek)
+		return
+	var pp := player.global_position
+	var tgt: Variant = job_task.get("target")
+	var tpos := Vector3.INF
+	if tgt is Node3D:
+		if not is_instance_valid(tgt):
+			job_task = {}
+			return
+		tpos = (tgt as Node3D).global_position
+	elif tgt is Vector3:
+		tpos = tgt
+	match meslek:
+		"polis":
+			if pp.distance_to(tpos) < 2.4:
+				var b := tgt as SokakBot
+				politics.actor(b.id)["jail"] = SokakPolitics.JAIL_TIME
+				b.go_jail(cell_pos)
+				_task_done("İSYANCIYI YAKALADIN")
+		"muhabir":
+			if pp.distance_to(tpos) < 5.0:
+				job_task["t"] = float(job_task.get("t", 0.0)) + delta
+				job_task["text"] = "ÇEKİYORSUN · %d" % int(ceil(4.0 - float(job_task["t"])))
+				if float(job_task["t"]) >= 4.0:
+					_event("haber", tpos, V_TREND / 3, 0.0, false)
+					_task_done("HABER YAYINDA")
+		"memur", "mufettis":
+			if pp.distance_to(tpos) < 4.5:
+				var hi: int = job_task.get("house", -1)
+				if meslek == "memur" and hi >= 0 and bool(houses[hi]["kacak"]) and not economy.imar_affi:
+					if hud: hud.toast("KAÇAK YAPI TESPİT EDİLDİ", Color(1, 0.6, 0.3))
+					_send_kepce(hi)
+				if meslek == "mufettis" and hi >= 0 and randf() < 0.4:
+					var ow := int(houses[hi]["owner"])
+					if ow > 0:
+						politics.actor(ow)["para"] = maxf(0.0, float(politics.actor(ow)["para"]) - 50.0)
+						if hud: hud.toast("%s VERGİ CEZASI YEDİ" % String(politics.actor(ow)["name"]).to_upper(), Color(1, 0.85, 0.3))
+				_task_done("DENETİM TAMAM")
+		"esnaf":
+			if int(job_task.get("adim", 0)) == 0:
+				if player.held != null and is_instance_valid(player.held) and player.held.kind == "karpuz":
+					job_task["adim"] = 1
+					var cs := npcs.filter(func(n): return (n as SokakNpc).state != SokakNpc.S.FOLLOW and (n as SokakNpc).state != SokakNpc.S.DOWN)
+					job_task["target"] = cs[randi() % cs.size()] if cs.size() > 0 else market_pos
+					job_task["text"] = "KARPUZU MÜŞTERİYE GÖTÜR"
+			elif pp.distance_to(tpos) < 2.8 and player.held != null and is_instance_valid(player.held):
+				var k := player.held
+				player.held = null
+				k.queue_free()
+				_task_done("KARPUZ TESLİM")
+
+
+func _new_task(meslek: String) -> Dictionary:
+	match meslek:
+		"polis":
+			var isy := bots.filter(func(b): return is_instance_valid(b) and (b as SokakBot).kind == "isyanci" and politics.actor((b as SokakBot).id)["jail"] <= 0.0)
+			if isy.is_empty():
+				return {"meslek": meslek, "text": "DEVRİYE: KARAKOLA DÖN", "target": karakol_pos}
+			return {"meslek": meslek, "text": "İSYANCIYI YAKALA", "target": isy[randi() % isy.size()], "label": "İSYANCI"}
+		"muhabir":
+			var spots := [statue_pos, market_pos, Vector3(0, 0, 0), tv_pos + Vector3(8, 0, -8), palace_pos]
+			return {"meslek": meslek, "text": "OLAY YERİNE GİT, ÇEK", "target": spots[randi() % spots.size()], "label": "OLAY", "t": 0.0}
+		"memur":
+			var hs: Array = []
+			for i in houses.size():
+				if houses[i]["node"] != null and int(houses[i]["owner"]) != 0: hs.append(i)
+			if hs.is_empty():
+				return {"meslek": meslek, "text": "BELEDİYEYE DÖN", "target": belediye_pos}
+			var hi: int = hs[randi() % hs.size()]
+			return {"meslek": meslek, "text": "YAPIYI DENETLE", "target": house_door(hi), "house": hi, "label": "DENETİM"}
+		"mufettis":
+			var best := -1
+			var bp := -1.0
+			for i in houses.size():
+				var ow := int(houses[i]["owner"])
+				if houses[i]["node"] != null and ow > 0 and float(politics.actor(ow)["para"]) > bp:
+					bp = float(politics.actor(ow)["para"]); best = i
+			if best < 0:
+				return {"meslek": meslek, "text": "VERGİ DAİRESİNE DÖN", "target": vergi_pos}
+			return {"meslek": meslek, "text": "ZENGİNİ DENETLE", "target": house_door(best), "house": best, "label": "MÜKELLEF"}
+		"esnaf":
+			return {"meslek": meslek, "text": "TEZGÂHTAN KARPUZ AL", "target": Vector3(14, 0, -14), "adim": 0, "label": "TEZGÂH"}
+	return {}
+
+
+func _task_done(text: String) -> void:
+	var o := economy.gorev_odulu(0)
+	_play("trend", -4.0, 0.0)
+	if hud: hud.toast("%s · +%d P" % [text, o], Color(0.6, 1, 0.6))
+	job_task = {}
+
+
+# --- Belediye yıkım ekibi (kaçak yapılar) ------------------------------------------------------------
+func _kacak_frame(delta: float) -> void:
+	for i in houses.size():
+		var h: Dictionary = houses[i]
+		if h["node"] == null:
+			continue
+		if float(h["permit_t"]) > 0.0:
+			h["permit_t"] = maxf(0.0, float(h["permit_t"]) - delta)
+			if float(h["permit_t"]) <= 0.0:
+				(h["node"] as Node3D).visible = true
+				if h["scaffold"]: (h["scaffold"] as Node).queue_free()
+				h["scaffold"] = null
+				var m: Node3D = h["node"]
+				m.scale = Vector3(7, 0.05, 7)
+				create_tween().tween_property(m, "scale", Vector3.ONE * 7.0, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				if int(h["owner"]) == 0 and hud: hud.toast("İMAR İZNİ ÇIKTI · EVİN HAZIR", Color(0.6, 1, 0.6))
+		if Engine.get_process_frames() % 30 == 0:
+			_house_label(i)
+	if _kepce:
+		_kepce_frame(delta)
+		return
+	_kacak_t -= delta
+	if _kacak_t <= 0.0:
+		_kacak_t = 75.0
+		if economy.imar_affi:
+			return
+		var cands: Array = []
+		for i in houses.size():
+			var h2: Dictionary = houses[i]
+			if h2["node"] != null and bool(h2["kacak"]) and not bool(politics.actor(maxi(0, int(h2["owner"])))["torpil"]):
+				cands.append(i)
+		if cands.size() > 0:
+			# Oyuncunun kaçak evi varsa öncelik ona (gerilim)
+			var pick: int = cands[0]
+			for c in cands:
+				if int(houses[c]["owner"]) == 0: pick = c
+			_send_kepce(pick)
+
+
+func _send_kepce(i: int) -> void:
+	if _kepce:
+		return
+	_kepce = SokakProp.model("res://assets/kenney3d/car/tractor-shovel.glb").instantiate()
+	_kepce.scale = Vector3.ONE * 1.8
+	world.add_child(_kepce)
+	_kepce.global_position = belediye_pos + Vector3(0, 0.6, 0)
+	_kepce_house = i
+	_kepce_t = 8.0
+	var l := _sign("YIKIM EKİBİ", Vector3(0, 3.5, 0), Color(1, 0.6, 0.2), 60)
+	l.reparent(_kepce, false)
+	if int(houses[i]["owner"]) == 0 and hud:
+		hud.toast("BELEDİYE YIKIM EKİBİ EVİNE GELİYOR", Color(1, 0.4, 0.3))
+
+
+func _kepce_frame(delta: float) -> void:
+	if _kepce_house < 0 or houses[_kepce_house]["node"] == null:
+		_kepce_leave()
+		return
+	var dest := house_door(_kepce_house)
+	var d := dest - _kepce.global_position
+	d.y = 0
+	if d.length() > 2.0:
+		_kepce.global_position += d.normalized() * minf(9.0 * delta, d.length())
+		_kepce.rotation.y = atan2(d.x, d.z)
+		return
+	if economy.imar_affi:
+		_kepce_leave()
+		return
+	_kepce_t -= delta
+	var l := _kepce.get_child(_kepce.get_child_count() - 1) as Label3D
+	if l: l.text = "YIKIM · %d" % int(ceil(_kepce_t))
+	if _kepce_t <= 0.0:
+		var mine := int(houses[_kepce_house]["owner"]) == 0
+		_collapse_house(_kepce_house, "KAÇAK YAPI YIKILDI" if not mine else "KAÇAK EVİN YIKILDI")
+		if mine: in_house = false
+		_kepce_leave()
+
+
+func _kepce_leave() -> void:
+	if _kepce and is_instance_valid(_kepce):
+		_kepce.queue_free()
+	_kepce = null
+	_kepce_house = -1
+
+
+# --- Bot ekonomisi: başkanın kararları -------------------------------------------------------------
+func _bot_econ_frame(delta: float) -> void:
+	_bot_econ_t -= delta
+	if _bot_econ_t > 0.0:
+		return
+	_bot_econ_t = 25.0
+	if not politics.actor(politics.president)["bot"]:
+		return
+	var pres := politics.president
+	var r := randf()
+	if r < 0.15:
+		economy.vergi_belirle(pres, [0.1, 0.2, 0.3, 0.45][randi() % 4])
+	elif r < 0.28:
+		var u: String = SokakEconomy.URUNLER.keys()[randi() % SokakEconomy.URUNLER.size()]
+		economy.yasakla(pres, u, not economy.yasakli.has(u))
+	elif r < 0.33:
+		economy.imar_affi_cikar(pres)
+	elif r < 0.5:
+		# Ev araması: en nüfuzlu rakip (oyuncu dahil)
+		var best := 0
+		for a2 in politics.actors:
+			if int(a2["id"]) != pres and float(a2["nufuz"]) > float(politics.actor(best)["nufuz"]):
+				best = int(a2["id"])
+		var res := economy.ev_aramasi(best)
+		if best == 0 and hud:
+			hud.toast("EV ARAMASI: GİZLİ ODANDAN %d P ALINDI" % res["miktar"] if res["buldu"] else "EV ARAMASI: GİZLİ ODA BULUNAMADI", Color(1, 0.4, 0.3) if res["buldu"] else Color(0.6, 1, 0.6))
+
+
+# --- Görev zinciri (A3) ---------------------------------------------------------------------------
+func career() -> Dictionary:
+	if _career_i >= CAREER.size():
+		return {}
+	var c: Dictionary = CAREER[_career_i]
+	var prog := ""
+	match _career_i:
+		0: prog = " %d/3" % mini(_chaos_count, 3)
+		2: prog = " %d/5" % mini(int(followers.get(0, 0)), 5)
+	return {"n": _career_i + 1, "of": CAREER.size(), "text": String(c["text"]) + prog}
+
+
+func _career_frame() -> void:
+	if _career_i >= CAREER.size() or _tut >= 0:
+		return
+	var done := false
+	match _career_i:
+		0: done = _chaos_count >= 3
+		1: done = int(stats["uploads"]) >= 1
+		2: done = int(followers.get(0, 0)) >= 5
+		3: done = my_plot() >= 0
+		4: done = my_house() >= 0
+		5: done = String(politics.actor(0).get("is", "")) != ""
+		6: done = bool(politics.actor(0)["candidate"]) or politics.is_president(0)
+		7: done = politics.is_president(0)
+		8: done = _player_law
+	if done:
+		var odul: int = CAREER[_career_i]["ödül"]
+		economy.kazan(0, odul)
+		_play("trend", -2.0, 0.0)
+		if hud: hud.toast("GÖREV TAMAM: %s · +%d P" % [String(CAREER[_career_i]["text"]), odul], Color(0.6, 1, 0.6))
+		_career_i += 1
+		if _career_i >= CAREER.size() and hud:
+			hud.show_card("ABSÜRDİYE SENİN", "Bütün görevleri bitirdin.\nŞimdi koltuğunu koru,\nkaçak evini savun, vergini kaçır!")
+
+
+func career_target() -> Dictionary:
+	match _career_i:
+		3:
+			var best := -1
+			var bd := 1e9
+			for k in plots.size():
+				if int(plots[k]["owner"]) < 0 and (plots[k]["pos"] as Vector3).distance_to(player.global_position) < bd:
+					bd = (plots[k]["pos"] as Vector3).distance_to(player.global_position); best = k
+			if best >= 0: return {"pos": (plots[best]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSA"}
+		4:
+			var mp := my_plot()
+			if mp >= 0: return {"pos": (plots[mp]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSAN"}
+		5:
+			var kk := kurum_kapilari()
+			var bk := ""
+			var bd2 := 1e9
+			for k in kk:
+				if (kk[k] as Vector3).distance_to(player.global_position) < bd2:
+					bd2 = (kk[k] as Vector3).distance_to(player.global_position); bk = k
+			return {"pos": (kk[bk] as Vector3) + Vector3(0, 2, 0), "label": String(SokakEconomy.KURUMLAR[bk]["ad"])}
+	return {}

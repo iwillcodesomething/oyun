@@ -57,7 +57,13 @@ func _ready() -> void:
 	collision_mask = 1    # yalnızca dünya ve eşya; insanların içinden geçer (A2.2 · X2)
 
 
+var frozen := false   # evin içinde: yerinde dur
+
+
 func _physics_process(delta: float) -> void:
+	if frozen:
+		velocity = Vector3.ZERO
+		return
 	if vehicle != null:
 		if not is_instance_valid(vehicle):
 			vehicle = null

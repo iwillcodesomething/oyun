@@ -131,11 +131,13 @@ func setup(p_role: String, p_player: SokakPlayer, rng: RandomNumberGenerator) ->
 
 
 func _pick_target(rng: RandomNumberGenerator) -> void:
-	# Kaldırımlar: yolların iki yanı (|x| veya |z| 5..11 bandı)
-	var side := rng.randi() % 4
-	var along := rng.randf_range(-26, 26)
-	var off := rng.randf_range(5.5, 10.5) * (1 if rng.randi() % 2 == 0 else -1)
-	target = Vector3(along, 0, off) if side < 2 else Vector3(off, 0, along)
+	# Kaldırımlar: yol ızgarasının iki yanı (A3 büyük şehir)
+	var cur := global_position if is_inside_tree() else Vector3.ZERO
+	target = SokakModule.sidewalk_point(rng, 58.0)
+	# Çok uzağa değil: bulunduğu yerin 35 m çevresinde kalmaya çalış
+	for k in 3:
+		if target.distance_to(cur) < 35.0: break
+		target = SokakModule.sidewalk_point(rng, 58.0)
 	timer = rng.randf_range(4.0, 9.0)
 
 
@@ -177,10 +179,42 @@ func unfollow() -> void:
 		sign_label.visible = false
 
 
-## Kaos gördü: telefonu çıkar.
-func notice(at: Vector3, big: bool) -> void:
+var mood: Label3D
+var _mood_t := 0.0
+
+
+## Olaya göre tepki (T3/T4): alkış, öfke, kaçış.
+func _say_mood(text: String, col: Color) -> void:
+	if mood == null:
+		mood = Label3D.new()
+		mood.font = SokakModule.FONT
+		mood.font_size = 56
+		mood.outline_size = 14
+		mood.pixel_size = 0.006
+		mood.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mood.no_depth_test = true
+		mood.position = Vector3(0, 2.9, 0)
+		add_child(mood)
+	mood.text = text
+	mood.modulate = col
+	mood.visible = true
+	_mood_t = 1.8
+
+
+## Kaos gördü: türüne göre tepki ver, çoğunlukla telefonu çıkar.
+func notice(at: Vector3, big: bool, kind := "") -> void:
 	if role != "vatandas" or state == S.DOWN or state == S.FOLLOW:
 		return
+	if global_position.distance_to(at) < 12.0 and randf() < 0.35:
+		if kind in ["bonk", "ezme", "bonk_baskan"]:
+			_say_mood(["YUH!", "AYIP!", "HEY!"][randi() % 3], Color(1, 0.35, 0.3))
+			state = S.WALK
+			timer = 0.0
+			return
+		elif kind in ["dance", "law", "korna", "fisek", "haber"]:
+			_say_mood(["BRAVO!", "HAHAHA", "DEVAM!"][randi() % 3], Color(0.6, 1, 0.6))
+		elif big:
+			_say_mood(["KAÇIN!", "İMDAT!"][randi() % 2], Color(1, 0.85, 0.3))
 	if big and global_position.distance_to(at) < 7.0:
 		state = S.FLEE
 		timer = 2.5
@@ -208,7 +242,7 @@ func dismiss() -> void:
 		state = S.LEAVE
 		# en yakın yol ucuna yürü (binaların içinden değil)
 		var p := global_position
-		target = Vector3(0, 0, 40.0 * signf(p.z)) if absf(p.x) < absf(p.z) else Vector3(40.0 * signf(p.x), 0, 0)
+		target = Vector3(0, 0, 70.0 * signf(p.z)) if absf(p.x) < absf(p.z) else Vector3(70.0 * signf(p.x), 0, 0)
 		get_tree().create_timer(8.0).timeout.connect(func(): if is_instance_valid(self): queue_free())
 
 
@@ -318,6 +352,9 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(face.x, face.z), minf(1.0, delta * 8.0))
 	filming_weight = move_toward(filming_weight, 1.0 if state == S.FILM or state == S.FOLLOW else 0.0, delta * 2.0)
 	tackle_cd = maxf(0.0, tackle_cd - delta)
+	if mood and mood.visible:
+		_mood_t -= delta
+		if _mood_t <= 0.0: mood.visible = false
 	if sign_label and state == S.FOLLOW:
 		sign_label.visible = not pov_mode or player == null or global_position.distance_to(player.global_position) > 7.0
 	if phone:

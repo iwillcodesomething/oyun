@@ -129,7 +129,7 @@ func _choose() -> void:
 		"siyasetci":
 			if randf() < 0.65:
 				state = S.RALLY
-				target = Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)) + Vector3(0, 0, 6)
+				target = mod.statue_pos + Vector3(randf_range(-4, 4), 0, randf_range(4, 9))
 				timer = randf_range(8.0, 14.0)
 			else:
 				_pick_chaos()
@@ -138,7 +138,7 @@ func _choose() -> void:
 				_pick_chaos()
 			else:
 				state = S.ROAM
-				target = Vector3(randf_range(-24, 24), 0, randf_range(-24, 24))
+				target = Vector3(randf_range(-56, 56), 0, randf_range(-56, 56))
 				timer = randf_range(4.0, 7.0)
 
 
@@ -240,7 +240,7 @@ func _physics_process(delta: float) -> void:
 					mod.politics.gain(id, 4.0)
 					mod.on_caught_by(self)
 			else:
-				want = _toward(Vector3(18, 0, 10)) * SPEED * 0.4
+				want = _toward(mod.karakol_pos + Vector3(-6, 0, -8)) * SPEED * 0.4
 				an = "walk"
 			if timer <= 0.0:
 				_choose()

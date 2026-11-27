@@ -35,7 +35,7 @@ var owner_ms := 0
 var drive_dir := Vector3.ZERO   # dünya uzayında istenen yön (y=0)
 var drive_mag := 0.0
 var _upright_t := 0.0
-const DRIVE_MAX := 21.0
+const DRIVE_MAX := 18.0
 const DRIVE_ACCEL := 16.0
 var alarm_cd := 0.0
 var _prev_vel := Vector3.ZERO
@@ -209,7 +209,7 @@ func _drive(delta: float) -> void:
 		return
 	_upright_t = 0.0
 	if drive_mag < 0.1:
-		linear_velocity = Vector3(v.x * exp(-1.8 * delta), v.y, v.z * exp(-1.8 * delta))
+		linear_velocity = Vector3(v.x * exp(-3.0 * delta), v.y, v.z * exp(-3.0 * delta))   # bırakınca fren
 		angular_velocity.y *= exp(-6.0 * delta)
 		return
 	var ang := fwd.signed_angle_to(drive_dir, Vector3.UP)
@@ -217,13 +217,13 @@ func _drive(delta: float) -> void:
 	if reverse:
 		ang = (-fwd).signed_angle_to(drive_dir, Vector3.UP)
 	var steer := clampf(ang * 1.6, -1.0, 1.0) * (-1.0 if reverse else 1.0)
-	angular_velocity.y = lerpf(angular_velocity.y, steer * 2.4 * clampf(absf(spd) / 5.0, 0.35, 1.0), minf(1.0, delta * 8.0))
+	angular_velocity.y = lerpf(angular_velocity.y, steer * 2.1 * clampf(absf(spd) / 5.0, 0.35, 1.0), minf(1.0, delta * 10.0))
 	var target := (-0.5 if reverse else 1.0) * DRIVE_MAX * drive_mag
 	if (target > 0 and spd < target) or (target < 0 and spd > target):
 		apply_central_force(fwd * signf(target) * mass * DRIVE_ACCEL)
 	# Yanal kaymayı sönümle (araba gibi tutunsun)
 	var lat := v.dot(right)
-	linear_velocity -= right * lat * minf(1.0, delta * 5.0)
+	linear_velocity -= right * lat * minf(1.0, delta * 8.0)   # daha iyi tutunma
 
 
 
