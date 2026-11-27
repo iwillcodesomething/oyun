@@ -1205,6 +1205,13 @@ func _minimap(vs: Vector2) -> void:
 			var sp := c0 + Vector2(gp.x - pp.x, gp.z - pp.z) * k
 			_seg(prev, sp, r, Color(0.85, 0.08, 0.12), 5.0)
 			prev = sp
+	# A6 · Q4: sokak olayı ve semt işleri (sarı noktalar)
+	for sp0 in mod.harita_noktalari():
+		var hp := c0 + Vector2((sp0 as Vector3).x - pp.x, (sp0 as Vector3).z - pp.z) * k
+		var inner0 := r.grow(-7)
+		hp = Vector2(clampf(hp.x, inner0.position.x, inner0.end.x), clampf(hp.y, inner0.position.y, inner0.end.y))
+		draw_circle(hp, 7, GOLD)
+		draw_arc(hp, 7, 0, TAU, 16, INK, 2.0)
 	# hedef
 	var tg: Vector3 = mod.gps_target()
 	if tg != Vector3.INF:

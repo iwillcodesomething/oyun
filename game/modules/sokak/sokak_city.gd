@@ -423,6 +423,14 @@ func _face(off: Vector2) -> float:
 
 func _b_gokdelen(c: Vector3, r: RandomNumberGenerator) -> void:
 	for off in LOTS:
+		if r.randf() < 0.3:   # A6 · Q4: cam kule
+			var hh := r.randf_range(26.0, 48.0)
+			var cp := c + Vector3(off.x, 0, off.y)
+			var glass: Color = [Color(0.45, 0.62, 0.78), Color(0.35, 0.5, 0.6), Color(0.55, 0.7, 0.72)][r.randi() % 3]
+			_box(Vector3(9, hh, 9), cp + Vector3(0, hh / 2, 0), 0.0, glass)
+			for k in int(hh / 4.0):
+				_box(Vector3(9.1, 0.35, 9.1), cp + Vector3(0, 2.0 + k * 4.0, 0), 0.0, glass.darkened(0.35), false)
+			continue
 		var sk: String = ["a", "b", "c", "d", "e"][r.randi() % 5]
 		var hy := r.randf_range(0.8, 1.6)
 		var p := c + Vector3(off.x, 0, off.y)
@@ -439,6 +447,9 @@ func _b_carsi(c: Vector3, r: RandomNumberGenerator) -> void:
 			_cyl(0.45, 4.0, p + Vector3(0, 2, 0), Color(0.4, 0.3, 0.2), true)
 			continue
 		var yaw := _face(off)
+		if r.randf() < 0.35:   # A6 · Q4: renkli apartman bloğu (pencere şeritli)
+			_apartman(p, r)
+			continue
 		_place("res://assets/kenney3d/city/building-%s.glb" % names[r.randi() % names.size()], p, yaw, Vector3.ONE * 8.0)
 		if r.randf() < 0.5:
 			_place("res://assets/kenney3d/city/detail-awning.glb", p, yaw, Vector3.ONE * 8.0)
@@ -581,3 +592,14 @@ func _emit(root: Node3D) -> void:
 		l.rotation.y = lb[2]
 		l.double_sided = true
 		root.add_child(l)
+
+
+## A6 · Q4: renkli apartman bloğu: gövde, kat şeritleri (pencere), çatı. Kutu MultiMesh ile.
+func _apartman(p: Vector3, r: RandomNumberGenerator) -> void:
+	var renk: Color = [Color(0.92, 0.72, 0.55), Color(0.75, 0.82, 0.9), Color(0.95, 0.9, 0.7), Color(0.85, 0.65, 0.68), Color(0.7, 0.85, 0.72)][r.randi() % 5]
+	var kat := 3 + r.randi() % 5
+	var h := kat * 3.0
+	_box(Vector3(8, h, 8), p + Vector3(0, h / 2, 0), 0.0, renk)
+	for k in kat:
+		_box(Vector3(8.1, 0.9, 8.1), p + Vector3(0, 1.6 + k * 3.0, 0), 0.0, Color(0.2, 0.25, 0.3), false)
+	_box(Vector3(8.6, 0.4, 8.6), p + Vector3(0, h + 0.2, 0), 0.0, renk.darkened(0.3), false)

@@ -178,7 +178,7 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 - [x] Meclis (bina, 8 koltuk, nüfuz ≥ 25 vekil) + Ekstra kanun kurucu (KİM/NE/SÜRE/YAPTIRIM) + 20 sn oylama (bot eğilimli oy, bot başkan teklifi) + kanun herkesi bağlar (yasak = aranma, vergi = 10 P, zorunlu = 60 sn) + şehirde sarı panolar + tek tablo (M1–M4, M6)
 - [x] Bütçe (polis/belediye/TV): devriye polis arabaları, yeniden yapım hızı, TV propagandası (M5)
 - [x] Kaos çeşitliliği + vuruş hissi (Q3): feedback kademeleri (sarsıntı, gerçek zamanlı hit-stop, parçacık, kısa flaş), EYLEM satırı (DEVİR, DANS, MİTİNG + slogan, AFİŞ, FİŞEK)
-- [ ] Yaşayan sokak olayları + semt işleri + bina çeşitliliği (Q4)
+- [x] Yaşayan sokak (Q4): 30–45 sn'de bir yakında olay (kavga, protesto, kaza, seyyar, düğün konvoyu; yanına git = ödül, haritada sarı nokta), semt işleri (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi), çarşıda renkli apartmanlar, gökdelenlerde cam kuleler
 - [ ] Ulaşım: kısa bekleme, HIZLAN, şoför yorumları (Q5)
 - [ ] Chunk takılması (Q6)
 - [ ] Testler, telefon bot doğrulaması, ekran görüntüleri, APK, test formu → DUR

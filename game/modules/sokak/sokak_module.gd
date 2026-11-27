@@ -636,6 +636,7 @@ func _physics_process(delta: float) -> void:
 	_ev_frame(delta)
 	_meclis_frame(delta)
 	_his_frame(delta)
+	_sokak_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -3730,3 +3731,235 @@ func _his_frame(delta: float) -> void:
 			politics.gain(0, 1.0)
 		if _miting_t <= 0.0 and _slogan:
 			_slogan.text = ""
+
+
+# =================================================================================================
+# A6 · Q4: yaşayan sokak (kendiliğinden olaylar) + semt işleri
+# =================================================================================================
+const SOKAK_OLAY := {
+	"kavga": {"ad": "KAVGA!", "metin": "YAKINDA KAVGA ÇIKTI · YANINA GİT", "r": 6.0, "sure": 3.0, "izlenme": 3000, "nufuz": 3.0, "renk": Color(1, 0.4, 0.3)},
+	"protesto": {"ad": "PROTESTO", "metin": "PROTESTO VAR · KATIL", "r": 7.0, "sure": 5.0, "izlenme": 2500, "nufuz": 5.0, "renk": Color(1, 0.85, 0.3)},
+	"kaza": {"ad": "KAZA", "metin": "KAZA OLDU · GİT, ÇEK", "r": 7.0, "sure": 3.0, "izlenme": 4000, "nufuz": 2.0, "renk": Color(1, 0.6, 0.2)},
+	"seyyar": {"ad": "SEYYAR KARPUZ", "metin": "SEYYAR SATICI · BEDAVA KARPUZ", "r": 4.0, "sure": 1.0, "izlenme": 0, "nufuz": 0.0, "renk": Color(0.6, 1, 0.6)},
+	"dugun": {"ad": "DÜĞÜN KONVOYU", "metin": "DÜĞÜN KONVOYU · PEŞİNE TAKIL", "r": 9.0, "sure": 4.0, "izlenme": 3500, "nufuz": 3.0, "renk": Color(1, 0.7, 0.9)},
+}
+const SEMT_ISLERI := {
+	"liman": {"ad": "KAÇAK MAL", "pos": Vector3(905, 0, -140), "metin": "Rıhtımdaki sandığı Liman karaborsasına taşı.", "odul": 150},
+	"sanayi": {"ad": "GREV", "pos": Vector3(420, 0, 586), "metin": "Fabrika önünde MİTİNG yap (EYLEM).", "odul": 120},
+	"gecekondu": {"ad": "YIKIM DİRENİŞİ", "pos": Vector3(-420, 0, 586), "metin": "Kepçenin önünde 10 sn dur.", "odul": 120},
+}
+var sokak_olay := {}         # {id, pos, node, kalan, ilerleme}
+var _sokak_t := 25.0
+var semt_isi := {}           # id → {durum: "acik"/"bitti", node, ilerleme, sandik}
+var _son_semt := ""
+
+
+func _sokak_frame(delta: float) -> void:
+	if politics.actors.size() == 0 or _tut >= 0:
+		return
+	var pp := player.global_position
+	# 1) Sokak olayı
+	if sokak_olay.is_empty():
+		_sokak_t -= delta
+		if _sokak_t <= 0.0 and not riding() and not in_house and SokakCity.on_island(pp):
+			_sokak_t = rng.randf_range(30.0, 45.0)
+			_sokak_olay_baslat()
+	else:
+		sokak_olay["kalan"] = float(sokak_olay["kalan"]) - delta
+		var o: Dictionary = SOKAK_OLAY[sokak_olay["id"]]
+		var node: Node3D = sokak_olay["node"]
+		if sokak_olay["id"] == "dugun" and is_instance_valid(node):
+			var dir: Vector3 = sokak_olay["dir"]
+			node.global_position += dir * 6.0 * delta
+			sokak_olay["pos"] = node.global_position
+		if Vector2(pp.x, pp.z).distance_to(Vector2(sokak_olay["pos"].x, sokak_olay["pos"].z)) < float(o["r"]):
+			sokak_olay["ilerleme"] = float(sokak_olay["ilerleme"]) + delta
+			if float(sokak_olay["ilerleme"]) >= float(o["sure"]):
+				_sokak_olay_odul()
+				return
+		if float(sokak_olay["kalan"]) <= 0.0:
+			_sokak_olay_bitir()
+	# 2) Semt işleri: semte ilk girişte duyur
+	var d := SokakCity.district(pp)
+	if d != _son_semt:
+		_son_semt = d
+		if hud and d != "merkez":
+			var tx := "SEMT: " + SokakCity.district_name(pp)
+			if SEMT_ISLERI.has(d) and not semt_isi.has(d):
+				_semt_isi_ac(d)
+				hud.show_card(tx, "İŞ: %s · %s" % [SEMT_ISLERI[d]["ad"], SEMT_ISLERI[d]["metin"]])
+			else:
+				hud.toast(tx, Color(0.9, 0.9, 0.85))
+	for id in semt_isi:
+		var si: Dictionary = semt_isi[id]
+		if si["durum"] != "acik":
+			continue
+		var tp: Vector3 = SEMT_ISLERI[id]["pos"]
+		match id:
+			"liman":
+				var sd: Node3D = si.get("sandik")
+				if sd and is_instance_valid(sd) and sd.global_position.distance_to(LIMAN_KB) < 6.0:
+					_semt_isi_bitti(id)
+			"sanayi":
+				if _miting_t > 0.0 and pp.distance_to(tp) < 12.0:
+					_semt_isi_bitti(id)
+			"gecekondu":
+				if pp.distance_to(tp) < 5.0:
+					si["ilerleme"] = float(si["ilerleme"]) + delta
+					if float(si["ilerleme"]) >= 10.0:
+						_semt_isi_bitti(id)
+				else:
+					si["ilerleme"] = maxf(0.0, float(si["ilerleme"]) - delta)
+
+
+func _sokak_olay_baslat(zorla := "") -> void:
+	var ids: Array = SOKAK_OLAY.keys()
+	var id: String = zorla if zorla != "" else ids[rng.randi() % ids.size()]
+	var pos := SokakCity.sidewalk_near(rng, player.global_position, 22.0, 40.0)
+	var o: Dictionary = SOKAK_OLAY[id]
+	var node := Node3D.new()
+	world.add_child(node)
+	node.global_position = pos
+	var dir := Vector3.ZERO
+	match id:
+		"kavga", "protesto":
+			var n := 2 if id == "kavga" else 6
+			for i in n:
+				var c := SokakNpc.new()
+				world.add_child(c)
+				c.setup("vatandas", player, rng)
+				c.global_position = pos + Vector3(cos(i * TAU / n), 0.2, sin(i * TAU / n)) * (1.2 if id == "kavga" else 2.5)
+				npcs.append(c)
+			if id == "protesto":
+				for i in 3:
+					var pl := MeshInstance3D.new()
+					var bm := BoxMesh.new(); bm.size = Vector3(1.2, 0.8, 0.05)
+					pl.mesh = bm
+					pl.material_override = _mat(Color(0.95, 0.95, 0.9))
+					pl.position = Vector3(-2 + i * 2, 3.0, 0)
+					node.add_child(pl)
+		"kaza":
+			var p1 := _add_prop("sedan", SokakCity.snap_to_road(pos) + Vector3(0, 0.4, 0), 0.6)
+			var p2 := _add_prop("van", SokakCity.snap_to_road(pos) + Vector3(2.5, 0.4, 1.0), 2.2)
+			pos = p1.global_position
+			node.global_position = pos
+			_burst(pos + Vector3(0, 1, 0), Color(0.35, 0.35, 0.35), 18, 3.0, 0.6)
+		"seyyar":
+			var cart := MeshInstance3D.new()
+			var cm := BoxMesh.new(); cm.size = Vector3(2.0, 1.0, 1.2)
+			cart.mesh = cm
+			cart.material_override = _mat(Color(0.3, 0.55, 0.3))
+			cart.position = Vector3(0, 0.5, 0)
+			node.add_child(cart)
+			for i in 6:
+				_add_prop("karpuz", pos + Vector3(-0.6 + (i % 3) * 0.6, 1.3 + (i / 3) * 0.4, 0))
+		"dugun":
+			var road := SokakCity.snap_to_road(pos)
+			pos = road
+			node.global_position = road
+			dir = Vector3(0, 0, 1) if SokakCity.road_dist(road.x) < 0.01 else Vector3(1, 0, 0)
+			for i in 3:
+				var car: Node3D = SokakProp.model("res://assets/kenney3d/car/%s.glb" % ["sedan", "suv", "sedan"][i]).instantiate()
+				car.scale = Vector3.ONE * 1.5
+				car.position = -dir * (i * 6.0) + SokakTransit.lane(dir)
+				car.rotation.y = atan2(dir.x, dir.z)
+				node.add_child(car)
+	var l := Label3D.new()
+	l.text = String(o["ad"])
+	l.font = FONT
+	l.font_size = 90
+	l.outline_size = 22
+	l.modulate = o["renk"]
+	l.pixel_size = 0.01
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = Vector3(0, 5.0, 0)
+	l.visibility_range_end = 70.0
+	node.add_child(l)
+	sokak_olay = {"id": id, "pos": pos, "node": node, "kalan": 32.0, "ilerleme": 0.0, "dir": dir}
+	if hud: hud.toast(String(o["metin"]), o["renk"])
+
+
+func _sokak_olay_odul() -> void:
+	var id := String(sokak_olay["id"])
+	var o: Dictionary = SOKAK_OLAY[id]
+	var pos: Vector3 = sokak_olay["pos"]
+	if int(o["izlenme"]) > 0:
+		_event("sokak_" + id, pos, int(o["izlenme"]), 0.5)
+	politics.gain(0, float(o["nufuz"]))
+	if id == "protesto":
+		for n in npcs:
+			var c := n as SokakNpc
+			if c.role == "vatandas" and c.leader == null and c.global_position.distance_to(pos) < 10.0:
+				if c.admire(0, player, 1.0, "Sen"):
+					_on_new_follower(0, c)
+	feedback("orta", pos + Vector3(0, 1, 0), o["renk"])
+	if hud: hud.toast("%s · +%d NÜFUZ" % [String(o["ad"]), int(o["nufuz"])] if float(o["nufuz"]) > 0 else String(o["ad"]) + " · AFİYET OLSUN", Color(0.6, 1, 0.6))
+	_sokak_olay_bitir()
+
+
+func _sokak_olay_bitir() -> void:
+	if sokak_olay.has("node") and is_instance_valid(sokak_olay["node"]):
+		(sokak_olay["node"] as Node).queue_free()
+	sokak_olay = {}
+
+
+func _semt_isi_ac(id: String) -> void:
+	var tp: Vector3 = SEMT_ISLERI[id]["pos"]
+	var node := Node3D.new()
+	world.add_child(node)
+	node.global_position = tp
+	var ring := MeshInstance3D.new()
+	var cm := CylinderMesh.new(); cm.top_radius = 3.0; cm.bottom_radius = 3.0; cm.height = 0.06
+	ring.mesh = cm
+	var mat := _mat(Color(1, 0.8, 0.2, 0.45), 0.8)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.position = Vector3(0, 0.04, 0)
+	node.add_child(ring)
+	var l := Label3D.new()
+	l.text = "İŞ: " + String(SEMT_ISLERI[id]["ad"])
+	l.font = FONT
+	l.font_size = 80
+	l.outline_size = 20
+	l.modulate = Color(1, 0.85, 0.3)
+	l.pixel_size = 0.01
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = Vector3(0, 4.0, 0)
+	l.visibility_range_end = 80.0
+	node.add_child(l)
+	var si := {"durum": "acik", "node": node, "ilerleme": 0.0}
+	match id:
+		"liman":
+			si["sandik"] = _add_prop("sandik", tp + Vector3(0, 0.5, 0))
+		"gecekondu":
+			var k: Node3D = SokakProp.model("res://assets/kenney3d/car/tractor-shovel.glb").instantiate()
+			k.scale = Vector3.ONE * 1.8
+			k.position = Vector3(0, 0, -5)
+			node.add_child(k)
+	semt_isi[id] = si
+
+
+func _semt_isi_bitti(id: String) -> void:
+	var si: Dictionary = semt_isi[id]
+	si["durum"] = "bitti"
+	if is_instance_valid(si["node"]):
+		(si["node"] as Node).queue_free()
+	var odul := int(SEMT_ISLERI[id]["odul"])
+	economy.kazan(0, odul)
+	politics.gain(0, 6.0)
+	if id == "liman":
+		heat = minf(HEAT_MAX, heat + 10.0)
+	_event("semt_" + id, player.global_position, 5000, 0.5, true)
+	feedback("buyuk", player.global_position + Vector3(0, 1, 0), Color(1, 0.85, 0.3))
+	if hud: hud.flash(Color(0.2, 0.7, 0.3), "%s TAMAM +%d P" % [String(SEMT_ISLERI[id]["ad"]), odul])
+
+
+## Mini haritada sarı noktalar: süren sokak olayı ve açık semt işleri.
+func harita_noktalari() -> Array:
+	var out: Array = []
+	if not sokak_olay.is_empty():
+		out.append(sokak_olay["pos"])
+	for id in semt_isi:
+		if semt_isi[id]["durum"] == "acik":
+			out.append(SEMT_ISLERI[id]["pos"])
+	return out
