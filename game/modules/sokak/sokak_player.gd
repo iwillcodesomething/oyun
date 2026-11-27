@@ -9,7 +9,7 @@ signal jumped
 signal landed(speed: float)
 signal pushed(prop: SokakProp, speed: float)
 
-const RUN := 7.5
+const RUN := 8.0
 const ACCEL := 40.0
 const JUMP := 7.5
 const GRAVITY := 22.0

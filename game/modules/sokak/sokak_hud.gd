@@ -30,9 +30,10 @@ func _ready() -> void:
 func _buttons() -> Dictionary:
 	var vs := get_viewport_rect().size
 	return {
-		"grab": {"c": Vector2(vs.x - 150, vs.y - 250), "r": 100.0, "label": "TUT / AT"},
-		"jump": {"c": Vector2(vs.x - 330, vs.y - 140), "r": 78.0, "label": "ZIPLA"},
-		"dance": {"c": Vector2(vs.x - 120, vs.y - 470), "r": 66.0, "label": "DANS"},
+		# Sağ başparmağın doğal yayı: ana düğme köşede, diğerleri onun çevresinde
+		"grab": {"c": Vector2(vs.x - 125, vs.y - 150), "r": 92.0, "label": "TUT / AT"},
+		"jump": {"c": Vector2(vs.x - 300, vs.y - 100), "r": 66.0, "label": "ZIPLA"},
+		"dance": {"c": Vector2(vs.x - 100, vs.y - 330), "r": 58.0, "label": "DANS"},
 	}
 
 

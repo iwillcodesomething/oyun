@@ -11,7 +11,7 @@ const CITIZEN_MODELS := ["character-female-a", "character-female-b", "character-
 	"character-female-e", "character-female-f", "character-male-b", "character-male-c", "character-male-d", "character-male-e"]
 const WALK_SPEED := 1.6
 const FLEE_SPEED := 6.0
-const ZABITA_SPEED := 6.2
+const ZABITA_SPEED := 5.0
 const GRAVITY := 22.0
 
 var role := "vatandas"   # "vatandas" | "zabita"
@@ -26,6 +26,9 @@ var phone: MeshInstance3D
 var rec: Label3D
 var _cur := ""
 var filming_weight := 0.0   # 0..1, izlenmeye katkı (kamera kaldırma animasyonu)
+var _stuck := 0.0
+var _side := 0.0          # takılınca yan adım süresi
+var _side_dir := Vector3.ZERO
 
 
 static func find_anim(root: Node) -> AnimationPlayer:
@@ -139,7 +142,10 @@ func bonk(from: Vector3, power: float) -> void:
 func dismiss() -> void:
 	if role == "zabita":
 		state = S.LEAVE
-		target = global_position.normalized() * 40.0
+		# en yakın yol ucuna yürü (binaların içinden değil)
+		var p := global_position
+		target = Vector3(0, 0, 40.0 * signf(p.z)) if absf(p.x) < absf(p.z) else Vector3(40.0 * signf(p.x), 0, 0)
+		get_tree().create_timer(8.0).timeout.connect(func(): if is_instance_valid(self): queue_free())
 
 
 func _physics_process(delta: float) -> void:
@@ -196,6 +202,18 @@ func _physics_process(delta: float) -> void:
 			a = "walk"
 			if d4.length() < 2.0 or global_position.length() > 38.0:
 				queue_free()
+	# Engel: istenen yönde ilerleyemiyorsa kısa bir süre yana adım at (duvara toslamayı önler)
+	if _side > 0.0:
+		_side -= delta
+		want = _side_dir * maxf(want.length(), 2.5)
+	elif want.length() > 1.0 and Vector3(get_real_velocity().x, 0, get_real_velocity().z).length() < want.length() * 0.25:
+		_stuck += delta
+		if _stuck > 0.35:
+			_stuck = 0.0
+			_side = 0.7
+			_side_dir = want.normalized().rotated(Vector3.UP, PI / 2 * (1 if randf() < 0.5 else -1))
+	else:
+		_stuck = 0.0
 	if state != S.DOWN:
 		hv = hv.move_toward(want, 25.0 * delta)
 	velocity.x = hv.x
