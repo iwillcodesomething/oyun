@@ -187,3 +187,15 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 ## A6 testi işlendi (2026-11-27): eğlence 1–2 → çekirdek yeniden düşünülecek
 - Bulgular ISTEKLER S1–S15. Kullanıcı: "çok sıkıcı geldi, sadece dönüyorlar, tam istediğim kaotiklikte değil". Karar: yeni sistem ekleme durdu; çekirdek prototip önerisi kullanıcı onayında.
 - **Konsept kararı (2026-11-27):** Oyunun amacı öfke boşaltma. Kullanıcı: "HEPSİ! ... İÇİMDEKİ GÜNÜN ÖFKESİNİ ÇIKARTMAK İSTİYORUM ... OLAYI ZATEN BAŞKASINI SİNİR ETMEK ... DAHA GERÇEKÇİ, ÇIĞLIKLAR, ALEVLER, CEHENNEM". Referanslar: GTA, Goat Simulator, TABS, Teardown. Sıradaki: `prototypes/ofke/BRIEF.md` onayı, sonra prototip.
+
+## Aktif iş: ÖFKE prototipi (2026-11-27, onaylı, TEK SEFERDE)
+Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda tek APK + 4 soruluk test → DUR.
+- [ ] Sahne: 120 m sıkışık mahalle, kutu-parça binalar (çökebilir), arabalar, tüpler, tezgâhlar
+- [ ] Oyuncu + dağıt eylemleri (fırlat, vur, patlat, ateşe ver)
+- [ ] Ateş yayılımı + duman + zincirleme patlama
+- [ ] İnsanlar: panik, çığlık, ragdoll, kan, yanarak koşma, karşılık verme
+- [ ] İsyan kalabalığı + SALDIR
+- [ ] Tırmanma: polis → çevik kuvvet → tank → helikopter
+- [ ] ÖFKE barı + KIYAMET (meteor / deprem / ateş yağmuru)
+- [ ] Sesler (yerel üretim) + HUD (HASAR ₺, ÖFKE %) + tur sonu
+- [ ] Telefon doğrulaması, APK, test formu → DUR

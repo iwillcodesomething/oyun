@@ -25,6 +25,9 @@ Kaynak: `docs/test/A6-TEST.md`. Kullanıcı kararı: yeni sistem eklemeyi durdur
 | S19 | "OLAYI ZATEN BAŞKASINI SİNİR ETMEK, ACINI ÇIKARTMAK" → başkasını kızdırmak (online'da başka oyuncuların şehrini/evini dağıtmak) | Çekirdek | ⏳ B (online) |
 | S20 | Referanslar: GTA'da ortalığı karıştırmak, Goat Simulator, kalabalık savaşı (TABS), Teardown yıkımı | Çekirdek | 🔨 |
 | S21 | "DAHA GERÇEKÇİ OLMALI, ÇIĞLIKLAR, ALEVLER, CEHENNEM" → yayılan ateş, duman, çığlıklar, parçalanan binalar | Çekirdek | 🔨 |
+| S22 | Gerçeklik: çığlık + alev + kaçış + ragdoll + kan ("yaş sınırı çok umrumda değil, asıl amacım benim öfkemi çıkaracağım bi ürün") | Çekirdek | 🔨 |
+| S23 | Sesler yerel ve ücretsiz üretilsin (çığlık, ateş, patlama) | Ses | 🔨 |
+| S24 | Öfke prototipi planı onaylandı (prototypes/ofke/BRIEF.md) | Süreç | 🔨 |
 
 ## A5.1 testi (2026-11-27): eğlence 3, arayüz 1–2, "bir dönem daha" hayır
 Kaynak: `docs/test/A51-TEST.md`. Her bulgu ayrı satır.
