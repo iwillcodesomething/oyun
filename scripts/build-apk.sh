@@ -2,6 +2,7 @@
 # Prototip debug APK'larını üretir: her prototip ayrı uygulama (aynı anda kurulabilir).
 #   build/prototip-kural-disi.apk       (Kural Dışı · his prototipi, varsayılan)
 # Seçenek: --eski → Sprint 2'de reddedilen adayları da üretir (aday1-tirmanis, aday2-kosu, aday4-donus).
+# Ortam: ARM64_ONLY=1 → yalnızca arm64-v8a (yaklaşık yarı boyut; S25+ gibi 64 bit telefonlarda test için).
 # Seçenek: --vulkan → ek olarak Kural Dışı'nın Vulkan (Mobile) arka uçlu karşılaştırma APK'sı.
 # Önce testler ve ekonomi simülasyonu çalışır; başarısızsa derleme yapılmaz.
 set -euo pipefail
@@ -25,6 +26,9 @@ build_variant() {
   sed -i "s/^module=.*/module=\"$1\"/; s/^config\/name=.*/config\/name=\"$3\"/" "$W/project.godot"
   if [ "$5" = "mobile" ]; then
     sed -i 's/^renderer\/rendering_method="gl_compatibility"/renderer\/rendering_method="mobile"/; s/^renderer\/rendering_method.mobile="gl_compatibility"/renderer\/rendering_method.mobile="mobile"/; s/"GL Compatibility"/"Mobile"/' "$W/project.godot"
+  fi
+  if [ "${ARM64_ONLY:-0}" = "1" ]; then
+    sed -i 's/^architectures\/armeabi-v7a=true/architectures\/armeabi-v7a=false/' "$W/export_presets.cfg"
   fi
   sed -i "s/^package\/unique_name=.*/package\/unique_name=\"org.prototip.s2.$4\"/; s/^package\/name=.*/package\/name=\"$3\"/" "$W/export_presets.cfg"
   timeout 300 "$G" --headless --path "$W" --import < /dev/null > /dev/null 2>&1 || true
