@@ -158,7 +158,7 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - [x] Mini harita + GPS (yerde kırmızı şerit), tam harita (taksi + işaretle), taksi, dolmuş (D–B) ve tramvay (K–G) hatları, trafik (12 araç, kaza = izlenme) (Z5–Z8)
 - [x] Şöhret seviyesi (10 seviye, unvan, açılanlar: para, ev tipleri, kendi araban, kostüm, nüfuz, taksi indirimi), dönem sonu özetinde; dönem olayları (kriz, deprem, festival, skandal, karpuz yağmuru; dönemde 2–3) (Z9, Z10)
 - [x] 3D düzenlenebilir ev içi (Kenney mobilya, KOY/ÇEVİR/SİL, gizli duvar seçimi, kalıcı düzen), kitaplık arkasında gizli oda + kasa, görünür ev araması (dışarıdaysan kamera eve geçer) (Z11)
-- [ ] Testler, telefon bot doğrulaması (1080x2340, dpi 505), ekran görüntüleri, APK (ARM64_ONLY=1), test formu → DUR
+- [x] Testler (418), telefon bot doğrulaması (görev zinciri botu takılmadan bitirdi; dikey + yatay), ekran görüntüleri docs/test/ekran/a51-*.png, APK build/absurdiye-a51-arm64.apk (34 MB), docs/test/A51-TEST.md → DUR
 ### A5.1 mimari kararları (devam için)
 - Şehir 2×2 km ada (deniz ±1000 dışı). Çekirdek ±64 elle yapılmış kalır (kurumlar, arsalar, saray). Dışarısı `game/modules/sokak/sokak_city.gd`: 160 m chunk, tohumlu, MultiMesh + chunk başına tek StaticBody; oyuncu çevresinde yüklenir/boşaltılır.
 - Yollar her 40 m (x, z = 40k). Semtler: Merkez (çekirdek), Gökdelenler (kuzey), Çarşı (iç halka), Banliyö (batı), Liman (doğu; karaborsa burada), Sanayi (GD), Gecekondu (GB), Çevre yolu (±960).
@@ -166,3 +166,4 @@ Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/tes
 - Ulaşım: mini harita + GPS (L biçimli yol rotası), taksi (haritadan hedef, yol üzerinden gider), dolmuş ve tramvay (sabit hat, duraklarda İN). Işınlanma yok.
 - Mobilya: Kenney Furniture Kit (CC0), public ayna `series-ai/jam-ready-assets` → `kenney-furniture-kit/3D/interior-furniture/Models/GLTF format/`.
 - Hatırlatıcı: kullanıcı isteğiyle 5 saat sonrası için "A5.1 sprintine devam" planlandı.
+- A5.1 tamam (2026-11-27): APK `build/absurdiye-a51-arm64.apk`, test formu `docs/test/A51-TEST.md`. Bot doğrulamasında bulunan gerçek hatalar düzeltildi: dans ederken yürünemiyordu (Y22), kovalanınca video adımı bitmiyordu (Y23). CPU kare (masaüstü, başsız): ort. 1,5 ms, p99 7,6 ms. Kullanıcı testi bekleniyor; sonra A6 kapsam onayı.

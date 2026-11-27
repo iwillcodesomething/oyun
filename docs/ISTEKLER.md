@@ -5,45 +5,47 @@ Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltm
 | # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
 |---|---|---|---|
 | Y1 | Eğlence 3/5 (önceki 1–2) | Genel | 📌 bilgi |
-| Y2 | Tekrar oynamak istemedim: amaç/ödül yok, kalıcı ilerleme yok | Motivasyon | ⏳ |
-| Y3 | Her dönem aynı, sürpriz/olay yok | Motivasyon | ⏳ |
-| Y4 | Evler 3D değil (ev içi gazete paneli) | Ev | ⏳ |
-| Y5 | Görev zinciri: nereye gideceğimi bilmedim | Yön | ⏳ |
-| Y6 | Görev zinciri: vardım ama ne yapacağımı anlamadım | Yön | ⏳ |
-| Y7 | Görev adımları çok uzun sürüyor (tempo) | Tempo | ⏳ |
-| Y8 | Görev metni küçük / hızlı geçiyor | Arayüz | ⏳ |
-| Y9 | Takıldığım adımlar: 1–3 kaos/video/takipçi, 4–5 arsa/ev, 6 işe gir, 7–9 aday/başkan/yasa (hepsi) | Yön | ⏳ |
-| Y10 | Şehir hâlâ küçük: harita alanı dar | Şehir | ⏳ |
-| Y11 | Semt çeşitliliği az, her yer benzer | Şehir | ⏳ |
-| Y12 | Şehir boş: trafik, kalabalık, canlılık az | Şehir | ⏳ |
-| Y13 | Araç çok hızlı, şehir birkaç saniyede bitiyor | Araç | ⏳ |
-| Y14 | Ev kurmak / kaçak / kepçe / rüşvet karışık | Ev | ⏳ |
-| Y15 | Gizli oda ve ev araması fark edilmiyor | Ev | ⏳ |
-| Y16 | Yalnızca müfettiş/esnaf denendi; polis, memur, muhabir bulunmadı | Kurum | ⏳ |
-| Y17 | Vergi kaçırma, torpil, karaborsa: nerede olduğunu bulamadım | Ekonomi | ⏳ |
-| Y18 | Başkan olamadım (ekonomi sekmesi denenemedi) | Siyaset | ⏳ |
-| Y19 | Arayüz 3/5: açılan paneller kalabalık | Arayüz | ⏳ |
-| Y20 | Kartlar/bildirimler önü kapatıyor | Arayüz | ⏳ |
+| Y2 | Tekrar oynamak istemedim: amaç/ödül yok, kalıcı ilerleme yok | Motivasyon | ✅ test bekliyor · şöhret seviyesi + açılanlar (Z9) |
+| Y3 | Her dönem aynı, sürpriz/olay yok | Motivasyon | ✅ test bekliyor · dönem olayları (Z10) |
+| Y4 | Evler 3D değil (ev içi gazete paneli) | Ev | ✅ test bekliyor · 3D düzenlenebilir ev içi (Z11) |
+| Y5 | Görev zinciri: nereye gideceğimi bilmedim | Yön | ✅ test bekliyor · mini harita, GPS, 3D işaret (Z5, Z12) |
+| Y6 | Görev zinciri: vardım ama ne yapacağımı anlamadım | Yön | ✅ test bekliyor · nabız atan ana düğme + "nasıl" satırı (Z12) |
+| Y7 | Görev adımları çok uzun sürüyor (tempo) | Tempo | ✅ test bekliyor · çaylak dönem, erken seçim (Z13) |
+| Y8 | Görev metni küçük / hızlı geçiyor | Arayüz | ✅ test bekliyor · büyük görev kartı (Z12) |
+| Y9 | Takıldığım adımlar: 1–3 kaos/video/takipçi, 4–5 arsa/ev, 6 işe gir, 7–9 aday/başkan/yasa (hepsi) | Yön | ✅ test bekliyor · bot zinciri takılmadan bitirdi |
+| Y10 | Şehir hâlâ küçük: harita alanı dar | Şehir | ✅ test bekliyor · 2×2 km ada (Z2) |
+| Y11 | Semt çeşitliliği az, her yer benzer | Şehir | ✅ test bekliyor · 8 semt (Z3) |
+| Y12 | Şehir boş: trafik, kalabalık, canlılık az | Şehir | ✅ test bekliyor · trafik + kalabalık (Z3) |
+| Y13 | Araç çok hızlı, şehir birkaç saniyede bitiyor | Araç | ✅ test bekliyor · 13 m/sn (Z4) |
+| Y14 | Ev kurmak / kaçak / kepçe / rüşvet karışık | Ev | ✅ test bekliyor · kaçak ev ve kepçe kartları (Z14) |
+| Y15 | Gizli oda ve ev araması fark edilmiyor | Ev | ✅ test bekliyor · görünür ev araması (Z11) |
+| Y16 | Yalnızca müfettiş/esnaf denendi; polis, memur, muhabir bulunmadı | Kurum | ✅ test bekliyor · zincirde iş + 2. meslek fırsatı (Z14) |
+| Y17 | Vergi kaçırma, torpil, karaborsa: nerede olduğunu bulamadım | Ekonomi | ✅ test bekliyor · fırsatlar + Liman karaborsası (Z14) |
+| Y18 | Başkan olamadım (ekonomi sekmesi denenemedi) | Siyaset | ✅ test bekliyor · çaylak: aday 25, erken seçim, 3x oy (Z13) |
+| Y19 | Arayüz 3/5: açılan paneller kalabalık | Arayüz | ✅ test bekliyor · kompakt kurum paneli (Z15) |
+| Y20 | Kartlar/bildirimler önü kapatıyor | Arayüz | ✅ test bekliyor · engellemeyen kart kuyruğu, en fazla 2 bildirim (Z15) |
 | Y21 | FPS akıcı, hata/çökme yok | Performans | ✅ (T8 kapandı) |
+| Y22 | (Bot doğrulaması bulgusu) Dans ederken joystick çalışmıyordu; oyuncu "takıldım" sanıyordu | Kontrol | ✅ joystick dansı bitirir |
+| Y23 | (Bot doğrulaması bulgusu) Kaostan sonra kovalanınca video siliniyor, "video yükle" adımı bitmiyordu | Tempo | ✅ çaylakta yarım aranma + duruma göre ipucu |
 
 ### A5.1 düzeltme sprinti kararları (2026-11-27, kullanıcı onaylı)
 | # | Karar / istek | Karşıladığı | Durum |
 |---|---|---|---|
-| Z1 | 7 maddenin hepsi tek sprint (yön, tempo, sistemler, arayüz, şehir, kalıcı ilerleme, 3D ev) | Y2–Y20 | 🔨 |
-| Z2 | Şehir "en az Konya kadar büyük" → bu sprintte 2×2 km, parça parça yüklenen (chunk) prosedürel şehir, sonra 5 km+ büyümeye açık | Y10–Y12 | 🔨 |
-| Z3 | 8 semt (merkez, saray, çarşı, banliyö, liman, sanayi, gecekondu, çevre yolu) + trafik + kalabalık | Y11, Y12 | 🔨 |
-| Z4 | Araba en yüksek hız 18 → 13 m/sn | Y13 | 🔨 |
-| Z5 | Mini harita + GPS rotası (dokununca tam harita) | Y5, Y10 | 🔨 |
-| Z6 | Taksi / dolmuş: para öde, yol üzerinden hızlandırılmış yolculuk | Y10 | 🔨 |
-| Z7 | Metro / tramvay hattı: durağa yürü, bin, semtler arası geç | Y10 | 🔨 |
-| Z8 | Haritadan ışınlanma yok | Y10 | 🔨 |
-| Z9 | Kalıcı ilerleme: şöhret seviyesi + açılanlar (ev tipi, araç, kostüm, başlangıç bonusu), kayıtlı | Y2 | 🔨 |
-| Z10 | Dönem olayları: her dönemde 2–3 rastgele olay (kriz, deprem, festival, skandal) | Y3 | 🔨 |
-| Z11 | 3D ev içi, düzenlenebilir: mobilya yerleştir, gizli odayı istediğin duvara koy; ev araması ekranda görünür | Y4, Y15, V9 | 🔨 |
-| Z12 | Hedefte 3D işaret + mesafe; varınca ana düğme işin adıyla yanıp söner; büyük kalıcı görev şeridi + "ne yapacağın" satırı | Y5, Y6, Y8, Y9 | 🔨 |
-| Z13 | İlk dönem hızlı: 1 kaos, 3 takipçi, adaylık nüfuz 25; zincirde seçim garantili | Y7, Y18 | 🔨 |
-| Z14 | Ana zincirden sonra yan fırsatlar: vergi beyanı, tanıdık, karaborsa, gizli oda, 4 meslek; kepçe/rüşvet açıklama kartı | Y14, Y16, Y17 | 🔨 |
-| Z15 | Paneller en fazla 3 seçenek + tek satır; kartlar altta küçük ve sıralı | Y19, Y20 | 🔨 |
+| Z1 | 7 maddenin hepsi tek sprint (yön, tempo, sistemler, arayüz, şehir, kalıcı ilerleme, 3D ev) | Y2–Y20 | ✅ test bekliyor |
+| Z2 | Şehir "en az Konya kadar büyük" → bu sprintte 2×2 km, parça parça yüklenen (chunk) prosedürel şehir, sonra 5 km+ büyümeye açık | Y10–Y12 | ✅ test bekliyor |
+| Z3 | 8 semt (merkez, saray, çarşı, banliyö, liman, sanayi, gecekondu, çevre yolu) + trafik + kalabalık | Y11, Y12 | ✅ test bekliyor |
+| Z4 | Araba en yüksek hız 18 → 13 m/sn | Y13 | ✅ test bekliyor |
+| Z5 | Mini harita + GPS rotası (dokununca tam harita) | Y5, Y10 | ✅ test bekliyor |
+| Z6 | Taksi / dolmuş: para öde, yol üzerinden hızlandırılmış yolculuk | Y10 | ✅ test bekliyor |
+| Z7 | Metro / tramvay hattı: durağa yürü, bin, semtler arası geç | Y10 | ✅ test bekliyor |
+| Z8 | Haritadan ışınlanma yok | Y10 | ✅ test bekliyor |
+| Z9 | Kalıcı ilerleme: şöhret seviyesi + açılanlar (ev tipi, araç, kostüm, başlangıç bonusu), kayıtlı | Y2 | ✅ test bekliyor |
+| Z10 | Dönem olayları: her dönemde 2–3 rastgele olay (kriz, deprem, festival, skandal) | Y3 | ✅ test bekliyor |
+| Z11 | 3D ev içi, düzenlenebilir: mobilya yerleştir, gizli odayı istediğin duvara koy; ev araması ekranda görünür | Y4, Y15, V9 | ✅ test bekliyor |
+| Z12 | Hedefte 3D işaret + mesafe; varınca ana düğme işin adıyla yanıp söner; büyük kalıcı görev şeridi + "ne yapacağın" satırı | Y5, Y6, Y8, Y9 | ✅ test bekliyor |
+| Z13 | İlk dönem hızlı: 1 kaos, 3 takipçi, adaylık nüfuz 25; zincirde seçim garantili | Y7, Y18 | ✅ test bekliyor |
+| Z14 | Ana zincirden sonra yan fırsatlar: vergi beyanı, tanıdık, karaborsa, gizli oda, 4 meslek; kepçe/rüşvet açıklama kartı | Y14, Y16, Y17 | ✅ test bekliyor |
+| Z15 | Paneller en fazla 3 seçenek + tek satır; kartlar altta küçük ve sıralı | Y19, Y20 | ✅ test bekliyor |
 
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
@@ -91,6 +93,7 @@ Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda 
 | 19 | A5 | V7 | Belediyede tanıdık (torpil) | ✅ test bekliyor: 200 P; izin anında, kaçağa kepçe gelmez; %15 soruşturma riski |
 | 20 | A5 | R9 | Kayyumlara talimat: ürün yasağı (çarşı ile) | ✅ test bekliyor: başkan ürün yasaklar; karaborsa 3 kat + aranma |
 | 21 | A5 | T4 / T3 | Vatandaş neyi çektiğine göre farklı tepki verir (TV kurumu ile) | ✅ test bekliyor: YUH/AYIP (şiddet), BRAVO (şov), KAÇIN (yıkım) |
+| 21b | A5.1 · Düzeltme | Y2–Y20 | A3–A5 test bulguları: büyük şehir, ulaşım, yön, tempo, fırsatlar, şöhret, olaylar, 3D ev | ✅ test bekliyor (absurdiye-a51-arm64.apk, docs/test/A51-TEST.md) |
 | 22 | A6 · Meclis + kanun | V1 | Modüler kanun: [kim] → [ne] → [süre] → [yasakla / vergi / zorunlu görev]; yalnızca "Ekstra"da | ⏳ |
 | 23 | A6 | V5 | Meclis: herkesin kuralını değiştirmek, mecliste oylama | ⏳ |
 | 24 | A6 | U2 | Başkanlık boş olmasın: kanun, bütçe, polis yönetimi şehirde görünür etki yapar | ⏳ |

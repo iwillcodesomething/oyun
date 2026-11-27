@@ -1,17 +1,17 @@
-# Yeni sohbet için devir prompt'u (2026-11-27, A3–A5 sonrası)
+# Yeni sohbet için devir prompt'u (2026-11-27, A5.1 sonrası)
 
 Aşağıdaki metni yeni sohbetin ilk mesajı olarak yapıştırın.
 
 ---
 
-Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı ve teknik proje yöneticisi. Godot 4.7.2 / Android 3D mobil oyun projesine devam ediyorsun. Repo: `iwillcodesomething/oyun` (private). Güncel iş `main` ve `ccr-678fc87f-tnpe8u` branch'lerinde (aynı commit).
+Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı ve teknik proje yöneticisi. Godot 4.7.2 / Android 3D mobil oyun projesine devam ediyorsun. Repo: `iwillcodesomething/oyun` (private). Güncel iş `main` ve `ccr-21bb64b1-p0h4rn` branch'lerinde (aynı commit).
 
 ## Önce oku (bu sırayla)
 1. `docs/DEVIR-PROMPT.md` (bu dosya)
 2. `docs/ISTEKLER.md`: Kullanıcının TÜM istekleri, durumları ve 30 maddelik yol haritası sırası. **Her sprint sonunda bu tabloyu kullanıcıya göster.**
 3. `docs/ILERLEME.md`: Oturumlar arası iş kaydı (en alttaki A3–A5 bölümü)
 4. `docs/KONSEPT-KURAL-DISI-3D.md`, `docs/KONSEPT-REVIZYON-YONETIM.md`, `docs/KONSEPT-SEHIR-HAYATI.md`: Konsept, karar ve araştırma
-5. `docs/test/A3-A5-TEST.md`: Son teslim edilen sürümün test formu (sonuçlar boş, kullanıcı testi bekleniyor)
+5. `docs/test/A51-TEST.md`: Son teslim edilen sürümün test formu (sonuçlar boş, kullanıcı testi bekleniyor). Önceki: `docs/test/A3-A5-TEST.md` (dolu)
 6. `docs/TURKCE-METIN-KURALLARI.md`, `docs/KURULUM.md`
 
 ## Kullanıcı kuralları (kesin)
@@ -52,7 +52,13 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 | Asset üretimi | `asset-gen` YALNIZCA kullanıcı onayıyla (ROADMAP: üretilmiş görsel yasak; Kenney CC0 kullanılır) |
 | Motor seçimi / headless görüntü | `engine-guide` |
 
-## Oyunun şu anki hâli (A3–A5 teslim edildi, test bekliyor)
+## A5.1 eklemeleri (teslim edildi, test bekliyor)
+- `sokak_city.gd`: 2×2 km ada, 160 m chunk akışı, 8 semt, deniz, derinlik sisi. `sokak_transit.gd`: trafik, tramvay (K–G), dolmuş (D–B), taksi (ışınlanma yok). `sokak_sohret.gd`: şöhret seviyesi + dönem olayları. `sokak_ev.gd`: 3D düzenlenebilir ev içi + gizli oda.
+- HUD: mini harita + tam harita (taksi/işaretle), GPS, 3D hedef işareti, nabız atan bağlamsal ana düğme, görev kartı + "nasıl" satırı, engellemeyen kart kuyruğu, kompakt kurum paneli, yatay uyum.
+- Çaylak dönem (Save `donem`=0): 1 kaos, 3 takipçi, aday 25, erken seçim, 3x oy. Şöhret Save `sohret_xp`, ev düzeni Save `ev_duzen`.
+- Doğrulama betikleri: `tests/shot_zincir.gd` (görev zinciri botu), `shot_ulasim.gd`, `shot_yon.gd`, `shot_ev.gd`, `shot_olay.gd`, `shot_sehir.gd`, ölçüm `olc_kare.gd`. Testler 418.
+
+## Oyunun A3–A5 hâli
 - **Modül:** `game/modules/sokak/` (module id `sokak`, varsayılan). Dosyalar:
   - `sokak_module.gd` (≈2.900 satır): dünya/şehir kurulumu, izlenme, aranma (★1 zabıta, ★2 polis arabası, ★3 tank), kamera (TP/POV), araçlar, rehber, kartlar, takipçiler, heykel, yıkılan/yeniden kurulan binalar, A3–A5 (evler, inşa, imar, kepçe, kurumlar, meslek görevleri, çarşı, görev zinciri)
   - `sokak_politics.gd`: nüfuz, 5 dk'da seçim, darbe, şafak operasyonu, kayyum, yasa, bot başkan
@@ -68,7 +74,7 @@ Rolün: Kıdemli oyun tasarımcısı, davranış tasarımı (engagement) uzmanı
 - 2D prototipler reddedildi → 3D "Kural Dışı" → yönetim/darbe revizyonu → kontrol sorunları (A2.1/A2.2 ile telefonda 4–5'e çıktı; tank dokunarak ateş 4–5; araba 3; takılma azaldı ama bitmedi) → arayüz C (Manşet) seçildi → A3+A4+A5 teslim edildi (**henüz test edilmedi**).
 
 ## İlk yapacağın iş
-1. Kullanıcıdan A3–A5 testini iste ya da "sor sorularını" derse `docs/test/A3-A5-TEST.md` sorularını AskUserQuestion ile sor; cevapları forma ve ISTEKLER'e işle, commit/push.
+1. Kullanıcıdan A5.1 testini iste ya da "sor sorularını" derse `docs/test/A51-TEST.md` sorularını AskUserQuestion ile sor; cevapları forma ve ISTEKLER'e işle, commit/push.
 2. Bulguları düzelt (tek seferde), sonra yol haritasında sıradaki: **A6 · Meclis + modüler kanun yapıcı** ("Ekstra" menüsünde: [kim] → [ürün/eylem] → [süre] → [yasakla / vergi / zorunlu görev]; mecliste oylama; başkanlığın görünür etkisi), ardından A7 (monarşi, sosyalizm, federal yönetim seçeneği), B (bedava online oda + bot), C (kalıcı şehir). Her aşamaya başlamadan kapsamı onaylat.
 
 ## Bilinen eksikler / riskler
