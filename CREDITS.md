@@ -23,3 +23,29 @@ Tüm asset'ler Kenney (www.kenney.nl) tarafından üretilmiştir. Lisans: **CC0 
 | `sfx/start.ogg`, `sfx/end.ogg` | Music Jingles | `Audio (Pizzicato)/jingles-pizzicato_00/04.ogg` |
 
 **Not:** Kenney fontları Türkçe karakterleri (ğ, ş, ı, İ) içermediği için kullanılmadı; Godot'nun varsayılan fontu kullanılıyor. Görsel kimlik aşamasında (Sprint 4) Türkçe destekli SIL OFL bir font seçilecek.
+
+## Kural Dışı 3D (2026-11-27)
+
+Aynı kaynak (Kenney, CC0, `series-ai/jam-ready-assets` aynası). Her kit kendi `Textures/colormap.png` dokusuyla birlikte `game/assets/kenney3d/<kit>/` altında, özgün dosya adlarıyla durur.
+
+| Klasör | Kenney paketi | Dosyalar |
+|---|---|---|
+| `kenney3d/car/` | Car Kit | police, sedan, taxi, van, delivery, suv, garbage-truck, tractor-police, cone, box, debris-tire/door/bumper, wheel-default |
+| `kenney3d/chars/` | Mini Characters | character-male-a…f, character-female-a…f (animasyonlu) |
+| `kenney3d/city/` | City Kit (Commercial) | building-a…h, low-detail-building-a…d, detail-awning, detail-parasol-a |
+| `kenney3d/roads/` | City Kit (Roads) | road-straight, road-crossroad, road-square, tile-low, light-square, construction-cone, construction-barrier |
+| `kenney3d/sub/` | City Kit (Suburban) | tree-large, tree-small, planter, fence-low |
+| `kenney3d/food/` | Food Kit | watermelon, pineapple, apple, cabbage, pizza-box, bag |
+| `kenney/music/` | Music Loops | MishiefStroll.ogg ("Mishief Stroll"), PolkaTrain.ogg ("Polka Train") |
+| `kenney/sfx/` | Digital Audio | twoTone1, lowThreeTone, powerUp2, phaserUp3 |
+| `kenney/sfx/` | Sci-fi Sounds | explosionCrunch_000/002, engineCircular_000, impactMetal_002, lowFrequency_explosion_000 |
+| `kenney/sfx/` | Impact Sounds | impactPunch_medium_000, impactSoft_heavy_002, footstep_concrete_000/002, impactGlass_heavy_001 |
+
+**Tank:** Kenney'de 3D tank yok. Oyundaki tank, Kenney paletine uygun basit geometrik parçalardan kodla kurulur (ayrı asset yok).
+
+## Font
+| Dosya | Font | Lisans | Kaynak |
+|---|---|---|---|
+| `assets/fonts/LuckiestGuy-Regular.ttf` | Luckiest Guy (Astigmatic) | Apache 2.0 (`LuckiestGuy-LICENSE.txt`) | `github.com/google/fonts` (apache/luckiestguy) |
+
+Türkçe karakterlerin (ğ, ş, ı, İ) tamamını içerdiği doğrulandı. ROADMAP 5.2 SIL OFL der; Apache 2.0 da ticari kullanıma izin veren serbest bir lisanstır.
