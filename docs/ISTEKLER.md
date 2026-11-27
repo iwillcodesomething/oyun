@@ -5,12 +5,12 @@ Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda 
 
 | Sıra | Aşama | Kod | İstek | Durum |
 |---|---|---|---|---|
-| 1 | A2 · Kontrol + araç | U1 | Kontrol ve kamera kolay olsun | ⏳ |
-| 2 | A2 | R18 | Dikey ve yatay oynanabilsin | ⏳ |
-| 3 | A2 | R19 | POV'da etraf görünsün (geniş görüş, radar) | ⏳ |
-| 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ⏳ |
-| 5 | A2 | T2 | Polis ve tank daha ilginç olsun (araçla kovalamaca, tankla bina yıkma) | 🟡 |
-| 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | 🟡 |
+| 1 | A2 · Kontrol + araç | U1 | Kontrol ve kamera kolay olsun | 🟡 test bekliyor |
+| 2 | A2 | R18 | Dikey ve yatay oynanabilsin | ✅ test bekliyor |
+| 3 | A2 | R19 | POV'da etraf görünsün (geniş görüş, radar) | ✅ test bekliyor |
+| 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ✅ test bekliyor |
+| 5 | A2 | T2 | Polis ve tank daha ilginç olsun (araçla kovalamaca, tankla bina yıkma) | ✅ kaçırılabilir, tank sürülür, binaları yıkar |
+| 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | 🟡 FPS göstergesi eklendi, ölçüm bekleniyor |
 | 7 | A3 · Şehir + hedef | V2a | Amerikan görünümlü şehir (geniş cadde, banliyö, merkezde gökdelen) | ⏳ |
 | 8 | A3 | U8 | Daha büyük şehir | ⏳ |
 | 9 | A3 | U3 | Hedef belirsiz → her an "sıradaki görev" ve ok | ⏳ |

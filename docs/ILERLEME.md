@@ -88,7 +88,7 @@ Tasarım kararları (Claude):
 - T8: HUD'da küçük FPS göstergesi (telefonda ölçüm için).
 Adımlar:
 - [x] Yön (dikey/yatay) + SubViewport yeniden boyutlama + panel yerleşimi + güvenli alan
-- [ ] POV görüş açısı + takipçi dizilişi + radar
-- [ ] Kontrol: joystick tabanı, kamera geri dönüşü, otomatik nişan, FPS
-- [ ] Araçlar: bin/in, araba sürüşü, polis arabası ve tank kaçırma, tank ateşi, başkan tankı
-- [ ] Test, görsel kontrol (dikey + yatay), APK, docs/test/A2-TEST.md → DUR
+- [x] POV görüş açısı + takipçi dizilişi + radar
+- [x] Kontrol: joystick tabanı, kamera geri dönüşü, otomatik nişan, FPS
+- [x] Araçlar: bin/in, araba sürüşü, polis arabası ve tank kaçırma, tank ateşi, başkan tankı
+- [x] Test (307), görsel kontrol (dikey + yatay + sürüş), APK (build/absurdiye-a2-arm64.apk), docs/test/A2-TEST.md → DUR, kullanıcı testi bekleniyor
