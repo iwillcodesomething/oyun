@@ -1,0 +1,48 @@
+# Kural Dışı 3D · his prototipi test formu (telefon)
+
+- **Amaç:** "Absürt özgürlük + izlenme + tırmanan aranma" eğlenceli mi, bir gün daha oynatıyor mu?
+- **Cihaz:** Samsung Galaxy S25+ (Android 17), ön test.
+- **Dosya:** `kural-disi-3d-arm64.apk` (yalnızca 64 bit; S25+ için yeterli). Uygulama adı **Kural Dışı 3D**. Kurulum: `docs/test/APK-KURULUM.md`, Yöntem A.
+- **Açılış:** Uygulama üretim ekranında açılır. **Serbest tur** ile oyna.
+
+## Nasıl oynanır
+- **Sol başparmak:** Ekranın sol tarafında herhangi bir yere bas ve sürükle. Joystick orada açılır.
+- **TUT / AT** (sarı): Yakındaki eşyayı kafanın üstüne kaldır. Tekrar bas: fırlat.
+- **ZIPLA** (mavi).
+- **DANS** (pembe): Günün yasası "sokakta dans etmek yasak". Dans ettiğin her saniye izlenme ×2, ama aranman da hızlanır.
+- **İzlenme:** Kaos çıkarınca yakındaki vatandaşlar durur, telefonu kaldırır ("● REC"). Ne kadar çok kişi çekerse o kadar izlenme.
+- **Canlı video:** İzlenme önce "CANLI" olarak birikir. Kimse seni kovalamazken 3,5 sn sakin kalırsan video yüklenir ve İZLENME'ye geçer.
+- **Aranma:** ★1 zabıta (koşarak gelir) · ★2 polis arabası (hızlı ama geniş döner, yana kaç) · ★3 tank (yavaş, önüne çıkanı devirir, karpuz topu atar). Yakalanırsan canlı video silinir.
+- **Gündem:** Sağ üstteki 3 görev. Her biri +30B.
+- **Süre:** 3 dakika. Süre bitince kovalanıyorsan canlı video yüklenmez.
+
+**Bilinçli olarak YOK:** Menü ve meta ekranının yeni tasarımı, kostüm, ikinci mahalle, yaşayan şehir (C), ağır çekim.
+
+## Sorular (en az 2 gün oturumu oynadıktan sonra)
+
+| # | Soru | Cevap |
+|---|---|---|
+| E1 | Eğlence (1–5) | |
+| E2 | 2. oturumdan sonra "bir gün daha" oynamak istedin mi? (evet/hayır) | |
+| A1 | Absürtlük: Gülümsediğin veya "bunu da mı yapabiliyorum" dediğin an oldu mu? Hangisi? | |
+| A2 | Tank geldiğinde ne hissettin? (komik / gergin / umursamadım / hiç gelmedi) | |
+| İ1 | İzlenme fikri (vatandaşların çekmesi) anlaşıldı mı, motive etti mi? (1–5) | |
+| İ2 | "Yükleneceğim mi, yakalanacak mıyım" gerilimi oldu mu? (1–5) | |
+| K1 | Joystick ve düğmeler (1–5). Ne zorladı? | |
+| K2 | Kamera açısı ve uzaklığı rahat mı? | |
+| H1 | Çarpma, karpuz patlaması, sarsıntı ve ses tatmin edici mi? (1–5) | |
+| H2 | Görsel olarak hâlâ "dandik" his var mı? Varsa en çok nerede? | |
+| H3 | En çok hoşuna giden an | |
+| H4 | En çok sıkan veya kafa karıştıran an | |
+| D1 | Takılma, FPS düşüşü, ısınma var mı? | |
+| X1 | Hata, donma, çökme (varsa kısaca) | |
+
+## Karar kuralı (Claude'un önerisi)
+- **E1 ≥ 4 ve E2 = evet:** Yön tuttu. Sonraki sprint: ikinci yasa ve gündem havuzu, kostüm/meta bağlantısı, görsel kimlik (menü, karakter seçimi), performans ölçümü (orta segment).
+- **E1 = 3:** Çekirdek doğru, ayar yanlış. Cevaplara göre kontrol, kamera, aranma eşikleri ve izlenme değerleri ayarlanır.
+- **E1 ≤ 2:** Kod yazmadan önce hangi absürt anın eksik olduğu konuşulur.
+
+---
+
+## Sonuçlar
+(Test sonrası doldurulacak.)
