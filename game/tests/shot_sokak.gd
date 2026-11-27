@@ -66,6 +66,18 @@ func _bot(mod: SokakModule) -> Dictionary:
 
 func _process(_d: float) -> bool:
 	frame += 1
+	if frame == 25 and OS.get_cmdline_user_args().size() > 2 and OS.get_cmdline_user_args()[2] == "tank":
+		m._t = 5.0
+		m.heat = 90.0   # ★3: zabıta + polis + tank birlikte
+		m.bot = Callable()
+	if frame == 28 and OS.get_cmdline_user_args().size() > 2:
+		var k := 0
+		for u in m.units:
+			if u is SokakVehicle:
+				u.global_position = m.player.global_position + Vector3(-7 + k * 13, 0.3, -6)
+				k += 1
+			else:
+				u.global_position = m.player.global_position + Vector3(4 - k * 8, 0.3, 7)
 	if frame - 1 in shots:
 		root.get_texture().get_image().save_png("%s/sokak_%04d.png" % [out, frame - 1])
 	if frame - _last_print >= 120:
