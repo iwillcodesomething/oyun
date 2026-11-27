@@ -29,6 +29,10 @@ var safe_side := 0.0
 var card_title := ""
 var card_body := ""
 var trends_open := false
+var kurum := ""            # açık kurum paneli
+var ev_unlocked := false   # gizli oda şifresi girildi mi
+var keypad := ""
+var admin_tab := "yasa"
 
 var _icons := {}
 var _joy_idx := -1
@@ -124,6 +128,8 @@ func _buttons() -> Dictionary:
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
 		b["dance"] = {"c": Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
 	b["gear"] = {"c": Vector2(vs.x - 36, _top() + 92), "r": 26.0, "label": "", "icon": "gear", "on": true}
+	if mod and not in_car and mod.my_house() < 0 and not mod.tutorial_active():
+		b["build"] = {"c": Vector2(vs.x - 36, _top() + 158), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
 	return b
 
 
@@ -131,7 +137,7 @@ func _politic_pill() -> Dictionary:
 	if mod == null or mod.politics.actors.size() == 0 or mod.politics.actor(0)["jail"] > 0.0 or mod.tutorial_active():
 		return {}
 	var pol := mod.politics
-	var r := Rect2(14, _top() + 64, 190, 62)
+	var r := Rect2(14, _top() + 118, 190, 62)
 	if pol.is_president(0):
 		return {"r": r, "label": "YÖNETİM", "id": "admin"}
 	if pol.coup_actor == 0:
@@ -245,6 +251,7 @@ func _press(k: String) -> void:
 		"ride": mod.toggle_vehicle()
 		"cand": mod.player_candidate()
 		"coup": mod.player_coup()
+		"build": mod.toggle_build()
 		"gear":
 			panel = "settings"
 			_release_joy()
@@ -542,6 +549,8 @@ func _draw() -> void:
 		"admin": _draw_admin(vs)
 		"settings": _draw_settings(vs)
 		"card": _draw_card(vs)
+		"ev": _draw_ev(vs)
+		"kurum": _draw_kurum(vs)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -583,7 +592,7 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 		x += w + 8
 	if have_pol:
 		var me := mod.politics.actor(0)
-		var tx2 := "NÜFUZ %d · TAKİPÇİ %d" % [int(me["nufuz"]), int(mod.followers.get(0, 0))]
+		var tx2 := "NÜFUZ %d · TAKİPÇİ %d · %d P" % [int(me["nufuz"]), int(mod.followers.get(0, 0)), int(me["para"])]
 		if me["kayyum"] > 0.0:
 			tx2 += " · KAYYUM " + _mmss(me["kayyum"])
 		var w2 := _w(F_BODY, tx2, 18) + 16
@@ -607,6 +616,29 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 			ly += 30
 			var dn: bool = t["done"]
 			_b(("[X] " if dn else "[ ] ") + String(t["text"]).to_upper(), Vector2(vs.x - lw - 2, ly), 18, GREEN if dn else INK)
+	# Görev zinciri ve meslek görevi
+	if have_pol and not mod.tutorial_active():
+		var cy := _top() + 48
+		var car := mod.career()
+		if not car.is_empty():
+			var ct := "GÖREV %d/%d · %s" % [car["n"], car["of"], car["text"]]
+			var cw := _w(F_BODY, ct, 18) + 18
+			_clip(Rect2(14, cy, cw, 28), 3)
+			_b(ct, Vector2(23, cy + 21), 18, INK)
+			cy += 34
+		if not mod.job_task.is_empty():
+			var jm := String(mod.politics.actor(0)["is"])
+			var jt := "İŞ · %s: %s" % [String(SokakEconomy.MESLEKLER[jm]["ad"]), String(mod.job_task.get("text", ""))]
+			var jw := _w(F_BODY, jt, 18) + 18
+			draw_rect(Rect2(14, cy, jw, 28), INK)
+			_b(jt, Vector2(23, cy + 21), 18, PAPER)
+	# Konum düğmesi (ARSA AL, EVE GİR, kurumlar, rüşvet)
+	var la := mod.location_action() if have_pol else {}
+	if not la.is_empty() and panel == "":
+		var lw := maxf(200.0, _w(F_HEAD, String(la["label"]), 24) + 30)
+		_pill(Rect2(14, _top() + 190, lw, 56), la["label"], "green", true, func(): mod.location_press(String(la["id"])), 24)
+	if mod.build_mode and panel == "":
+		_build_ui(vs)
 	# Siyasi damga (kırmızı, eğik)
 	var pp := _politic_pill()
 	if not pp.is_empty() and panel == "":
@@ -769,6 +801,12 @@ func _draw_admin(vs: Vector2) -> void:
 	var px := (vs.x - pw) / 2.0
 	var top := _top() + 6
 	_sheet(Rect2(px, top, pw, vs.y - top - 24), "BAŞKANLIK MAKAMI")
+	_pill(Rect2(px + 20, top + 78, (pw - 50) / 2, 40), "YASA VE OPERASYON", "ink" if admin_tab == "yasa" else "paper", true, func(): admin_tab = "yasa", 18)
+	_pill(Rect2(px + 30 + (pw - 50) / 2, top + 78, (pw - 50) / 2, 40), "EKONOMİ", "ink" if admin_tab == "eko" else "paper", true, func(): admin_tab = "eko", 18)
+	top += 50
+	if admin_tab == "eko":
+		_admin_eko(vs, px, top, pw)
+		return
 	var colw := (pw - 60) / 2.0 if wide else pw - 40
 	var x1 := px + 20
 	var y := top + 100
@@ -799,4 +837,163 @@ func _draw_admin(vs: Vector2) -> void:
 	_pill(Rect2(x2, y2 + 6, colw, 58), "OPERASYONU BAŞLAT (%d/3)" % _selected.size(), "red", not _selected.is_empty() and pol.op_cd <= 0.0, func():
 		pol.dawn_op(0, _selected.duplicate())
 		_selected.clear(), 22)
+	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+
+
+
+# --- A3–A5 arayüzü ---------------------------------------------------------------------------------
+func _build_ui(vs: Vector2) -> void:
+	var pw := minf(vs.x - 40.0, 560.0)
+	var x := (vs.x - pw) / 2
+	var y := vs.y - 470 if vs.y > vs.x else vs.y - 250
+	_clip(Rect2(x, y, pw, 150), 5)
+	var tip: String = SokakModule.HOUSE_TIPS[mod.build_tip]
+	_pill(Rect2(x + 12, y + 12, 60, 46), "<", "paper", true, func(): mod.build_cycle(-1), 26)
+	_h("EV TİPİ %s" % tip.to_upper(), Vector2(x + pw / 2, y + 46), 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_pill(Rect2(x + pw - 72, y + 12, 60, 46), ">", "paper", true, func(): mod.build_cycle(1), 26)
+	var hint := "BURAYA KURULAMAZ (YOL / BİNA / SINIR)"
+	var col := RED
+	if mod._ghost_ok and mod._ghost_legal:
+		hint = "ARSANDA · YASAL · İMAR İZNİ GEREKİR"
+		col = GREEN
+	elif mod._ghost_ok:
+		hint = "ARSA DIŞI · KAÇAK · YIKILABİLİR"
+		col = GOLD
+	_b(hint, Vector2(x + pw / 2, y + 84), 18, col, HORIZONTAL_ALIGNMENT_CENTER)
+	_pill(Rect2(x + 12, y + 96, pw - 150, 44), "KUR · %d P" % mod.build_price(), "red", mod._ghost_ok, func(): mod.confirm_build(), 22)
+	_pill(Rect2(x + pw - 128, y + 96, 116, 44), "İPTAL", "ink", true, func(): mod.toggle_build(), 20)
+
+
+func _keypad(x: float, y: float, w: float, on_ok: Callable) -> void:
+	var bw := (w - 20) / 3.0
+	var keys := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "SİL", "0", "TAMAM"]
+	for i in keys.size():
+		var k: String = keys[i]
+		var r := Rect2(x + (i % 3) * (bw + 10), y + (i / 3) * 58, bw, 50)
+		if k == "SİL":
+			_pill(r, k, "paper", true, func(): keypad = keypad.substr(0, maxi(0, keypad.length() - 1)), 20)
+		elif k == "TAMAM":
+			_pill(r, k, "red", keypad.length() == 4, on_ok, 20)
+		else:
+			_pill(r, k, "paper", keypad.length() < 4, func(): keypad += k, 24)
+
+
+func _draw_ev(vs: Vector2) -> void:
+	var eco := mod.economy
+	var me := mod.politics.actor(0)
+	var pw := minf(vs.x - 40.0, 560.0)
+	var px := (vs.x - pw) / 2
+	var top := _top() + 16
+	var r := Rect2(px, top, pw, vs.y - top - 30)
+	_sheet(r, "EVİN")
+	var hi := mod.my_house()
+	var st := "YASAL"
+	if hi >= 0 and bool(mod.houses[hi]["kacak"]):
+		st = "KAÇAK · İMAR AFFIYLA YASAL" if eco.imar_affi else "KAÇAK · BELEDİYE YIKABİLİR"
+	_b("DURUM: " + st, Vector2(px + 24, top + 100), 20, RED if st.ends_with("YIKABİLİR") else INK)
+	_b("Evdeyken polis seni yakalayamaz, aranman hızla düşer.", Vector2(px + 24, top + 128), 18, Color(INK, 0.75))
+	draw_rect(Rect2(px + 20, top + 142, pw - 40, 2), INK)
+	var y := top + 176
+	_h("GİZLİ ODA", Vector2(px + 24, y), 24, RED)
+	_b("Kayyum ve vergi gizli odadaki parayı göremez. Ev aramasında zayıf şifre çözülür.", Vector2(px + 24, y + 26), 16, Color(INK, 0.75))
+	y += 44
+	var kw := minf(pw - 48, 360.0)
+	var kx := px + (pw - kw) / 2
+	if String(me["kod"]) == "":
+		_b("ŞİFRE BELİRLE (%d P): %s" % [SokakEconomy.FIYAT["gizli_oda"], (keypad + "____").substr(0, 4)], Vector2(px + pw / 2, y + 20), 24, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		_keypad(kx, y + 36, kw, func():
+			if eco.gizli_oda_yap(0, keypad):
+				toast("GİZLİ ODA HAZIR", Color(0.6, 1, 0.6))
+				ev_unlocked = true
+			keypad = "")
+	elif not ev_unlocked:
+		_b("ŞİFRE: %s" % ("*".repeat(keypad.length()) + "____").substr(0, 4), Vector2(px + pw / 2, y + 20), 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		_keypad(kx, y + 36, kw, func():
+			if eco.kod_dogru(0, keypad):
+				ev_unlocked = true
+			else:
+				toast("YANLIŞ ŞİFRE", Color(1, 0.4, 0.3))
+			keypad = "")
+	else:
+		_h("GİZLİ ODADA %d P · CEBİNDE %d P" % [int(me["gizli"]), int(me["para"])], Vector2(px + pw / 2, y + 26), 24, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		var bw := (pw - 58) / 2
+		_pill(Rect2(px + 24, y + 46, bw, 50), "+50 SAKLA", "paper", float(me["para"]) > 0.0, func(): eco.sakla(0, 50.0), 20)
+		_pill(Rect2(px + 34 + bw, y + 46, bw, 50), "HEPSİNİ SAKLA", "red", float(me["para"]) > 0.0, func(): eco.sakla(0, float(me["para"])), 20)
+		_pill(Rect2(px + 24, y + 104, bw, 50), "−50 AL", "paper", float(me["gizli"]) > 0.0, func(): eco.cikar(0, 50.0), 20)
+		_pill(Rect2(px + 34 + bw, y + 104, bw, 50), "HEPSİNİ AL", "ink", float(me["gizli"]) > 0.0, func(): eco.cikar(0, float(me["gizli"])), 20)
+		_pill(Rect2(px + 24, y + 162, pw - 48, 44), "ŞİFREYİ DEĞİŞTİR / KİLİTLE", "paper", true, func():
+			ev_unlocked = false
+			me["kod"] = ""
+			keypad = "", 18)
+	_pill(Rect2(px + pw / 2 - 110, r.end.y - 76, 220, 58), "EVDEN ÇIK", "ink", true, func(): mod.exit_house(), 24)
+
+
+func _draw_kurum(vs: Vector2) -> void:
+	var eco := mod.economy
+	var me := mod.politics.actor(0)
+	var info: Dictionary = SokakEconomy.KURUMLAR[kurum]
+	var meslek: String = info["meslek"]
+	var md: Dictionary = SokakEconomy.MESLEKLER[meslek]
+	var pw := minf(vs.x - 40.0, 580.0)
+	var px := (vs.x - pw) / 2
+	var top := _top() + 16
+	var r := Rect2(px, top, pw, vs.y - top - 30)
+	_sheet(r, String(info["ad"]))
+	var y := top + 92
+	var cur := String(me["is"])
+	if cur == meslek:
+		_b("ÇALIŞIYORSUN: %s · MAAŞ %d P / 10 SN · GÖREV BAŞI %d P" % [md["ad"], md["maas"], md["odul"]], Vector2(px + 24, y + 6), 18, GREEN)
+		_pill(Rect2(px + 24, y + 18, pw - 48, 52), "İSTİFA ET", "paper", true, func(): eco.istifa(0), 22)
+	else:
+		_b(("ŞU AN: %s" % String(SokakEconomy.MESLEKLER[cur]["ad"])) if cur != "" else "İŞSİZSİN", Vector2(px + 24, y + 6), 18, Color(INK, 0.7))
+		_pill(Rect2(px + 24, y + 18, pw - 48, 52), "İŞE GİR: %s · %d P / 10 SN" % [md["ad"], md["maas"]], "red", true, func(): eco.ise_gir(0, meslek), 22)
+	y += 92
+	draw_rect(Rect2(px + 20, y - 8, pw - 40, 2), INK)
+	match kurum:
+		"belediye":
+			_b("İmar izni %d sn sürer. Torpille anında çıkar (%%15 soruşturma riski)." % int(SokakEconomy.IZIN_SURESI), Vector2(px + 24, y + 20), 18, INK)
+			_b("İMAR AFFI: " + ("VAR" if eco.imar_affi else "YOK"), Vector2(px + 24, y + 48), 18, GREEN if eco.imar_affi else RED)
+			_pill(Rect2(px + 24, y + 62, pw - 48, 52), "TANIDIĞIN VAR" if bool(me["torpil"]) else "TANIDIK EDİN (TORPİL) · %d P" % SokakEconomy.FIYAT["torpil"], "ink" if bool(me["torpil"]) else "paper", not bool(me["torpil"]), func(): eco.torpil_al(0), 20)
+		"vergi":
+			var borc := float(me["gelir"]) * eco.vergi_orani
+			_b("VERGİ ORANI %%%d · TAHSİLATA %s" % [int(round(eco.vergi_orani * 100)), _mmss(eco.vergi_t)], Vector2(px + 24, y + 20), 18, INK)
+			_b("BU DÖNEM GELİRİN %d P · VERGİN %d P" % [int(me["gelir"]), int(borc)], Vector2(px + 24, y + 46), 18, INK)
+			var bw := (pw - 68) / 3
+			var opts := [[1.0, "TAM BEYAN"], [0.5, "YARISINI"], [0.0, "HİÇ"]]
+			for i in 3:
+				var o: Array = opts[i]
+				_pill(Rect2(px + 24 + i * (bw + 10), y + 60, bw, 50), o[1], "ink" if absf(float(me["beyan"]) - float(o[0])) < 0.01 else "paper", true, func(): eco.beyan(0, float(o[0])), 18)
+			_b("Eksik beyan: denetimde 2 kat ceza + 20 sn hapis.", Vector2(px + 24, y + 134), 16, RED)
+		"carsi":
+			var yy := y + 6
+			for u in SokakEconomy.URUNLER:
+				var ban := eco.yasakli.has(u)
+				var label := "%s · %d P" % [String(SokakEconomy.URUNLER[u]["ad"]), eco.urun_fiyati(u)] + (" · KARABORSA" if ban else "")
+				_pill(Rect2(px + 24, yy, pw - 48, 50), label, "red" if ban else "paper", true, func(): mod.buy_item(u), 20)
+				yy += 58
+			_b("Yasaklı ürün karaborsadan 3 kat fiyata alınır ve aranırsın.", Vector2(px + 24, yy + 16), 16, Color(INK, 0.75))
+		"karakol":
+			_b("Polis olarak isyancı botları yakala. Başkanın emrindesin.", Vector2(px + 24, y + 20), 18, INK)
+		"tv":
+			_b("Muhabir olarak olay yerlerine git, çek, yayınla. Haberler izlenme getirir.", Vector2(px + 24, y + 20), 18, INK)
+	_pill(Rect2(px + pw / 2 - 100, r.end.y - 76, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+
+
+func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
+	var eco := mod.economy
+	var y := top + 96
+	_b("VERGİ ORANI (%%%d) · HAZİNE %d P" % [int(round(eco.vergi_orani * 100)), int(eco.hazine)], Vector2(px + 24, y), 18, RED)
+	var bw := (pw - 68) / 3
+	var rates := [0.0, 0.2, 0.4]
+	for i in 3:
+		var rt: float = rates[i]
+		_pill(Rect2(px + 24 + i * (bw + 10), y + 12, bw, 50), "%%%d" % int(rt * 100), "ink" if absf(eco.vergi_orani - rt) < 0.01 else "paper", true, func(): eco.vergi_belirle(0, rt), 22)
+	y += 92
+	_b("ÜRÜN YASAKLARI (YASAKLI ÜRÜN KARABORSAYA DÜŞER)", Vector2(px + 24, y), 18, RED)
+	y += 12
+	for u in SokakEconomy.URUNLER:
+		_pill(Rect2(px + 24, y, pw - 48, 50), String(SokakEconomy.URUNLER[u]["ad"]) + (" · YASAK" if eco.yasakli.has(u) else " · SERBEST"), "red" if eco.yasakli.has(u) else "paper", true, func(): eco.yasakla(0, u, not eco.yasakli.has(u)), 20)
+		y += 58
+	y += 10
+	_pill(Rect2(px + 24, y, pw - 48, 56), "İMAR AFFI ÇIKARILDI" if eco.imar_affi else "İMAR AFFI ÇIKAR", "ink" if eco.imar_affi else "red", not eco.imar_affi, func(): eco.imar_affi_cikar(0), 22)
 	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)

@@ -97,3 +97,19 @@ func test_chaos_attribution_only_player() -> bool:
 	t.eq(m.heat, 0.0, "yasal dans aranma vermez")
 	p.free(); m.free()
 	return true
+
+
+
+func test_city_has_free_plots_and_kurum_doors() -> bool:
+	var m := SokakModule.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	m.world = Node3D.new()
+	m._plots(r)
+	var free := m.plots.filter(func(p): return p["owner"] < 0).size()
+	t.ok(m.plots.size() >= 12, "en az 12 arsa (%d)" % m.plots.size())
+	t.ok(free >= 6, "oyuncuya satılık arsa kalır (%d)" % free)
+	t.eq(m.kurum_kapilari().size(), 5, "5 kurum kapısı")
+	m.world.free()
+	m.free()
+	return true

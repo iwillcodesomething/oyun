@@ -402,20 +402,23 @@ func _city() -> void:
 func _plots(r: RandomNumberGenerator) -> void:
 	plots.clear()
 	var spots: Array = []
-	var t := -58.0
-	while t <= 58.0:
-		if not _near_road(t):
+	var t := -59.0
+	while t <= 59.0:
+		var clear := true
+		for g in GRID:
+			if absf(t - g) < 7.5: clear = false
+		if clear:
 			spots.append([Vector3(t, 0, 54), PI])          # güney şerit, yüzü kuzeye (yola)
 			if absf(t) < 34.0:
 				spots.append([Vector3(54, 0, t), -PI / 2])  # doğu
 				spots.append([Vector3(-54, 0, t), PI / 2])  # batı
-		t += 13.0
+		t += 10.5
 	for sp in spots:
 		plots.append({"pos": sp[0], "yaw": sp[1], "owner": -1, "house": null, "kacak": false, "permit_t": 0.0, "sign": null, "model": ""})
 	# Botlar: yarısının evi var (yasal)
 	var houses := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]
 	for i in range(1, 8):
-		var pi := (i * 3) % plots.size()
+		var pi := (i * 2) % plots.size()
 		plots[pi]["owner"] = i
 		build_house_on(pi, houses[r.randi() % houses.size()], false)
 	for k in plots.size():
@@ -2382,7 +2385,8 @@ func location_action() -> Dictionary:
 	var kk := kurum_kapilari()
 	for k in kk:
 		if (kk[k] as Vector3).distance_to(pp) < 3.5:
-			return {"id": "kurum:" + k, "label": String(SokakEconomy.KURUMLAR[k]["ad"]) + "'A GİR" if k != "karakol" and k != "tv" else String(SokakEconomy.KURUMLAR[k]["ad"]) + (" 'A GİR" if k == "tv" else "'A GİR")}
+			var giris := {"karakol": "KARAKOLA GİR", "belediye": "BELEDİYEYE GİR", "tv": "TV KANALINA GİR", "vergi": "VERGİ DAİRESİNE GİR", "carsi": "ÇARŞIYA GİR"}
+			return {"id": "kurum:" + k, "label": giris[k]}
 	return {}
 
 
