@@ -26,6 +26,7 @@ const SUITES := [
 	"res://tests/test_politics.gd",
 	"res://tests/test_economy_sokak.gd",
 	"res://tests/test_city.gd",
+	"res://tests/test_meclis.gd",
 ]
 
 var passed := 0
