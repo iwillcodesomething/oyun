@@ -39,3 +39,24 @@ Kullanım limiti nedeniyle oturum yarıda kalabilir. Devam eden oturum önce bu 
 ## 2026-11-27: Revizyon yönü onaylandı
 - Yönetim/darbe/rejim/kurumlar yönü onaylı; ayrıntı ve kullanıcı kararları: `docs/KONSEPT-REVIZYON-YONETIM.md`.
 - Sıradaki: Sprint 3A (3A.1 güç döngüsü, 3A.2 dünya) kapsamı kullanıcı onayı bekliyor. Onay gelmeden kod yok.
+
+## Aktif iş: Sprint 3A.1 "Dönem · botlarla" güç döngüsü (2026-11-27, onaylı)
+Kapsam: `docs/KONSEPT-REVIZYON-YONETIM.md` 3A.1. Mevcut `game/modules/sokak/` üzerine kurulur.
+Tasarım kararları (Claude):
+- Ülke: "Absürdiye Cumhuriyeti" (hayali). Bot adları absürt, gerçek kişi yok.
+- Dönem 15 dk (RULE_DURATION 900), seçim her 5 dk (5:00, 10:00, 15:00). Başlangıçta başkan bir bot.
+- Nüfuz: oyuncu için yüklenen izlenme / 2000; botlar davranışla kazanır. Aday eşiği 40, darbe eşiği 70.
+- Seçim: 50 sanal seçmen; ağırlık nüfuz + son popülerlik − baskı cezası. Oyuncu 15 sn oy penceresinde oy verir; hapisteyse kaçırır.
+- Darbe: sarayda 20 sn kal (polis savunur); yakalanırsan 30 sn hapis.
+- Başkan paneli: yasa seç (3 yasa), şafak operasyonu (3 kişi, 30 sn hapis, 90 sn bekleme), kayyum (1 kişi, para dondur + nüfuz kazancı yarı, 60 sn).
+- Bot başkan da bu yetkileri kullanır (oyuncuyu da hapsedebilir).
+- Harita: saray (KB çeyrek), TV kulesi (GB), karakol + nezarethane (GD), manav (KD).
+- Test düzeltmeleri: zabıta 5,0 m/sn (oyuncu 8), kamera uzak, düğmeler köşe yayına, takılma için yan adım, performans (gölge mesafesi, parçacık).
+Dosyalar: sokak_politics.gd (aktörler, seçim, darbe, yetkiler), sokak_bot.gd (bot oyuncular), sokak_panel.gd (başkan paneli, oy ekranı).
+Adımlar:
+- [ ] Test düzeltmeleri
+- [ ] Harita: saray, TV, karakol/nezarethane
+- [ ] Politika çekirdeği + testler
+- [ ] Bot oyuncular
+- [ ] HUD/panel: nüfuz, seçim sayacı, aday ol, darbe, oy verme, başkan paneli
+- [ ] Görsel kontrol, APK, docs/test/SPRINT3A1-TEST.md → DUR
