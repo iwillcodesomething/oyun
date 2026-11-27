@@ -24,6 +24,12 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | R16 | Gerçek değil, hayali ülke | ✅ | Absürdiye Cumhuriyeti |
 | R17 | Aklımdaki büyük kalıcı şehir (MMO) | ⏳ 3C | Oracle Always Free üzerinde deneme |
 
+## Ek istekler (2026-11-27, 3A.1c sonrası)
+| # | İstek | Durum | Not |
+|---|---|---|---|
+| R18 | Hem dikey hem yatay oynanabilsin (tablette dikey zorluyor, telefonda da yatay isteyebilirim) | ⏳ sıradaki | Ekran yönü serbest; HUD ve kontroller her iki yöne yerleşir |
+| R19 | POV'da etraf pek görünmüyor, çözüm düşün | ⏳ sıradaki | Kök neden: Godot kamerası dikey ekranda yatay görüş açısını daraltıyor (dikeyde ~45°). Çözüm önerisi aşağıda |
+
 ## Kural Dışı 3D testi (2026-11-27)
 | # | İstek / geri bildirim | Durum | Not |
 |---|---|---|---|
