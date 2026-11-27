@@ -55,6 +55,11 @@ var law: Dictionary = LAWS[0]
 var repression := 0.0        # baskı: başkanın oyunu düşürür, darbeyi kolaylaştırır
 var rng := RandomNumberGenerator.new()
 var _bot_think := 0.0
+## A5.1 · Z13: ilk dönem (çaylak) kolaylığı. Oyuncu 25 nüfuzla aday olur, aday olunca
+## seçim 60 sn'den uzaksa erken seçim ilan edilir, seçmen ağırlığı 3 kat.
+var rookie := false
+const ROOKIE_CANDIDATE_AT := 25.0
+const ROOKIE_VOTE_BOOST := 3.0
 
 
 func setup(seed_value: int) -> void:
@@ -85,9 +90,13 @@ func president_name() -> String:
 	return String(actors[president]["name"])
 
 
+func cand_at(id: int) -> float:
+	return ROOKIE_CANDIDATE_AT if rookie and id == 0 else CANDIDATE_AT
+
+
 func can_candidate(id: int) -> bool:
 	var a: Dictionary = actors[id]
-	return a["nufuz"] >= CANDIDATE_AT and not a["candidate"] and id != president and a["jail"] <= 0.0 and not voting
+	return a["nufuz"] >= cand_at(id) and not a["candidate"] and id != president and a["jail"] <= 0.0 and not voting
 
 
 func can_coup(id: int) -> bool:
@@ -110,6 +119,10 @@ func register_candidate(id: int) -> bool:
 		return false
 	actors[id]["candidate"] = true
 	toast.emit("%s aday oldu" % actors[id]["name"], Color(0.6, 0.85, 1))
+	if rookie and id == 0 and not voting and next_election - elapsed > 60.0:
+		next_election = elapsed + 45.0
+		announced = false
+		toast.emit("ERKEN SEÇİM: 45 SN SONRA", Color(1, 0.85, 0.3))
 	return true
 
 
@@ -175,6 +188,8 @@ func tally() -> Array:
 		var w := pow(float(a["nufuz"]) + 5.0, 1.2) * (1.0 + float(a["pop"]) / 40.0) * (1.0 + float(a["para"]) / 2500.0)
 		if id == president:
 			w *= maxf(0.35, 1.0 - repression * 0.08)
+		if rookie and id == 0:
+			w *= ROOKIE_VOTE_BOOST
 		weights.append(w)
 		total += w
 	var votes := {}

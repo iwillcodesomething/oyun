@@ -150,6 +150,7 @@ func _on_finish() -> void:
 		else:
 			stats["lost"] += live
 			live = 0
+	_save_set("donem", int(_save_get("donem", 0)) + 1)
 	if is_inside_tree():
 		_play("end", 0.0)
 		if _music: _music.stop()
@@ -219,6 +220,8 @@ func _build() -> void:
 		_event("kaza", p, V_FLIP / 2, 0.8, true))
 	transit.arrived.connect(func(t: String): if hud: hud.toast(t, Color(1, 0.85, 0.3)))
 	_build_gps()
+	_build_liman_kb()
+	_build_obj_mark()
 	player.threw.connect(func(p: SokakProp): _tut_throws += 1; p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
@@ -236,6 +239,8 @@ func _build() -> void:
 	for i in CITIZENS:
 		_spawn_citizen()
 	politics.setup(seed_value if seed_value != 0 else 1)
+	rookie = int(_save_get("donem", 0)) == 0
+	politics.rookie = rookie
 	politics.toast.connect(func(tx, c): if hud: hud.toast(tx, c))
 	politics.jailed.connect(_on_jailed)
 	politics.coup_started.connect(_on_coup_started)
@@ -693,6 +698,7 @@ func _process(delta: float) -> void:
 	_trauma = maxf(0.0, _trauma - delta * 1.4)
 	_place_camera(delta)
 	_process_beam()
+	_process_obj_mark()
 
 
 func _place_camera(delta: float) -> void:
@@ -1739,6 +1745,11 @@ func main_action() -> void:
 		return
 	var v := player.vehicle
 	if v == null:
+		if player.held == null:
+			var la := location_action()
+			if not la.is_empty():
+				location_press(String(la["id"]))
+				return
 		if player.held == null and nearby_vehicle() != null:
 			toggle_vehicle()
 			return
@@ -2149,19 +2160,6 @@ var _career_i := 0
 var _chaos_count := 0
 var _player_law := false
 const HOUSE_TIPS := ["a", "b", "c", "d", "e", "f", "g", "h", "k", "m"]
-const CAREER := [
-	{"text": "3 KAOS ÇIKAR", "ödül": 40},
-	{"text": "VİDEO YÜKLE: SAKİN KAL", "ödül": 40},
-	{"text": "5 TAKİPÇİ TOPLA", "ödül": 60},
-	{"text": "BANLİYÖDEN ARSA AL", "ödül": 60},
-	{"text": "EVİNİ KUR", "ödül": 80},
-	{"text": "BİR KURUMDA İŞE GİR", "ödül": 60},
-	{"text": "NÜFUZ 40: ADAY OL", "ödül": 80},
-	{"text": "BAŞKAN OL: SEÇİM YA DA DARBE", "ödül": 150},
-	{"text": "BAŞKAN OLARAK YASA ÇIKAR", "ödül": 100},
-]
-
-
 func kurum_kapilari() -> Dictionary:
 	return {"karakol": karakol_pos + Vector3(-5, 0, -4), "belediye": belediye_pos, "tv": tv_pos + Vector3(5, 0, -5),
 		"vergi": vergi_pos, "carsi": market_pos}
@@ -2348,6 +2346,8 @@ func confirm_build() -> void:
 		plots[_ghost_plot]["house"] = idx
 	toggle_build()
 	_play("boom2", -4.0, 0.0)
+	if houses[idx]["kacak"] and hud:
+		_card_once("kacak", "KAÇAK EV", "Ucuz ve anında. Ama belediye yıkmaya gelir.\nKepçe gelince yanına koş: RÜŞVET VER.\nBaşkan İMAR AFFI çıkarırsa kurtulursun.")
 	if hud: hud.toast("İMAR İZNİ BEKLENİYOR" if permit > 0.0 else ("EVİN HAZIR" if not houses[idx]["kacak"] else "KAÇAK EVİN HAZIR · BELEDİYEYE DİKKAT"), Color(1, 0.85, 0.3))
 
 
@@ -2412,6 +2412,8 @@ func location_action() -> Dictionary:
 				return {"id": "arsa:%d" % k, "label": "ARSA AL · %d" % SokakEconomy.FIYAT["arsa"]}
 			if int(plots[k]["owner"]) == 0 and plots[k]["house"] == null and mh < 0:
 				return {"id": "insa", "label": "EVİNİ KUR"}
+	if pp.distance_to(LIMAN_KB) < 4.5:
+		return {"id": "liman", "label": "LİMAN KARABORSASI", "short": "KARABORSA"}
 	var kk := kurum_kapilari()
 	for k in kk:
 		if (kk[k] as Vector3).distance_to(pp) < 3.5:
@@ -2440,6 +2442,10 @@ func location_press(id: String) -> void:
 		if hud:
 			hud.kurum = id.split(":")[1]
 			hud.panel = "kurum"
+	elif id == "liman":
+		if hud:
+			hud.kurum = "liman"
+			hud.panel = "kurum"
 
 
 # --- Çarşı ürünleri --------------------------------------------------------------------------------
@@ -2451,6 +2457,10 @@ func buy_item(u: String) -> void:
 		heat = minf(HEAT_MAX, heat + 10.0)
 		if hud: hud.toast("KARABORSADAN ALDIN · ARANIYORSUN", Color(1, 0.4, 0.3))
 	_play("coin", 0.0, 0.0)
+	_give_item(u)
+
+
+func _give_item(u: String) -> void:
 	match u:
 		"karpuz":
 			if player.held == null:
@@ -2627,6 +2637,7 @@ func _send_kepce(i: int) -> void:
 	l.reparent(_kepce, false)
 	if int(houses[i]["owner"]) == 0 and hud:
 		hud.toast("BELEDİYE YIKIM EKİBİ EVİNE GELİYOR", Color(1, 0.4, 0.3))
+		_card_once("kepce", "YIKIM EKİBİ GELDİ", "Kaçak evini 8 sn içinde yıkacak.\nKoş, kepçenin yanında kırmızı düğme:\nRÜŞVET VER · %d P" % SokakEconomy.FIYAT["rusvet"])
 
 
 func _kepce_frame(delta: float) -> void:
@@ -2689,64 +2700,6 @@ func _bot_econ_frame(delta: float) -> void:
 
 
 # --- Görev zinciri (A3) ---------------------------------------------------------------------------
-func career() -> Dictionary:
-	if _career_i >= CAREER.size():
-		return {}
-	var c: Dictionary = CAREER[_career_i]
-	var prog := ""
-	match _career_i:
-		0: prog = " %d/3" % mini(_chaos_count, 3)
-		2: prog = " %d/5" % mini(int(followers.get(0, 0)), 5)
-	return {"n": _career_i + 1, "of": CAREER.size(), "text": String(c["text"]) + prog}
-
-
-func _career_frame() -> void:
-	if _career_i >= CAREER.size() or _tut >= 0:
-		return
-	var done := false
-	match _career_i:
-		0: done = _chaos_count >= 3
-		1: done = int(stats["uploads"]) >= 1
-		2: done = int(followers.get(0, 0)) >= 5
-		3: done = my_plot() >= 0
-		4: done = my_house() >= 0
-		5: done = String(politics.actor(0).get("is", "")) != ""
-		6: done = bool(politics.actor(0)["candidate"]) or politics.is_president(0)
-		7: done = politics.is_president(0)
-		8: done = _player_law
-	if done:
-		var odul: int = CAREER[_career_i]["ödül"]
-		economy.kazan(0, odul)
-		_play("trend", -2.0, 0.0)
-		if hud: hud.toast("GÖREV TAMAM: %s · +%d P" % [String(CAREER[_career_i]["text"]), odul], Color(0.6, 1, 0.6))
-		_career_i += 1
-		if _career_i >= CAREER.size() and hud:
-			hud.show_card("ABSÜRDİYE SENİN", "Bütün görevleri bitirdin.\nŞimdi koltuğunu koru,\nkaçak evini savun, vergini kaçır!")
-
-
-func career_target() -> Dictionary:
-	match _career_i:
-		3:
-			var best := -1
-			var bd := 1e9
-			for k in plots.size():
-				if int(plots[k]["owner"]) < 0 and (plots[k]["pos"] as Vector3).distance_to(player.global_position) < bd:
-					bd = (plots[k]["pos"] as Vector3).distance_to(player.global_position); best = k
-			if best >= 0: return {"pos": (plots[best]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSA"}
-		4:
-			var mp := my_plot()
-			if mp >= 0: return {"pos": (plots[mp]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSAN"}
-		5:
-			var kk := kurum_kapilari()
-			var bk := ""
-			var bd2 := 1e9
-			for k in kk:
-				if (kk[k] as Vector3).distance_to(player.global_position) < bd2:
-					bd2 = (kk[k] as Vector3).distance_to(player.global_position); bk = k
-			return {"pos": (kk[bk] as Vector3) + Vector3(0, 2, 0), "label": String(SokakEconomy.KURUMLAR[bk]["ad"])}
-	return {}
-
-
 # =================================================================================================
 # A5.1: ulaşım (tramvay, dolmuş, taksi), GPS rotası, harita işareti
 # =================================================================================================
@@ -2767,6 +2720,7 @@ func board_line(b: Dictionary) -> void:
 		if hud: hud.toast("PARAN YETMİYOR · %d P" % fare, Color(1, 0.4, 0.4))
 		return
 	transit.board(b)
+	side_flag("hat")
 	_ride_enter()
 	if hud: hud.toast(("TRAMVAYDASIN" if b["line"] == "tramvay" else "DOLMUŞTASIN") + " · DURAKTA İN", Color(1, 0.85, 0.3))
 
@@ -2892,3 +2846,274 @@ func _update_gps() -> void:
 		if left <= 0.0:
 			break
 	im.surface_end()
+
+
+# =================================================================================================
+# A5.1 · Z12–Z14: görev zinciri (çaylak temposu), yan fırsatlar, Liman karaborsası, 3D hedef işareti
+# =================================================================================================
+const CAREER := [
+	{"id": "kaos", "ödül": 40}, {"id": "video", "ödül": 40}, {"id": "takipci", "ödül": 60},
+	{"id": "arsa", "ödül": 60}, {"id": "ev", "ödül": 80}, {"id": "is", "ödül": 60},
+	{"id": "aday", "ödül": 80}, {"id": "baskan", "ödül": 150}, {"id": "yasa", "ödül": 100},
+]
+const FIRSATLAR := [
+	{"id": "beyan", "text": "VERGİ BEYANI VER", "nasil": "Vergi dairesine gir: TAM, YARISI ya da HİÇ. Eksik beyan riskli.", "ödül": 50},
+	{"id": "tanidik", "text": "BELEDİYEDE TANIDIK EDİN", "nasil": "Belediyeye gir: TANIDIK EDİN. İzin anında çıkar, soruşturma riski var.", "ödül": 50},
+	{"id": "gizli", "text": "EVİNE GİZLİ ODA YAP", "nasil": "Evine gir, bir duvara gizli oda koy, 4 haneli şifre seç.", "ödül": 60},
+	{"id": "hat", "text": "TRAMVAYA YA DA DOLMUŞA BİN", "nasil": "Haritada kırmızı hat tramvay, sarı hat dolmuş. Durakta BİN.", "ödül": 40},
+	{"id": "liman", "text": "LİMAN KARABORSASINDAN AL", "nasil": "Limandaki karaborsacı yasak tanımaz: 2 kat fiyat, kimse görmez.", "ödül": 60},
+	{"id": "meslek2", "text": "BAŞKA BİR MESLEK DENE", "nasil": "Başka bir kuruma gir ve orada işe gir.", "ödül": 50},
+]
+const LIMAN_KB := Vector3(606, 0, -60)
+var rookie := false
+var _side_i := 0
+var _side_flags := {}
+var _jobs_tried := {}
+var _obj_mark: Node3D
+var _obj_label: Label3D
+var _obj_pillar: MeshInstance3D
+
+
+func kaos_hedef() -> int:
+	return 1 if rookie else 3
+
+
+func takipci_hedef() -> int:
+	return 3 if rookie else 5
+
+
+func side_flag(id: String) -> void:
+	_side_flags[id] = true
+
+
+func _career_text(id: String) -> Array:
+	match id:
+		"kaos": return ["%d KAOS ÇIKAR" % kaos_hedef(), "Karpuzu kap (kırmızı düğme), birine ya da arabaya fırlat."]
+		"video": return ["VİDEO YÜKLE", "Kaostan sonra 4 sn kimse kovalamasın: video kendiliğinden yüklenir."]
+		"takipci": return ["%d TAKİPÇİ TOPLA" % takipci_hedef(), "Seni çekenler hayran olur. Kaos çıkar ya da dans et."]
+		"arsa": return ["ARSA AL", "Oku izle: SATILIK ARSA tabelası. Varınca kırmızı düğmeye bas."]
+		"ev": return ["EVİNİ KUR", "Arsanda kırmızı düğme: EV KUR. Tipi seç (< >), onayla."]
+		"is": return ["İŞE GİR", "Oku izle: kurum kapısı. Kırmızı düğme: GİR, sonra İŞE GİR."]
+		"aday": return ["ADAY OL", "Kaos ve takipçi nüfuz getirir. Nüfuz %d olunca soldaki ADAY OL." % int(politics.cand_at(0))]
+		"baskan": return ["BAŞKAN OL", "Oylamada kendine dokun. Ya da nüfuz %d ile DARBE yap." % int(SokakPolitics.COUP_AT)]
+		"yasa": return ["YASA ÇIKAR", "Soldaki YÖNETİM: bir yasa seç ve çıkar."]
+	return ["", ""]
+
+
+func career() -> Dictionary:
+	if _career_i < CAREER.size():
+		var id := String(CAREER[_career_i]["id"])
+		var tx := _career_text(id)
+		var prog := ""
+		match id:
+			"kaos": prog = " %d/%d" % [mini(_chaos_count, kaos_hedef()), kaos_hedef()]
+			"takipci": prog = " %d/%d" % [mini(int(followers.get(0, 0)), takipci_hedef()), takipci_hedef()]
+			"aday": prog = " · NÜFUZ %d/%d" % [int(politics.actor(0)["nufuz"]), int(politics.cand_at(0))]
+		return {"tur": "GÖREV", "n": _career_i + 1, "of": CAREER.size(), "text": String(tx[0]) + prog, "nasil": tx[1], "id": id}
+	if _side_i < FIRSATLAR.size():
+		var f: Dictionary = FIRSATLAR[_side_i]
+		return {"tur": "FIRSAT", "n": _side_i + 1, "of": FIRSATLAR.size(), "text": f["text"], "nasil": f["nasil"], "id": f["id"]}
+	return {}
+
+
+func _career_frame() -> void:
+	if _tut >= 0:
+		return
+	var me := politics.actor(0)
+	var cur_job := String(me.get("is", ""))
+	if cur_job != "":
+		_jobs_tried[cur_job] = true
+	if _career_i < CAREER.size():
+		var done := false
+		match String(CAREER[_career_i]["id"]):
+			"kaos": done = _chaos_count >= kaos_hedef()
+			"video": done = int(stats["uploads"]) >= 1
+			"takipci": done = int(followers.get(0, 0)) >= takipci_hedef()
+			"arsa": done = my_plot() >= 0
+			"ev": done = my_house() >= 0
+			"is": done = cur_job != ""
+			"aday": done = bool(me["candidate"]) or politics.is_president(0)
+			"baskan": done = politics.is_president(0)
+			"yasa": done = _player_law
+		if done:
+			_reward(String(_career_text(String(CAREER[_career_i]["id"]))[0]), int(CAREER[_career_i]["ödül"]), "GÖREV TAMAM")
+			_career_i += 1
+			if _career_i >= CAREER.size() and hud:
+				hud.show_card("ABSÜRDİYE SENİN", "Ana görevler bitti. Sırada fırsatlar var:\nvergi, torpil, gizli oda, karaborsa.")
+		return
+	if _side_i < FIRSATLAR.size():
+		var sid := String(FIRSATLAR[_side_i]["id"])
+		var ok := false
+		match sid:
+			"beyan": ok = _side_flags.has("beyan")
+			"tanidik": ok = bool(me.get("torpil", false))
+			"gizli": ok = String(me.get("kod", "")) != ""
+			"hat": ok = _side_flags.has("hat")
+			"liman": ok = _side_flags.has("liman")
+			"meslek2": ok = _jobs_tried.size() >= 2
+		if ok:
+			_reward(String(FIRSATLAR[_side_i]["text"]), int(FIRSATLAR[_side_i]["ödül"]), "FIRSAT TAMAM")
+			_side_i += 1
+
+
+func _reward(text: String, odul: int, head: String) -> void:
+	economy.kazan(0, odul)
+	_play("trend", -2.0, 0.0)
+	if hud:
+		hud.toast("%s · +%d P" % [text, odul], Color(0.6, 1, 0.6))
+		hud.flash(Color(0.2, 0.7, 0.3), "%s +%d P" % [head, odul])
+
+
+func _nearest_kurum(except_meslek := "") -> String:
+	var kk := kurum_kapilari()
+	var bk := ""
+	var bd := 1e9
+	for k in kk:
+		if except_meslek != "" and String(SokakEconomy.KURUMLAR[k]["meslek"]) == except_meslek:
+			continue
+		var d := (kk[k] as Vector3).distance_to(player.global_position)
+		if d < bd:
+			bd = d
+			bk = k
+	return bk
+
+
+func career_target() -> Dictionary:
+	var c := career()
+	if c.is_empty():
+		return {}
+	match String(c["id"]):
+		"kaos":
+			if player.held == null:
+				var k := _nearest_prop("karpuz")
+				if k: return {"pos": k.global_position + Vector3(0, 1.2, 0), "label": "KARPUZ"}
+		"arsa":
+			var best := -1
+			var bd := 1e9
+			for k in plots.size():
+				if int(plots[k]["owner"]) < 0 and (plots[k]["pos"] as Vector3).distance_to(player.global_position) < bd:
+					bd = (plots[k]["pos"] as Vector3).distance_to(player.global_position); best = k
+			if best >= 0: return {"pos": (plots[best]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSA"}
+		"ev":
+			var mp := my_plot()
+			if mp >= 0: return {"pos": (plots[mp]["pos"] as Vector3) + Vector3(0, 2, 0), "label": "ARSAN"}
+		"is":
+			var bk := _nearest_kurum()
+			if bk != "": return {"pos": (kurum_kapilari()[bk] as Vector3) + Vector3(0, 2, 0), "label": String(SokakEconomy.KURUMLAR[bk]["ad"])}
+		"beyan":
+			return {"pos": vergi_pos + Vector3(0, 2, 0), "label": "VERGİ DAİRESİ"}
+		"tanidik":
+			return {"pos": belediye_pos + Vector3(0, 2, 0), "label": "BELEDİYE"}
+		"gizli":
+			var mh := my_house()
+			if mh >= 0: return {"pos": house_door(mh) + Vector3(0, 2, 0), "label": "EVİN"}
+		"hat":
+			var st := _nearest_stop()
+			if st != Vector3.INF: return {"pos": st + Vector3(0, 2, 0), "label": "DURAK"}
+		"liman":
+			return {"pos": LIMAN_KB + Vector3(0, 2, 0), "label": "KARABORSA"}
+		"meslek2":
+			var bk2 := _nearest_kurum(String(politics.actor(0).get("is", "")))
+			if bk2 != "": return {"pos": (kurum_kapilari()[bk2] as Vector3) + Vector3(0, 2, 0), "label": String(SokakEconomy.KURUMLAR[bk2]["ad"])}
+	return {}
+
+
+func _nearest_stop() -> Vector3:
+	if transit == null:
+		return Vector3.INF
+	var best := Vector3.INF
+	var bd := 1e9
+	for id in transit.lines:
+		for st in transit.lines[id]["stops"]:
+			for sgn in [1.0, -1.0]:
+				var p: Vector3 = (st["pos"] as Vector3) + (st["side"] as Vector3) * sgn
+				var d := p.distance_to(player.global_position)
+				if d < bd:
+					bd = d
+					best = p
+	return best
+
+
+# --- Liman karaborsası ---------------------------------------------------------------------------
+func _build_liman_kb() -> void:
+	var b := BoxMesh.new(); b.size = Vector3(2.4, 1.0, 1.4)
+	_mesh(b, LIMAN_KB + Vector3(0, 0.5, 0), Color(0.35, 0.25, 0.18))
+	var t := BoxMesh.new(); t.size = Vector3(2.8, 0.12, 1.8)
+	_mesh(t, LIMAN_KB + Vector3(0, 2.4, 0), Color(0.15, 0.15, 0.18))
+	for k in [-1.2, 1.2]:
+		var pm := BoxMesh.new(); pm.size = Vector3(0.1, 2.4, 0.1)
+		_mesh(pm, LIMAN_KB + Vector3(k, 1.2, 0.6), Color(0.2, 0.2, 0.2))
+	_static_box(Vector3(2.4, 1.0, 1.4), LIMAN_KB + Vector3(0, 0.5, 0))
+	_sign("LİMAN KARABORSASI", LIMAN_KB + Vector3(0, 3.4, 0), Color(1, 0.55, 0.2), 80)
+
+
+## Limanda yasak yok: 2 kat fiyat, aranmazsın.
+func liman_fiyat(u: String) -> int:
+	return int(SokakEconomy.URUNLER[u]["fiyat"]) * 2
+
+
+func buy_liman(u: String) -> void:
+	if not economy.harca(0, liman_fiyat(u)):
+		if hud: hud.toast("PARAN YETMİYOR", Color(1, 0.4, 0.4))
+		return
+	_play("coin", 0.0, 0.0)
+	side_flag("liman")
+	if hud: hud.toast("KARABORSADAN ALDIN · KİMSE GÖRMEDİ", Color(1, 0.75, 0.3))
+	_give_item(u)
+
+
+# --- 3D hedef işareti: uzaktan görünen ışık sütunu + "ETİKET · 120 m" ------------------------------
+func _build_obj_mark() -> void:
+	_obj_mark = Node3D.new()
+	world.add_child(_obj_mark)
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.1
+	cm.bottom_radius = 0.0
+	cm.height = 2.2
+	cone.mesh = cm
+	cone.material_override = _mat(Color(0.85, 0.1, 0.15), 1.5)
+	cone.position = Vector3(0, 4.0, 0)
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_obj_mark.add_child(cone)
+	_obj_pillar = MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.6
+	pm.bottom_radius = 0.6
+	pm.height = 60.0
+	_obj_pillar.mesh = pm
+	var mat := _mat(Color(1, 0.2, 0.2, 0.28), 1.0)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_obj_pillar.material_override = mat
+	_obj_pillar.position = Vector3(0, 30.0, 0)
+	_obj_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_obj_mark.add_child(_obj_pillar)
+	_obj_label = Label3D.new()
+	_obj_label.font = FONT
+	_obj_label.font_size = 44
+	_obj_label.outline_size = 14
+	_obj_label.fixed_size = true
+	_obj_label.pixel_size = 0.0018
+	_obj_label.no_depth_test = true
+	_obj_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_obj_label.modulate = Color(1, 0.95, 0.85)
+	_obj_label.position = Vector3(0, 6.2, 0)
+	_obj_mark.add_child(_obj_label)
+	_obj_mark.visible = false
+
+
+func _process_obj_mark() -> void:
+	if _obj_mark == null or player == null:
+		return
+	var o := objective()
+	var tg := gps_target()
+	if tg == Vector3.INF:
+		_obj_mark.visible = false
+		return
+	var label := String(o.get("label", "HEDEF")) if not o.is_empty() and waypoint == Vector3.INF else "İŞARET"
+	var d := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(tg.x, tg.z))
+	_obj_mark.visible = d > 5.0 and not riding()
+	_obj_mark.global_position = Vector3(tg.x, sin(_t * 3.0) * 0.4, tg.z)
+	_obj_pillar.visible = d > 25.0
+	_obj_label.text = "%s · %d m" % [label, int(d)]

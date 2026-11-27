@@ -151,9 +151,9 @@ Kullanıcı: "Bozmaya başladın. A3 A4 A5'i inceleyecektim. 3.1 3.2 yaparsak bi
 
 ## Aktif iş: A5.1 · Düzeltme sprinti (2026-11-27, onaylı, TEK SEFERDE)
 Kapsam: ISTEKLER Z1–Z15 (Y2–Y20). Sonunda tek APK + tek test formu (docs/test/A51-TEST.md) + ISTEKLER tablosu → DUR. Sonra A6 kapsam onayı.
-- [ ] Yön + tempo: 3D hedef işareti, mesafe, yanıp sönen bağlamsal düğme, büyük görev şeridi, hızlı ilk dönem, garantili seçim (Z12, Z13)
-- [ ] Yan fırsatlar + kepçe/rüşvet kartı (Z14)
-- [ ] Arayüz sadeleştirme: paneller ≤3 seçenek, kart kuyruğu altta (Z15)
+- [x] Yön + tempo: 3D hedef işareti + ışık sütunu + metre, nabız atan ana düğme (konumdaki iş), büyük görev kartı + "nasıl" satırı, çaylak dönem (1 kaos, 3 takipçi, aday 25, erken seçim, 3x oy) (Z12, Z13)
+- [x] 6 yan fırsat (beyan, tanıdık, gizli oda, hat, Liman karaborsası, 2. meslek) + kaçak ev ve kepçe kartları (Z14)
+- [x] Arayüz: kurum paneli kompakt alt sayfa, kartlar engellemeyen kuyruk, en fazla 2 bildirim, yeşil konum düğmesi kalktı (Z15)
 - [x] 2×2 km chunk'lı prosedürel şehir, 8 semt, kalabalık oyuncu çevresinde, araba 13 m/sn (Z2–Z4); trafik 2. adımda
 - [x] Mini harita + GPS (yerde kırmızı şerit), tam harita (taksi + işaretle), taksi, dolmuş (D–B) ve tramvay (K–G) hatları, trafik (12 araç, kaza = izlenme) (Z5–Z8)
 - [ ] Şöhret seviyesi + açılanlar + kayıt; dönem olayları (Z9, Z10)

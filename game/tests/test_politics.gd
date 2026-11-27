@@ -89,3 +89,30 @@ func test_dawn_op_and_kayyum_powers() -> bool:
 	t.ok(not p.set_law(3, 1), "başkan olmayan yasa koyamaz")
 	t.ok(p.set_law(0, 1), "başkan yasa koyar")
 	return true
+
+
+## A5.1 · Z13: ilk dönem kolaylığı (çaylak)
+func test_rookie_first_term_fast_track() -> bool:
+	var p := _pol()
+	p.bot_free_for_test()
+	p.actors[0]["nufuz"] = 26.0
+	t.ok(not p.can_candidate(0), "çaylak değilken 26 nüfuz yetmez")
+	p.rookie = true
+	t.ok(p.can_candidate(0), "çaylak: 25 nüfuzla aday olunur")
+	t.ok(p.register_candidate(0), "aday kaydı")
+	t.ok(p.next_election - p.elapsed <= 45.01, "aday olunca erken seçim (≤45 sn)")
+	# 200 seçimde çaylak, eşit nüfuzlu rakibe karşı çoğunlukla kazanır
+	var wins := 0
+	for k in 200:
+		var q := _pol()
+		q.bot_free_for_test()
+		q.rookie = true
+		q.rng.seed = k + 1
+		q.actors[0]["nufuz"] = 30.0
+		q.actors[q.president]["nufuz"] = 45.0
+		q.candidates = [q.president, 0]
+		var res := q.tally()
+		if int(res[0]["id"]) == 0:
+			wins += 1
+	t.ok(wins >= 120, "çaylak seçimlerin çoğunu kazanır (%d/200)" % wins)
+	return true

@@ -53,6 +53,7 @@ var _selected: Array = []
 var _hits: Array = []
 var _base := Transform2D.IDENTITY
 var _tap_lp := Vector2.ZERO
+var _cards: Array = []
 var map_sel := Vector3.INF          # tam haritada seçilen nokta
 const MM := 200.0                   # mini harita boyu (UI birimi)
 const MM_R := 150.0                 # mini harita yarıçapı (metre)
@@ -116,6 +117,10 @@ func context() -> Dictionary:
 		return {"label": "ATEŞ" if tank else "KORNA", "icon": "target" if tank else "exclamation", "on": true}
 	if p.held != null:
 		return {"label": "AT", "icon": "target", "on": true}
+	var la := mod.location_action() if mod.politics.actors.size() > 0 else {}
+	if not la.is_empty():
+		var sh := String(la.get("short", String(la["label"]).split(" · ")[0]))
+		return {"label": sh, "icon": "exclamation", "on": true, "pulse": true, "detail": String(la["label"])}
 	if mod.nearby_vehicle() != null:
 		return {"label": "BİN", "icon": "car", "on": true}
 	return {"label": "TUT", "icon": "fightFist", "on": mod.nearby_holdable()}
@@ -125,7 +130,8 @@ func _buttons() -> Dictionary:
 	var vs := _vs()
 	var ctx := context()
 	var b := {}
-	b["main"] = {"c": Vector2(vs.x - 135, vs.y - 165), "r": 100.0, "label": ctx["label"], "icon": ctx["icon"], "on": ctx["on"], "seal": true}
+	b["main"] = {"c": Vector2(vs.x - 135, vs.y - 165), "r": 100.0, "label": ctx["label"], "icon": ctx["icon"], "on": ctx["on"], "seal": true,
+		"pulse": ctx.get("pulse", false), "detail": ctx.get("detail", "")}
 	var gy := _mm_rect(vs).end.y + 64
 	if mod != null and mod.riding():
 		b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
@@ -136,7 +142,8 @@ func _buttons() -> Dictionary:
 	else:
 		b["jump"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "ZIPLA", "icon": "arrowUp", "on": true}
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
-		b["dance"] = {"c": Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
+		if not ctx.get("pulse", false):   # konumdaki iş varken DANS gizlenir (detay bandına yer)
+			b["dance"] = {"c": Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
 	b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
 	if mod and not in_car and mod.my_house() < 0 and not mod.tutorial_active():
 		b["build"] = {"c": Vector2(vs.x - 36, gy + 66), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
@@ -281,8 +288,8 @@ func _release_joy() -> void:
 # --- Dışarıdan çağrılanlar ----------------------------------------------------------------------
 func toast(text: String, color: Color) -> void:
 	_toasts.push_front({"text": text, "color": color, "life": 2.6})
-	if _toasts.size() > 3:
-		_toasts.resize(3)
+	if _toasts.size() > 2:
+		_toasts.resize(2)
 
 
 func pop_number(pos: Vector3, v: int, law: bool, text := "") -> void:
@@ -297,11 +304,11 @@ func flash(c: Color, text: String) -> void:
 	_flash_text = text
 
 
+## A5.1 · Z15: kartlar oyunu durdurmaz; altta küçük ve sıralı gösterilir.
 func show_card(title: String, body: String) -> void:
+	_cards.append({"title": title, "body": body, "life": 9.0})
 	card_title = title
 	card_body = body
-	panel = "card"
-	_release_joy()
 
 
 func open_vote(cands: Array) -> void:
@@ -327,6 +334,10 @@ func _process(delta: float) -> void:
 	for i in range(_toasts.size() - 1, -1, -1):
 		_toasts[i]["life"] -= delta
 		if _toasts[i]["life"] <= 0.0: _toasts.remove_at(i)
+	if not _cards.is_empty():
+		_cards[0]["life"] -= delta
+		if _cards[0]["life"] <= 0.0:
+			_cards.pop_front()
 	for i in range(_pops.size() - 1, -1, -1):
 		_pops[i]["life"] -= delta
 		_pops[i]["pos"] += Vector3(0, 2.2 * delta, 0)
@@ -427,12 +438,24 @@ func _round_btn(b: Dictionary, down: bool) -> void:
 	var on: bool = b["on"]
 	var label: String = b["label"]
 	if b.get("seal", false):
+		if b.get("pulse", false):
+			var k := fmod(_t * 1.6, 1.0)
+			draw_arc(c, r + 6 + k * 34, 0, TAU, 64, Color(RED, 1.0 - k), 8.0 * (1.0 - k) + 2.0)
+		var det := String(b.get("detail", ""))
+		if det != "":
+			var dw := _w(F_HEAD, det, 22) + 26
+			var dx := minf(c.x - dw / 2, _vs().x - dw - 10)
+			draw_rect(Rect2(dx, c.y - r - 64, dw, 38), INK)
+			_h(det, Vector2(dx + dw / 2, c.y - r - 36), 22, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 		draw_circle(c + Vector2(4, 5), r, Color(INK, 0.6))
 		draw_circle(c, r, RED if on else RED.lerp(Color(0.55, 0.5, 0.5), 0.6))
 		draw_arc(c, r - 9, 0, TAU, 64, PAPER, 3.0)
 		draw_arc(c, r - 15, 0, TAU, 64, Color(PAPER, 0.6), 1.5)
 		_icon(b["icon"], c + Vector2(0, -r * 0.14), r * 0.82, PAPER)
-		_h(label, c + Vector2(0, r * 0.58), int(r * 0.3), PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+		var ls := int(r * 0.3)
+		if _w(F_HEAD, label, ls) > r * 1.5:
+			ls = int(ls * r * 1.5 / _w(F_HEAD, label, ls))
+		_h(label, c + Vector2(0, r * 0.58), ls, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	var warn: bool = b.get("warn", false)
 	draw_circle(c + Vector2(3, 4), r, Color(INK, 0.55))
@@ -500,8 +523,10 @@ func _draw() -> void:
 		_h("NEZARETHANEDESİN · " + _mmss(pol.actor(0)["jail"]), Vector2(vs.x / 2, vs.y * 0.6 + 47), 30, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	if mod.tutorial_active() and panel == "":
 		_tutorial_box(vs)
+	elif panel == "" and not _cards.is_empty():
+		_card_strip(vs)
 	# Uyarılar (siyah bant üstünde krem yazı)
-	var ty := _top() + 150
+	var ty := _top() + MM + 120
 	for t2 in _toasts:
 		var al := clampf(float(t2["life"]) / 0.4, 0.0, 1.0)
 		var tx: String = t2["text"]
@@ -636,11 +661,18 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 		var cy := _top() + 48
 		var car := mod.career()
 		if not car.is_empty():
-			var ct := "GÖREV %d/%d · %s" % [car["n"], car["of"], car["text"]]
-			var cw := _w(F_BODY, ct, 18) + 18
-			_clip(Rect2(14, cy, cw, 28), 3)
-			_b(ct, Vector2(23, cy + 21), 18, INK)
-			cy += 34
+			var maxw := vs.x - MM - 48
+			var ct := "%s %d/%d · %s" % [car["tur"], car["n"], car["of"], car["text"]]
+			var hs := 28
+			if _w(F_HEAD, ct, hs) > maxw - 20: hs = int(hs * (maxw - 20) / _w(F_HEAD, ct, hs))
+			var lines := _wrap(String(car.get("nasil", "")), 21, maxw - 24)
+			var ch := 44 + lines.size() * 25
+			_clip(Rect2(14, cy, maxw, ch), 4)
+			draw_rect(Rect2(14, cy, 6, ch), RED if car["tur"] == "GÖREV" else GOLD)
+			_h(ct, Vector2(28, cy + 33), hs, INK)
+			for i in lines.size():
+				_b(lines[i], Vector2(28, cy + 58 + i * 25), 21, Color(INK, 0.8))
+			cy += ch + 8
 		if not mod.job_task.is_empty():
 			var jm := String(mod.politics.actor(0)["is"])
 			var jt := "İŞ · %s: %s" % [String(SokakEconomy.MESLEKLER[jm]["ad"]), String(mod.job_task.get("text", ""))]
@@ -648,10 +680,6 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 			draw_rect(Rect2(14, cy, jw, 28), INK)
 			_b(jt, Vector2(23, cy + 21), 18, PAPER)
 	# Konum düğmesi (ARSA AL, EVE GİR, kurumlar, rüşvet)
-	var la := mod.location_action() if have_pol else {}
-	if not la.is_empty() and panel == "":
-		var lw := maxf(200.0, _w(F_HEAD, String(la["label"]), 24) + 30)
-		_pill(Rect2(14, _top() + 190, lw, 56), la["label"], "green", true, func(): mod.location_press(String(la["id"])), 24)
 	if mod.build_mode and panel == "":
 		_build_ui(vs)
 	# Siyasi damga (kırmızı, eğik)
@@ -715,7 +743,7 @@ func _coup_guide(vs: Vector2) -> void:
 func _objective_arrow(world_pos: Vector3, label: String, vs: Vector2) -> void:
 	var behind := mod.cam.is_position_behind(world_pos)
 	var sp := _project(world_pos)
-	var margin := Rect2(70, _top() + 80, vs.x - 140, vs.y - _top() - 380)
+	var margin := Rect2(70, _top() + 190, vs.x - MM - 110, vs.y - _top() - 520)   # görev kartı ve mini harita dışı
 	var lw := _w(F_HEAD, label, 20) + 16
 	if not behind and margin.has_point(sp):
 		var tip := sp + Vector2(0, -24 + sin(_t * 6.0) * 10.0)
@@ -943,55 +971,68 @@ func _draw_ev(vs: Vector2) -> void:
 	_pill(Rect2(px + pw / 2 - 110, r.end.y - 76, 220, 58), "EVDEN ÇIK", "ink", true, func(): mod.exit_house(), 24)
 
 
+## A5.1 · Z15: kurum paneli kompakt alt sayfa. Tek satır açıklama, en fazla iki işlem satırı + KAPAT.
 func _draw_kurum(vs: Vector2) -> void:
 	var eco := mod.economy
 	var me := mod.politics.actor(0)
+	var pw := minf(vs.x - 40.0, 600.0)
+	var px := (vs.x - pw) / 2
+	var h := 400.0
+	var r := Rect2(px, vs.y - h - 24, pw, h)
+	if kurum == "liman":
+		_sheet(r, "LİMAN KARABORSASI")
+		_b("Burada yasak yok: her şey 2 kat fiyat, kimse görmez.", Vector2(px + pw / 2, r.position.y + 104), 20, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		var bw := (pw - 68) / 3
+		var i := 0
+		for u in SokakEconomy.URUNLER:
+			var uu: String = u
+			_pill(Rect2(px + 24 + i * (bw + 10), r.position.y + 140, bw, 60), "%s %d" % [String(SokakEconomy.URUNLER[uu]["ad"]), mod.liman_fiyat(uu)], "red", true, func(): mod.buy_liman(uu), 18)
+			i += 1
+		_pill(Rect2(px + pw / 2 - 100, r.end.y - 72, 200, 54), "KAPAT", "ink", true, func(): panel = "", 24)
+		return
 	var info: Dictionary = SokakEconomy.KURUMLAR[kurum]
 	var meslek: String = info["meslek"]
 	var md: Dictionary = SokakEconomy.MESLEKLER[meslek]
-	var pw := minf(vs.x - 40.0, 580.0)
-	var px := (vs.x - pw) / 2
-	var top := _top() + 16
-	var r := Rect2(px, top, pw, vs.y - top - 30)
 	_sheet(r, String(info["ad"]))
-	var y := top + 92
+	var y := r.position.y + 84
 	var cur := String(me["is"])
+	# 1. satır: iş
 	if cur == meslek:
-		_b("ÇALIŞIYORSUN: %s · MAAŞ %d P / 10 SN · GÖREV BAŞI %d P" % [md["ad"], md["maas"], md["odul"]], Vector2(px + 24, y + 6), 18, GREEN)
-		_pill(Rect2(px + 24, y + 18, pw - 48, 52), "İSTİFA ET", "paper", true, func(): eco.istifa(0), 22)
+		_pill(Rect2(px + 24, y, pw - 48, 56), "ÇALIŞIYORSUN · İSTİFA ET", "paper", true, func(): eco.istifa(0), 22)
 	else:
-		_b(("ŞU AN: %s" % String(SokakEconomy.MESLEKLER[cur]["ad"])) if cur != "" else "İŞSİZSİN", Vector2(px + 24, y + 6), 18, Color(INK, 0.7))
-		_pill(Rect2(px + 24, y + 18, pw - 48, 52), "İŞE GİR: %s · %d P / 10 SN" % [md["ad"], md["maas"]], "red", true, func(): eco.ise_gir(0, meslek), 22)
-	y += 92
-	draw_rect(Rect2(px + 20, y - 8, pw - 40, 2), INK)
+		_pill(Rect2(px + 24, y, pw - 48, 56), "İŞE GİR: %s · %d P / 10 SN" % [md["ad"], md["maas"]], "red", true, func(): eco.ise_gir(0, meslek), 22)
+	y += 72
+	# 2. satır: kurumun tek işi + tek satır açıklama
 	match kurum:
 		"belediye":
-			_b("İmar izni %d sn sürer. Torpille anında çıkar (%%15 soruşturma riski)." % int(SokakEconomy.IZIN_SURESI), Vector2(px + 24, y + 20), 18, INK)
-			_b("İMAR AFFI: " + ("VAR" if eco.imar_affi else "YOK"), Vector2(px + 24, y + 48), 18, GREEN if eco.imar_affi else RED)
-			_pill(Rect2(px + 24, y + 62, pw - 48, 52), "TANIDIĞIN VAR" if bool(me["torpil"]) else "TANIDIK EDİN (TORPİL) · %d P" % SokakEconomy.FIYAT["torpil"], "ink" if bool(me["torpil"]) else "paper", not bool(me["torpil"]), func(): eco.torpil_al(0), 20)
+			var has: bool = bool(me["torpil"])
+			_pill(Rect2(px + 24, y, pw - 48, 56), "TANIDIĞIN VAR" if has else "TANIDIK EDİN · %d P" % SokakEconomy.FIYAT["torpil"], "ink" if has else "paper", not has, func():
+				eco.torpil_al(0), 22)
+			_b("Torpil: imar izni anında, %15 soruşturma riski.", Vector2(px + pw / 2, y + 86), 18, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 		"vergi":
-			var borc := float(me["gelir"]) * eco.vergi_orani
-			_b("VERGİ ORANI %%%d · TAHSİLATA %s" % [int(round(eco.vergi_orani * 100)), _mmss(eco.vergi_t)], Vector2(px + 24, y + 20), 18, INK)
-			_b("BU DÖNEM GELİRİN %d P · VERGİN %d P" % [int(me["gelir"]), int(borc)], Vector2(px + 24, y + 46), 18, INK)
-			var bw := (pw - 68) / 3
-			var opts := [[1.0, "TAM BEYAN"], [0.5, "YARISINI"], [0.0, "HİÇ"]]
+			var bw2 := (pw - 68) / 3
+			var opts := [[1.0, "TAM"], [0.5, "YARISI"], [0.0, "HİÇ"]]
 			for i in 3:
 				var o: Array = opts[i]
-				_pill(Rect2(px + 24 + i * (bw + 10), y + 60, bw, 50), o[1], "ink" if absf(float(me["beyan"]) - float(o[0])) < 0.01 else "paper", true, func(): eco.beyan(0, float(o[0])), 18)
-			_b("Eksik beyan: denetimde 2 kat ceza + 20 sn hapis.", Vector2(px + 24, y + 134), 16, RED)
+				_pill(Rect2(px + 24 + i * (bw2 + 10), y, bw2, 56), o[1], "ink" if absf(float(me["beyan"]) - float(o[0])) < 0.01 else "paper", true, func():
+					eco.beyan(0, float(o[0]))
+					mod.side_flag("beyan")
+					toast("BEYAN: " + String(o[1]), Color(1, 0.85, 0.3)), 22)
+			_b("Vergin %d P · Eksik beyanda denetim: 2 kat ceza + hapis." % int(float(me["gelir"]) * eco.vergi_orani), Vector2(px + pw / 2, y + 86), 18, RED, HORIZONTAL_ALIGNMENT_CENTER)
 		"carsi":
-			var yy := y + 6
+			var bw3 := (pw - 68) / 3
+			var i2 := 0
 			for u in SokakEconomy.URUNLER:
-				var ban := eco.yasakli.has(u)
-				var label := "%s · %d P" % [String(SokakEconomy.URUNLER[u]["ad"]), eco.urun_fiyati(u)] + (" · KARABORSA" if ban else "")
-				_pill(Rect2(px + 24, yy, pw - 48, 50), label, "red" if ban else "paper", true, func(): mod.buy_item(u), 20)
-				yy += 58
-			_b("Yasaklı ürün karaborsadan 3 kat fiyata alınır ve aranırsın.", Vector2(px + 24, yy + 16), 16, Color(INK, 0.75))
+				var uu2: String = u
+				var ban := eco.yasakli.has(uu2)
+				_pill(Rect2(px + 24 + i2 * (bw3 + 10), y, bw3, 56), "%s %d" % [String(SokakEconomy.URUNLER[uu2]["ad"]), eco.urun_fiyati(uu2)], "red" if ban else "paper", true, func(): mod.buy_item(uu2), 18)
+				i2 += 1
+			_b("Yasaklı (kırmızı) ürün 3 kat fiyat ve aranırsın.", Vector2(px + pw / 2, y + 86), 18, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 		"karakol":
-			_b("Polis olarak isyancı botları yakala. Başkanın emrindesin.", Vector2(px + 24, y + 20), 18, INK)
+			_b("Polis olarak isyancı botları yakala.", Vector2(px + pw / 2, y + 30), 20, INK, HORIZONTAL_ALIGNMENT_CENTER)
 		"tv":
-			_b("Muhabir olarak olay yerlerine git, çek, yayınla. Haberler izlenme getirir.", Vector2(px + 24, y + 20), 18, INK)
-	_pill(Rect2(px + pw / 2 - 100, r.end.y - 76, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+			_b("Muhabir olarak olay yerine git, 4 sn çek.", Vector2(px + pw / 2, y + 30), 20, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_pill(Rect2(px + pw / 2 - 100, r.end.y - 72, 200, 54), "KAPAT", "ink", true, func(): panel = "", 24)
 
 
 func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
@@ -1233,3 +1274,38 @@ func _draw_harita(vs: Vector2) -> void:
 	else:
 		_b("GİTMEK İSTEDİĞİN YERE DOKUN", Vector2(vs.x / 2, by + 50), 22, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 	_pill(Rect2(vs.x / 2 - 100, r.end.y - 66, 200, 54), "KAPAT", "ink", true, func(): panel = "", 24)
+
+
+func _wrap(text: String, size: int, maxw: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur := ""
+	for wd in text.split(" "):
+		var t := wd if cur == "" else cur + " " + wd
+		if _w(F_BODY, t, size) > maxw and cur != "":
+			out.append(cur)
+			cur = wd
+		else:
+			cur = t
+	if cur != "":
+		out.append(cur)
+	return out
+
+
+## Engellemeyen kart: düğmelerin üstünde, gazete kupürü. Dokununca geçer.
+func _card_strip(vs: Vector2) -> void:
+	var c: Dictionary = _cards[0]
+	var pw := minf(vs.x - 40.0, 620.0)
+	var lines := String(c["body"]).split("\n")
+	var h := 58 + lines.size() * 26
+	var r := Rect2((vs.x - pw) / 2, vs.y - 520 - h, pw, h)
+	var al := clampf(float(c["life"]) / 0.5, 0.0, 1.0)
+	draw_rect(Rect2(r.position + Vector2(5, 5), r.size), Color(INK, 0.7 * al))
+	draw_rect(r, Color(PAPER, al))
+	draw_rect(r, Color(INK, al), false, 2.5)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 6)), Color(RED, al))
+	_h(String(c["title"]), Vector2(r.position.x + 16, r.position.y + 38), 24, Color(RED, al))
+	for i in lines.size():
+		_b(lines[i], Vector2(r.position.x + 16, r.position.y + 66 + i * 26), 20, Color(INK, al))
+	var more := " +%d" % (_cards.size() - 1) if _cards.size() > 1 else ""
+	_b("TAMAM ×" + more, Vector2(r.end.x - 14, r.position.y + 34), 18, Color(INK, 0.6 * al), HORIZONTAL_ALIGNMENT_RIGHT)
+	_hits.append([r, func(): if not _cards.is_empty(): _cards.pop_front()])
