@@ -635,6 +635,7 @@ func _physics_process(delta: float) -> void:
 	_olay_frame(delta)
 	_ev_frame(delta)
 	_meclis_frame(delta)
+	_his_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -850,6 +851,9 @@ func _event(kind: String, pos: Vector3, base: int, h: float, big: bool = false, 
 			if (c2 as SokakNpc).admire(0, player, amt, "Sen"):
 				_on_new_follower(0, c2)
 	live += v
+	match kind:   # A6 · Q3: olay kademesi
+		"bonk", "kaza", "halk": feedback("orta", pos)
+		"break": feedback("kucuk", pos)
 	# A5.1 · Z13: çaylak dönemin ilk adımlarında tek kaos hemen polis çağırmaz
 	var hk := 0.5 if rookie and _career_i < 3 else 1.0
 	heat = minf(HEAT_MAX, heat + h * (2.0 if law else 1.0) * hk)
@@ -872,8 +876,7 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 		stats["flips"] += 1
 		_event("flip", pos, V_FLIP, 10.0, true)
 		_play("crunch", 2.0)
-		_trauma = minf(1.0, _trauma + 0.6)
-		_burst(pos, Color(0.9, 0.9, 0.85), 30, 7.0, 0.5)
+		feedback("buyuk", pos, Color(0.9, 0.9, 0.85))
 		_mine = true
 		return
 	var mat: String = SokakProp.KINDS[p.kind]["mat"]
@@ -1602,6 +1605,7 @@ func _collapse(i: int) -> void:
 	var b: Dictionary = buildings[i]
 	b["down"] = true
 	var p: Vector3 = b["pos"]
+	feedback("buyuk", p + Vector3(0, 3, 0), Color(0.75, 0.72, 0.66))
 	(b["model"] as Node3D).visible = false
 	if b["awning"]: (b["awning"] as Node3D).visible = false
 	for c in (b["body"] as Node).get_children():
@@ -3570,3 +3574,159 @@ func _kanun_panosu(k: Dictionary) -> void:
 
 func meclis_teklif(k: Dictionary) -> bool:
 	return meclis.teklif(0, k)
+
+
+# =================================================================================================
+# A6 · Q3: vuruş hissi (game-feel kademeleri) + kaos çeşitliliği (EYLEM: dans, miting, afiş, fişek, devir)
+# =================================================================================================
+const SLOGANLAR := ["KAOS ÖZGÜRLÜKTÜR!", "KARPUZ HALKINDIR!", "BİZE SEÇİM HER GÜN LAZIM!", "VERGİYİ ZABITA ÖDESİN!",
+	"İMAR AFFI ŞİMDİ!", "TANKLAR TATİLE!", "YAŞASIN ABSÜRDİYE!"]
+const AFISLER := ["BENİ SEÇ", "OY VER, KARPUZ AL", "KAOS = DEMOKRASİ", "YARIN DAHA ABSÜRT"]
+var _hs_id := 0
+var _hs_eski := 1.0
+var _hs_aktif := false
+var _miting_t := 0.0
+var _miting_tick := 0.0
+var _miting_cd := 0.0
+var _afis_cd := 0.0
+var _afisler: Array = []
+var _slogan: Label3D
+
+
+## Kademe: "kucuk" | "orta" | "buyuk". Sarsıntı (kamera), kısa duraklama (gerçek zaman), parçacık.
+func feedback(tier: String, pos: Vector3, col := Color(1, 0.9, 0.6)) -> void:
+	match tier:
+		"kucuk":
+			_trauma = minf(1.0, _trauma + 0.15)
+		"orta":
+			_trauma = minf(1.0, _trauma + 0.4)
+			hit_stop(0.05)
+			_burst(pos, col, 10, 5.0, 0.3)
+		"buyuk":
+			_trauma = minf(1.0, _trauma + 0.85)
+			hit_stop(0.12)
+			_burst(pos, col, 32, 8.0, 0.45)
+			if hud: hud.flash_kisa(Color(1, 0.95, 0.8))
+
+
+## Üst üste binen duraklamalarda yalnızca en yeni çağrı geri alır; önceki zaman ölçeğine döner.
+func hit_stop(duration: float, slow := 0.08) -> void:
+	if not is_inside_tree():
+		return
+	_hs_id += 1
+	var my := _hs_id
+	if not _hs_aktif:
+		_hs_eski = Engine.time_scale
+		_hs_aktif = true
+	Engine.time_scale = _hs_eski * slow
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if my == _hs_id:
+		Engine.time_scale = _hs_eski
+		_hs_aktif = false
+
+
+func yakin_araba() -> SokakProp:
+	var best: SokakProp = null
+	var bd := 4.5
+	for p in props:
+		if is_instance_valid(p) and bool(SokakProp.KINDS[(p as SokakProp).kind].get("car", false)):
+			var d := (p as Node3D).global_position.distance_to(player.global_position)
+			if d < bd:
+				bd = d
+				best = p
+	return best
+
+
+## EYLEM satırında görünecekler: [id, etiket, etkin]
+func eylemler() -> Array:
+	var out: Array = [["dans", "DURDUR" if player.dancing else "DANS", true],
+		["miting", "MİTİNG", _miting_cd <= 0.0],
+		["afis", "AFİŞ · 5", _afis_cd <= 0.0],
+		["fisek", "FİŞEK · %d" % economy.urun_fiyati("fisek"), true]]
+	if player.vehicle == null and yakin_araba() != null:
+		out.push_front(["devir", "DEVİR", true])
+	return out
+
+
+func eylem(id: String) -> void:
+	match id:
+		"dans":
+			player.toggle_dance()
+		"miting":
+			if _miting_cd > 0.0: return
+			_miting_t = 6.0
+			_miting_cd = 35.0
+			_miting_tick = 0.0
+			if _slogan == null:
+				_slogan = _sign("", Vector3(0, 4.2, 0), Color(1, 0.95, 0.6), 70, 45.0)
+				_slogan.reparent(player, false)
+			if hud: hud.toast("MİTİNG! ÇEVRENDEKİLER TOPLANIYOR", Color(1, 0.85, 0.3))
+		"afis":
+			if _afis_cd > 0.0 or not economy.harca(0, 5): return
+			_afis_cd = 6.0
+			_afis_as()
+		"fisek":
+			buy_item("fisek")
+		"devir":
+			var car := yakin_araba()
+			if car == null: return
+			car.touch(0)
+			car.sleeping = false
+			var side := (car.global_position - player.global_position)
+			side.y = 0
+			side = side.normalized() if side.length() > 0.1 else Vector3.RIGHT
+			car.apply_central_impulse(side * car.mass * 4.0 + Vector3.UP * car.mass * 5.5)
+			car.apply_torque_impulse(side.cross(Vector3.UP) * -car.mass * 9.0)
+			_play("crunch", 0.0)
+			feedback("orta", car.global_position)
+
+
+func _afis_as() -> void:
+	var root := Node3D.new()
+	world.add_child(root)
+	var f := player.facing if player.facing.length() > 0.1 else Vector3(0, 0, -1)
+	root.global_position = player.global_position + Vector3(f.x, 0, f.z).normalized() * 1.5
+	var board := MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = Vector3(1.6, 2.0, 0.06)
+	board.mesh = bm
+	board.material_override = _mat([Color(0.85, 0.15, 0.2), Color(0.95, 0.75, 0.15), Color(0.2, 0.45, 0.8)][_afisler.size() % 3])
+	board.position = Vector3(0, 1.6, 0)
+	root.add_child(board)
+	var l := Label3D.new()
+	l.text = AFISLER[_afisler.size() % AFISLER.size()]
+	l.font = FONT
+	l.font_size = 48
+	l.outline_size = 10
+	l.pixel_size = 0.006
+	l.width = 260
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.position = Vector3(0, 1.7, 0.05)
+	l.visibility_range_end = 30.0
+	root.add_child(l)
+	_afisler.append(root)
+	if _afisler.size() > 12:
+		(_afisler.pop_front() as Node).queue_free()
+	politics.gain(0, 1.5)
+	_event("afis", root.global_position, 900, 2.0)
+	feedback("kucuk", root.global_position)
+
+
+func _his_frame(delta: float) -> void:
+	_miting_cd = maxf(0.0, _miting_cd - delta)
+	_afis_cd = maxf(0.0, _afis_cd - delta)
+	if _miting_t > 0.0:
+		_miting_t -= delta
+		_miting_tick -= delta
+		if _miting_tick <= 0.0:
+			_miting_tick = 1.0
+			if _slogan: _slogan.text = SLOGANLAR[rng.randi() % SLOGANLAR.size()]
+			var pp := player.global_position
+			for n in npcs:
+				var c := n as SokakNpc
+				if c.role == "vatandas" and c.global_position.distance_to(pp) < 20.0:
+					c.notice(pp, false, "miting")
+			_event("miting", pp, 1400 * (2 if _megafon_t > 0.0 else 1), 0.6)
+			politics.gain(0, 1.0)
+		if _miting_t <= 0.0 and _slogan:
+			_slogan.text = ""

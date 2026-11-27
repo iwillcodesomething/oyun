@@ -54,6 +54,7 @@ var _hits: Array = []
 var _base := Transform2D.IDENTITY
 var _tap_lp := Vector2.ZERO
 var _cards: Array = []
+var eylem_acik_t := 0.0
 var gorev_acik_t := 6.0
 var _last_gorev := ""
 var map_sel := Vector3.INF          # tam haritada seçilen nokta
@@ -148,8 +149,8 @@ func _buttons() -> Dictionary:
 	else:
 		b["jump"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "ZIPLA", "icon": "arrowUp", "on": true}
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
-		if not ctx.get("pulse", false):   # konumdaki iş varken DANS gizlenir (detay bandına yer)
-			b["dance"] = {"c": Vector2(vs.x - 300, vs.y - 250) if _landscape(vs) else Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
+		if not ctx.get("pulse", false):   # konumdaki iş varken EYLEM gizlenir (detay bandına yer)
+			b["dance"] = {"c": Vector2(vs.x - 300, vs.y - 250) if _landscape(vs) else Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "EYLEM", "icon": "star", "on": true, "warn": law_d or eylem_acik_t > 0.0}
 	# A6 · Q2: ayar ve inşa MENÜ'de; burada düğme yok
 	return b
 
@@ -269,7 +270,8 @@ func _press(k: String) -> void:
 	match k:
 		"main": mod.main_action()
 		"jump": mod.player.try_jump()
-		"dance": mod.player.toggle_dance()
+		"dance":
+			eylem_acik_t = 0.0 if eylem_acik_t > 0.0 else 3.5
 		"ride": mod.toggle_vehicle()
 		"cand": mod.player_candidate()
 		"coup": mod.player_coup()
@@ -300,6 +302,15 @@ func pop_number(pos: Vector3, v: int, law: bool, text := "") -> void:
 	var tx := text if text != "" else "+" + SokakModule.fmt_views(v) + (" YASAK" if law else "")
 	var col := Color(0.6, 1, 0.6) if text != "" else (Color(1, 0.45, 0.55) if law else Color(1, 0.98, 0.92))
 	_pops.append({"pos": pos + Vector3(randf_range(-0.6, 0.6), 2.2, 0), "text": tx, "color": col, "life": 1.1, "size": 30 + mini(v / 1500, 24)})
+
+
+## A6 · Q3: vuruş flaşı: 0,25 sn, ~%20 opak (game-feel: kısa, ışığa duyarlılık sınırının altında).
+func flash_kisa(c: Color) -> void:
+	if _flash_t > 0.3:
+		return   # uzun manşet flaşını ezme
+	_flash_t = 0.25
+	_flash_c = c
+	_flash_text = ""
 
 
 func flash(c: Color, text: String) -> void:
@@ -339,6 +350,7 @@ func _process(delta: float) -> void:
 		_toasts[i]["life"] -= delta
 		if _toasts[i]["life"] <= 0.0: _toasts.remove_at(i)
 	gorev_acik_t = maxf(0.0, gorev_acik_t - delta)
+	eylem_acik_t = maxf(0.0, eylem_acik_t - delta)
 	if not _cards.is_empty():
 		_cards[0]["life"] -= delta
 		if _cards[0]["life"] <= 0.0:
@@ -583,6 +595,8 @@ func _draw() -> void:
 		var bs := _buttons()
 		for k in bs:
 			_round_btn(bs[k], _btn_down.has(k))
+		if eylem_acik_t > 0.0 and bs.has("dance"):
+			_eylem_satiri(vs, bs["dance"]["c"])
 	_b("FPS %d" % Engine.get_frames_per_second(), Vector2(18, vs.y - 12), 15, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t / 0.6, 0.0, 1.0)
@@ -1524,3 +1538,18 @@ func _oylama_bandi(vs: Vector2) -> void:
 		var bw := (r.size.x - 36) / 2
 		_pill(Rect2(r.position.x + 12, r.position.y + 44, bw, 42), "EVET", "green", true, func(): mc.oy_ver(0, true), 20)
 		_pill(Rect2(r.position.x + 24 + bw, r.position.y + 44, bw, 42), "HAYIR", "red", true, func(): mc.oy_ver(0, false), 20)
+
+
+## A6 · Q3: EYLEM satırı (3,5 sn açık): DEVİR (arabanın yanında), DANS, MİTİNG, AFİŞ, FİŞEK.
+func _eylem_satiri(vs: Vector2, c: Vector2) -> void:
+	var L: Array = mod.eylemler()
+	var w := 168.0
+	var h := 54.0
+	var y := c.y - 80.0 - L.size() * (h + 8)
+	var x := minf(c.x - w / 2, vs.x - w - 10)
+	for i in L.size():
+		var e: Array = L[i]
+		var id: String = e[0]
+		_pill(Rect2(x, y + i * (h + 8), w, h), e[1], "red" if id == "devir" else "paper", e[2], func():
+			mod.eylem(id)
+			eylem_acik_t = 0.0, 20)

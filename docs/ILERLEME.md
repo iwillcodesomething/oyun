@@ -177,7 +177,7 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 - [x] Sade arayüz (Q2): MENÜ (gündem, harita, inşa, ayarlar), tek satır görev kartı (6 sn açık, dokununca), mini harita 160/140, dünyadaki yazılar 28–38 m, KAPI yazısı kalktı, kartlar 4,5 sn manşet bandı, tek bildirim
 - [x] Meclis (bina, 8 koltuk, nüfuz ≥ 25 vekil) + Ekstra kanun kurucu (KİM/NE/SÜRE/YAPTIRIM) + 20 sn oylama (bot eğilimli oy, bot başkan teklifi) + kanun herkesi bağlar (yasak = aranma, vergi = 10 P, zorunlu = 60 sn) + şehirde sarı panolar + tek tablo (M1–M4, M6)
 - [x] Bütçe (polis/belediye/TV): devriye polis arabaları, yeniden yapım hızı, TV propagandası (M5)
-- [ ] Kaos çeşitliliği + vuruş hissi (Q3)
+- [x] Kaos çeşitliliği + vuruş hissi (Q3): feedback kademeleri (sarsıntı, gerçek zamanlı hit-stop, parçacık, kısa flaş), EYLEM satırı (DEVİR, DANS, MİTİNG + slogan, AFİŞ, FİŞEK)
 - [ ] Yaşayan sokak olayları + semt işleri + bina çeşitliliği (Q4)
 - [ ] Ulaşım: kısa bekleme, HIZLAN, şoför yorumları (Q5)
 - [ ] Chunk takılması (Q6)
