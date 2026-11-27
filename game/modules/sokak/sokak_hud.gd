@@ -52,6 +52,10 @@ var _result_t := 0.0
 var _selected: Array = []
 var _hits: Array = []
 var _base := Transform2D.IDENTITY
+var _tap_lp := Vector2.ZERO
+var map_sel := Vector3.INF          # tam haritada seçilen nokta
+const MM := 200.0                   # mini harita boyu (UI birimi)
+const MM_R := 150.0                 # mini harita yarıçapı (metre)
 
 
 func _ready() -> void:
@@ -105,6 +109,8 @@ func context() -> Dictionary:
 	var p := mod.player if mod else null
 	if p == null:
 		return {"label": "TUT", "icon": "fightFist", "on": false}
+	if mod.riding():
+		return {"label": "İN", "icon": "exit", "on": mod.transit.can_exit()}
 	if p.vehicle != null:
 		var tank: bool = p.vehicle is SokakVehicle and (p.vehicle as SokakVehicle).kind == "tank"
 		return {"label": "ATEŞ" if tank else "KORNA", "icon": "target" if tank else "exclamation", "on": true}
@@ -120,6 +126,10 @@ func _buttons() -> Dictionary:
 	var ctx := context()
 	var b := {}
 	b["main"] = {"c": Vector2(vs.x - 135, vs.y - 165), "r": 100.0, "label": ctx["label"], "icon": ctx["icon"], "on": ctx["on"], "seal": true}
+	var gy := _mm_rect(vs).end.y + 64
+	if mod != null and mod.riding():
+		b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
+		return b
 	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
 	if in_car:
 		b["ride"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "İN", "icon": "exit", "on": true}
@@ -127,9 +137,9 @@ func _buttons() -> Dictionary:
 		b["jump"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "ZIPLA", "icon": "arrowUp", "on": true}
 		var law_d: bool = mod != null and mod.politics.actors.size() > 0 and mod.politics.law["id"] == "dans"
 		b["dance"] = {"c": Vector2(vs.x - 110, vs.y - 345), "r": 54.0, "label": "DANS", "icon": "musicOn", "on": true, "warn": law_d}
-	b["gear"] = {"c": Vector2(vs.x - 36, _top() + 92), "r": 26.0, "label": "", "icon": "gear", "on": true}
+	b["gear"] = {"c": Vector2(vs.x - 36, gy), "r": 26.0, "label": "", "icon": "gear", "on": true}
 	if mod and not in_car and mod.my_house() < 0 and not mod.tutorial_active():
-		b["build"] = {"c": Vector2(vs.x - 36, _top() + 158), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
+		b["build"] = {"c": Vector2(vs.x - 36, gy + 66), "r": 30.0, "label": "", "icon": "flag", "on": true, "warn": mod.build_mode}
 	return b
 
 
@@ -161,6 +171,7 @@ func _input(event: InputEvent) -> void:
 		var e := event as InputEventScreenTouch
 		var lp := _to_local(e.position)
 		if e.pressed:
+			_tap_lp = lp
 			if panel != "" and panel != "result":
 				for h in _hits:
 					if (h[0] as Rect2).has_point(lp):
@@ -479,6 +490,9 @@ func _draw() -> void:
 	var obj := mod.objective()
 	if not obj.is_empty() and mod.cam:
 		_objective_arrow(obj["pos"], obj["label"], vs)
+	if panel == "" and mod.player and not mod.tutorial_active():
+		_minimap(vs)
+	_transit_info(vs)
 	if have_pol and pol.coup_actor == 0:
 		_coup_guide(vs)
 	if have_pol and pol.actor(0)["jail"] > 0.0:
@@ -551,6 +565,7 @@ func _draw() -> void:
 		"card": _draw_card(vs)
 		"ev": _draw_ev(vs)
 		"kurum": _draw_kurum(vs)
+		"harita": _draw_harita(vs)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -997,3 +1012,224 @@ func _admin_eko(vs: Vector2, px: float, top: float, pw: float) -> void:
 	y += 10
 	_pill(Rect2(px + 24, y, pw - 48, 56), "İMAR AFFI ÇIKARILDI" if eco.imar_affi else "İMAR AFFI ÇIKAR", "ink" if eco.imar_affi else "red", not eco.imar_affi, func(): eco.imar_affi_cikar(0), 22)
 	_pill(Rect2(vs.x / 2 - 100, vs.y - 96, 200, 56), "KAPAT", "ink", true, func(): panel = "", 24)
+
+
+# =================================================================================================
+# A5.1: mini harita, tam harita (taksi, işaretle), yolculuk bilgisi
+# =================================================================================================
+func _mm_rect(vs: Vector2) -> Rect2:
+	return Rect2(vs.x - 14 - MM, _top() + 58, MM, MM)
+
+
+## Eksen hizalı bir dikdörtgene parça kırpma (Liang–Barsky). Boş dizi: tamamen dışarıda.
+static func clip_seg(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	var p := [-d.x, d.x, -d.y, d.y]
+	var q := [a.x - r.position.x, r.end.x - a.x, a.y - r.position.y, r.end.y - a.y]
+	for i in 4:
+		if absf(p[i]) < 0.00001:
+			if q[i] < 0.0:
+				return PackedVector2Array()
+		else:
+			var t: float = q[i] / p[i]
+			if p[i] < 0.0:
+				t0 = maxf(t0, t)
+			else:
+				t1 = minf(t1, t)
+	if t0 > t1:
+		return PackedVector2Array()
+	return PackedVector2Array([a + d * t0, a + d * t1])
+
+
+func _seg(a: Vector2, b: Vector2, r: Rect2, c: Color, w: float) -> void:
+	var cs := clip_seg(a, b, r)
+	if cs.size() == 2:
+		draw_line(cs[0], cs[1], c, w)
+
+
+func _sea() -> Color:
+	return Color(0.4, 0.62, 0.8)
+
+
+func _minimap(vs: Vector2) -> void:
+	var r := _mm_rect(vs)
+	var pp: Vector3 = mod.player.global_position
+	var k := MM / (MM_R * 2.0)
+	var c0 := r.get_center()
+	draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(INK, 0.7))
+	draw_rect(r, _sea())
+	# semt hücreleri (40 m)
+	var x0 := floorf((pp.x - MM_R) / 40.0) * 40.0
+	var z0 := floorf((pp.z - MM_R) / 40.0) * 40.0
+	var cx := x0
+	while cx < pp.x + MM_R:
+		var cz := z0
+		while cz < pp.z + MM_R:
+			var cell := Rect2(c0 + Vector2(cx - pp.x, cz - pp.z) * k, Vector2(40, 40) * k).intersection(r)
+			if cell.has_area():
+				var ctr := Vector3(cx + 20, 0, cz + 20)
+				var col: Color = _sea()
+				if SokakCity.on_island(ctr):
+					col = (SokakCity.DISTRICTS[SokakCity.district(ctr)]["renk"] as Color).lightened(0.25)
+				draw_rect(cell, col)
+			cz += 40.0
+		cx += 40.0
+	# yollar
+	var lim := SokakCity.RING
+	var rx := ceilf((pp.x - MM_R) / 40.0) * 40.0
+	while rx <= pp.x + MM_R:
+		if absf(rx) <= lim:
+			_seg(c0 + Vector2(rx - pp.x, -lim - pp.z) * k, c0 + Vector2(rx - pp.x, lim - pp.z) * k, r, Color(0.97, 0.97, 0.95), 3.0)
+		rx += 40.0
+	var rz := ceilf((pp.z - MM_R) / 40.0) * 40.0
+	while rz <= pp.z + MM_R:
+		if absf(rz) <= lim:
+			_seg(c0 + Vector2(-lim - pp.x, rz - pp.z) * k, c0 + Vector2(lim - pp.x, rz - pp.z) * k, r, Color(0.97, 0.97, 0.95), 3.0)
+		rz += 40.0
+	# hatlar: tramvay (kırmızı, x=0), dolmuş (sarı, z=0)
+	_seg(c0 + Vector2(-pp.x, -880 - pp.z) * k, c0 + Vector2(-pp.x, 880 - pp.z) * k, r, RED, 2.5)
+	_seg(c0 + Vector2(-880 - pp.x, -pp.z) * k, c0 + Vector2(880 - pp.x, -pp.z) * k, r, GOLD, 2.5)
+	# GPS rotası
+	if mod.gps_pts.size() > 0:
+		var prev := c0
+		for gp in mod.gps_pts:
+			var sp := c0 + Vector2(gp.x - pp.x, gp.z - pp.z) * k
+			_seg(prev, sp, r, Color(0.85, 0.08, 0.12), 5.0)
+			prev = sp
+	# hedef
+	var tg: Vector3 = mod.gps_target()
+	if tg != Vector3.INF:
+		var tp := c0 + Vector2(tg.x - pp.x, tg.z - pp.z) * k
+		var inner := r.grow(-9)
+		var tpc := Vector2(clampf(tp.x, inner.position.x, inner.end.x), clampf(tp.y, inner.position.y, inner.end.y))
+		draw_circle(tpc, 9, RED)
+		draw_arc(tpc, 9, 0, TAU, 20, INK, 2.5)
+	# oyuncu oku
+	var f: Vector3 = mod.player.facing if mod.player.facing.length() > 0.1 else Vector3(0, 0, -1)
+	var fd := Vector2(f.x, f.z).normalized()
+	var pr := Vector2(-fd.y, fd.x)
+	var tri := PackedVector2Array([c0 + fd * 13, c0 - fd * 8 + pr * 9, c0 - fd * 8 - pr * 9])
+	draw_colored_polygon(tri, INK)
+	tri.append(tri[0])
+	draw_polyline(tri, PAPER, 2.0)
+	draw_rect(r, INK, false, 3.0)
+	# alt yazı: semt + hedef mesafesi
+	var t := SokakCity.district_name(pp)
+	if tg != Vector3.INF and mod.gps_pts.size() > 0:
+		t += " · %d m" % int(SokakCity.route_length(mod.gps_pts))
+	var tw := _w(F_HEAD, t, 18) + 14
+	draw_rect(Rect2(r.get_center().x - tw / 2, r.end.y + 4, tw, 28), INK)
+	_h(t, Vector2(r.get_center().x, r.end.y + 25), 18, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+	_hits.append([r, func():
+		panel = "harita"
+		map_sel = Vector3.INF
+		_release_joy()])
+
+
+## Yolculuk bandı ve durak bilgisi.
+func _transit_info(vs: Vector2) -> void:
+	if mod.transit == null or panel != "":
+		return
+	var tr := mod.transit
+	var t := ""
+	if mod.riding():
+		var kind := String(tr.ride["kind"])
+		var ad: String = {"tramvay": "TRAMVAY", "dolmus": "DOLMUŞ", "taksi": "TAKSİ"}[kind]
+		if kind == "taksi":
+			t = "TAKSİ · HEDEFE GİDİYOR · İSTERSEN İN"
+		elif tr.can_exit():
+			t = ad + " · DURAK: " + tr.ride_stop_name() + " · İNMEK İÇİN İN"
+		else:
+			t = ad + " · SONRAKİ DURAĞA GİDİYOR"
+	elif tr.taxi_waiting():
+		t = "TAKSİ GELİYOR · YOLDA BEKLE"
+	else:
+		var ns := tr.near_stop()
+		if not ns.is_empty() and tr.boardable().is_empty():
+			t = "%s · %s · %d SN" % ["TRAMVAY" if ns["line"] == "tramvay" else "DOLMUŞ", String(ns["name"]), int(ns["eta"])]
+	if t == "":
+		return
+	var w := _w(F_HEAD, t, 22) + 30
+	var y := _top() + 2 + (42.0 if mod.politics.actors.size() > 0 and mod.politics.coup_actor == 0 else 0.0)
+	draw_rect(Rect2(vs.x / 2 - w / 2, y, w, 38), INK)
+	draw_rect(Rect2(vs.x / 2 - w / 2, y, 6, 38), GOLD)
+	_h(t, Vector2(vs.x / 2 + 3, y + 28), 22, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _map_to_screen(w: Vector3, mr: Rect2) -> Vector2:
+	var k := mr.size.x / 2080.0
+	return mr.get_center() + Vector2(w.x, w.z) * k
+
+
+func _draw_harita(vs: Vector2) -> void:
+	var pw := minf(vs.x - 30.0, 680.0)
+	var r := Rect2((vs.x - pw) / 2, _top() + 14, pw, pw + 250)
+	_sheet(r, "ABSÜRDİYE HARİTASI")
+	var mr := Rect2(r.position.x + 16, r.position.y + 84, pw - 32, pw - 32)
+	var k := mr.size.x / 2080.0
+	draw_rect(mr, _sea())
+	draw_rect(Rect2(_map_to_screen(Vector3(-1000, 0, -1000), mr), Vector2(2000, 2000) * k), Color(0.86, 0.8, 0.62))
+	var cx := -1000.0
+	while cx < 1000.0:
+		var cz := -1000.0
+		while cz < 1000.0:
+			var ctr := Vector3(cx + 40, 0, cz + 40)
+			if maxf(absf(ctr.x), absf(ctr.z)) < SokakCity.RING + 20:
+				draw_rect(Rect2(_map_to_screen(Vector3(cx, 0, cz), mr), Vector2(80, 80) * k), (SokakCity.DISTRICTS[SokakCity.district(ctr)]["renk"] as Color).lightened(0.2))
+			cz += 80.0
+		cx += 80.0
+	var lim := SokakCity.RING
+	var l := -lim
+	while l <= lim:
+		var w := 2.0 if absf(l) == lim else 0.8
+		draw_line(_map_to_screen(Vector3(l, 0, -lim), mr), _map_to_screen(Vector3(l, 0, lim), mr), Color(1, 1, 1, 0.8), w)
+		draw_line(_map_to_screen(Vector3(-lim, 0, l), mr), _map_to_screen(Vector3(lim, 0, l), mr), Color(1, 1, 1, 0.8), w)
+		l += 80.0
+	draw_line(_map_to_screen(Vector3(0, 0, -880), mr), _map_to_screen(Vector3(0, 0, 880), mr), RED, 3.0)
+	draw_line(_map_to_screen(Vector3(-880, 0, 0), mr), _map_to_screen(Vector3(880, 0, 0), mr), GOLD, 3.0)
+	for st in SokakTransit.TRAM_STOPS:
+		draw_circle(_map_to_screen(Vector3(0, 0, st[0]), mr), 4.5, RED)
+	for st in SokakTransit.DOLMUS_STOPS:
+		draw_circle(_map_to_screen(Vector3(st[0], 0, 0), mr), 4.5, GOLD)
+	for lb in [["GÖKDELENLER", Vector3(-250, 0, -600)], ["ÇARŞI", Vector3(200, 0, 200)], ["BANLİYÖ", Vector3(-660, 0, -200)],
+			["LİMAN", Vector3(660, 0, -250)], ["SANAYİ", Vector3(480, 0, 650)], ["GECEKONDU", Vector3(-480, 0, 650)], ["MERKEZ", Vector3(0, 0, -30)]]:
+		_b(lb[0], _map_to_screen(lb[1], mr), 16, INK, HORIZONTAL_ALIGNMENT_CENTER, 5, PAPER)
+	# evim, hedef, seçili nokta, oyuncu
+	var mh := mod.my_house()
+	if mh >= 0:
+		var hp := _map_to_screen(mod.houses[mh]["pos"], mr)
+		draw_rect(Rect2(hp - Vector2(6, 6), Vector2(12, 12)), GREEN)
+	var tg: Vector3 = mod.gps_target()
+	if tg != Vector3.INF:
+		draw_circle(_map_to_screen(tg, mr), 7, RED)
+	if map_sel != Vector3.INF:
+		var ms := _map_to_screen(map_sel, mr)
+		draw_arc(ms, 12, 0, TAU, 24, INK, 3.0)
+		draw_line(ms + Vector2(-16, 0), ms + Vector2(16, 0), INK, 2.0)
+		draw_line(ms + Vector2(0, -16), ms + Vector2(0, 16), INK, 2.0)
+	var pp: Vector3 = mod.player.global_position
+	var ps := _map_to_screen(pp, mr)
+	draw_circle(ps, 8, INK)
+	draw_arc(ps, 8, 0, TAU, 20, PAPER, 2.5)
+	draw_rect(mr, INK, false, 2.5)
+	_hits.append([mr, func():
+		var wv := (_tap_lp - mr.get_center()) / k
+		map_sel = Vector3(clampf(wv.x, -940, 940), 0, clampf(wv.y, -940, 940))])
+	# alt: seçim bilgisi + en fazla 3 düğme
+	var by := r.end.y - 150
+	if map_sel != Vector3.INF:
+		var d := SokakCity.route_length(SokakCity.route(pp, map_sel))
+		_b("%s · YOLDAN %d m" % [SokakCity.district_name(map_sel), int(d)], Vector2(vs.x / 2, by + 6), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		var fare := SokakTransit.taxi_fare(pp, map_sel)
+		var bw := (pw - 48) / 2.0
+		_pill(Rect2(r.position.x + 16, by + 20, bw, 58), "TAKSİ · %d P" % fare, "red", not mod.riding(), func():
+			if mod.call_taxi(map_sel):
+				panel = "", 24)
+		_pill(Rect2(r.position.x + 32 + bw, by + 20, bw, 58), "İŞARETLE", "paper", true, func():
+			mod.waypoint = map_sel
+			panel = "", 24)
+	else:
+		_b("GİTMEK İSTEDİĞİN YERE DOKUN", Vector2(vs.x / 2, by + 50), 22, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+	_pill(Rect2(vs.x / 2 - 100, r.end.y - 66, 200, 54), "KAPAT", "ink", true, func(): panel = "", 24)

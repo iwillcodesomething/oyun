@@ -47,6 +47,7 @@ const SFX := {
 
 var world: Node3D
 var city: SokakCity
+var transit: SokakTransit
 var player: SokakPlayer
 var cam: Camera3D
 var hud: SokakHud
@@ -210,6 +211,14 @@ func _build() -> void:
 	player.global_position = Vector3(7, 0.2, 7)
 	city.follow = player
 	city.load_around_now()
+	transit = SokakTransit.new()
+	transit.setup(self, player, world)
+	transit.crash.connect(func(p: Vector3):
+		_trauma = maxf(_trauma, 0.5)
+		_play("crash" if _streams.has("crash") else "boom2", -4.0)
+		_event("kaza", p, V_FLIP / 2, 0.8, true))
+	transit.arrived.connect(func(t: String): if hud: hud.toast(t, Color(1, 0.85, 0.3)))
+	_build_gps()
 	player.threw.connect(func(p: SokakProp): _tut_throws += 1; p.touch(0); _event("throw", p.global_position, V_THROW, 0.3); _play("woosh", -4.0))
 	player.grabbed.connect(func(_p): _play("grab", -6.0))
 	player.jumped.connect(func():
@@ -602,6 +611,7 @@ func _physics_process(delta: float) -> void:
 	player.move_input = mv
 	player.cam_yaw = cam_yaw
 	_vehicle_frame(delta, mv)
+	_transit_frame(delta)
 	_pick_auto_target()
 	_tutorial_frame(delta)
 	_cards_frame()
@@ -690,6 +700,8 @@ func _place_camera(delta: float) -> void:
 		return
 	var portrait := get_viewport_rect().size.x < get_viewport_rect().size.y
 	var veh := player.vehicle
+	if veh == null and transit and transit.ride_node() != null:
+		veh = transit.ride_node()
 	if veh != null and is_instance_valid(veh):
 		# Araçta: kamera aracın arkasına yavaşça döner (sürüklenmiyorsa)
 		# A2.2 · X3: araçta kamera dönmez (yürürken olduğu gibi); joystick yönü = gidilecek yön
@@ -1722,6 +1734,9 @@ func toggle_vehicle() -> void:
 
 ## Ana düğme: yayayken TUT/AT, arabada KORNA, tankta ATEŞ.
 func main_action() -> void:
+	if riding():
+		ride_exit()
+		return
 	var v := player.vehicle
 	if v == null:
 		if player.held == null and nearby_vehicle() != null:
@@ -2378,9 +2393,14 @@ func exit_house() -> void:
 
 # --- Konum eylemleri (sol, damganın altındaki hap) -------------------------------------------------
 func location_action() -> Dictionary:
-	if player == null or player.vehicle != null or in_house or build_mode or _tut >= 0:
+	if player == null or player.vehicle != null or in_house or build_mode or _tut >= 0 or riding():
 		return {}
 	var pp := player.global_position
+	if transit:
+		var b := transit.boardable()
+		if not b.is_empty():
+			var tram: bool = b["line"] == "tramvay"
+			return {"id": "bin:%s:%d" % [b["line"], b["veh"]], "label": "BİN · %s %d P" % ["TRAMVAY" if tram else "DOLMUŞ", SokakTransit.FARE[b["line"]]]}
 	if _kepce and _kepce_house >= 0 and int(houses[_kepce_house]["owner"]) == 0 and pp.distance_to(_kepce.global_position) < 8.0:
 		return {"id": "rusvet", "label": "RÜŞVET VER · %d" % SokakEconomy.FIYAT["rusvet"]}
 	var mh := my_house()
@@ -2401,6 +2421,11 @@ func location_action() -> Dictionary:
 
 
 func location_press(id: String) -> void:
+	if id.begins_with("bin:"):
+		var b := transit.boardable()
+		if not b.is_empty():
+			board_line(b)
+		return
 	if id == "ev":
 		enter_house()
 	elif id == "insa":
@@ -2720,3 +2745,150 @@ func career_target() -> Dictionary:
 					bd2 = (kk[k] as Vector3).distance_to(player.global_position); bk = k
 			return {"pos": (kk[bk] as Vector3) + Vector3(0, 2, 0), "label": String(SokakEconomy.KURUMLAR[bk]["ad"])}
 	return {}
+
+
+# =================================================================================================
+# A5.1: ulaşım (tramvay, dolmuş, taksi), GPS rotası, harita işareti
+# =================================================================================================
+var waypoint := Vector3.INF      # haritadan işaretlenen hedef
+var gps_pts := PackedVector3Array()
+var _gps_t := 0.0
+var _gps_mesh: MeshInstance3D
+var _gps_key := ""
+
+
+func riding() -> bool:
+	return transit != null and not transit.ride.is_empty()
+
+
+func board_line(b: Dictionary) -> void:
+	var fare: int = SokakTransit.FARE[b["line"]]
+	if not economy.harca(0, fare):
+		if hud: hud.toast("PARAN YETMİYOR · %d P" % fare, Color(1, 0.4, 0.4))
+		return
+	transit.board(b)
+	_ride_enter()
+	if hud: hud.toast(("TRAMVAYDASIN" if b["line"] == "tramvay" else "DOLMUŞTASIN") + " · DURAKTA İN", Color(1, 0.85, 0.3))
+
+
+func _ride_enter() -> void:
+	if player.held and is_instance_valid(player.held):
+		player.grab_or_throw(props)
+	player.velocity = Vector3.ZERO
+	player.dancing = false
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	player.visible = false
+
+
+func ride_exit() -> void:
+	if not riding() or not transit.can_exit():
+		return
+	var p := transit.exit_point()
+	transit.end_ride()
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	player.visible = true
+	player.global_position = p + Vector3(0, 0.3, 0)
+	player.velocity = Vector3.ZERO
+	city.load_around_now()
+
+
+## Haritadan taksi: oyuncuya gelir, biner, yol üzerinden hedefe gider (ışınlanma yok).
+func call_taxi(dest: Vector3) -> bool:
+	if riding():
+		return false
+	var fare := SokakTransit.taxi_fare(player.global_position, dest)
+	if not economy.harca(0, fare):
+		if hud: hud.toast("TAKSİYE PARAN YETMİYOR · %d P" % fare, Color(1, 0.4, 0.4))
+		return false
+	transit.call_taxi(dest)
+	waypoint = dest
+	if hud: hud.toast("TAKSİ GELİYOR · %d P" % fare, Color(1, 0.85, 0.3))
+	return true
+
+
+func gps_target() -> Vector3:
+	if waypoint != Vector3.INF:
+		return waypoint
+	var o := objective()
+	if not o.is_empty():
+		var p: Vector3 = o["pos"]
+		return Vector3(p.x, 0, p.z)
+	return Vector3.INF
+
+
+func _transit_frame(delta: float) -> void:
+	if transit == null:
+		return
+	if riding() and player.visible:
+		_ride_enter()          # taksi oyuncuyu aldı
+	if transit.taxi_arrived():
+		ride_exit()
+	if riding():
+		heat = maxf(0.0, heat - delta * 4.0)   # yolcuyu kimse kovalamaz
+	if waypoint != Vector3.INF and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(waypoint.x, waypoint.z)) < 15.0 and not riding():
+		waypoint = Vector3.INF
+		if hud: hud.toast("İŞARETLEDİĞİN YERE VARDIN", Color(0.6, 1, 0.6))
+	_gps_t -= delta
+	if _gps_t <= 0.0:
+		_gps_t = 0.5
+		_update_gps()
+
+
+func _build_gps() -> void:
+	_gps_mesh = MeshInstance3D.new()
+	_gps_mesh.mesh = ImmediateMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.85, 0.1, 0.15, 0.75)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_gps_mesh.material_override = m
+	_gps_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(_gps_mesh)
+
+
+## GPS: oyuncudan hedefe yol ağı üzerinde rota; yerde kırmızı şerit (ilk 260 m).
+func _update_gps() -> void:
+	var tg := gps_target()
+	var im := _gps_mesh.mesh as ImmediateMesh
+	if tg == Vector3.INF or player == null:
+		gps_pts = PackedVector3Array()
+		im.clear_surfaces()
+		return
+	var pp := player.global_position
+	if Vector2(pp.x, pp.z).distance_to(Vector2(tg.x, tg.z)) < 25.0:
+		gps_pts = PackedVector3Array()
+		im.clear_surfaces()
+		return
+	gps_pts = SokakCity.route(pp, tg)
+	var key := "%d,%d>%d,%d" % [int(pp.x / 4), int(pp.z / 4), int(tg.x), int(tg.z)]
+	if key == _gps_key:
+		return
+	_gps_key = key
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var left := 260.0
+	var pts := PackedVector3Array([pp])
+	pts.append_array(gps_pts)
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var seg := a.distance_to(b)
+		if seg < 0.1:
+			continue
+		if seg > left:
+			b = a.lerp(b, left / seg)
+			seg = left
+		var d := (b - a).normalized()
+		var n := Vector3(d.z, 0, -d.x) * 0.7
+		var y := Vector3(0, 0.08, 0)
+		var a1 := a + y + n
+		var a2 := a + y - n
+		var b1 := b + y + n
+		var b2 := b + y - n
+		for v in [a1, b1, a2, a2, b1, b2]:
+			im.surface_add_vertex(v)
+		left -= seg
+		if left <= 0.0:
+			break
+	im.surface_end()
