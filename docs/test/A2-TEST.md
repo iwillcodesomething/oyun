@@ -40,9 +40,19 @@
 - **Darbeyi nasıl yapacağımı anlamadım; "halkayı tut" ne demek?**
 - Arayüz hâlâ biraz dandik; neredeyse tüm tuşlar.
 
+**Soru cevapları:**
+| Soru | Cevap |
+|---|---|
+| E1 Eğlence | **1–2** |
+| A1 Araç | "Araba mı sürebiliyorduk? Oyun bozuk olunca mekanik anlamında yapamadım." (özellik keşfedilemedi) |
+| K1 Telefon | Düğmeler küçük · Çok fazla düğme · Kamera/bakma zor · Joystick zor |
+| K3/R1 POV ve radar | İkisi de işe yaramadı |
+
 **Claude'un kök neden tespiti (kod incelemesi):**
 1. Zabıta: Botların tekmelediği eşyaların çarpışmaları da oyuncunun "kaosu" sayılıyor; ısı (aranma) oyuncuya yazılıyor. Hiçbir şey yapmasan da botlar yüzünden zabıta geliyor. (Hata)
 2. Yasal dans: Dans yasak değilken de az da olsa ısı veriyordu; birikince zabıta geliyor. (Tasarım hatası)
 3. Darbe: "Halka" yalnızca yerde soluk bir daire; ne yapılacağı ekranda adım adım söylenmiyor.
 4. Telefon: Düğmeler ve yazılar telefon ekranında çok küçük/kalabalık; tek elde 6+ düğme.
 5. Arayüz: Düz renkli daireler ve metin etiketleri; ikon ve tutarlı görsel dil yok.
+6. Keşfedilebilirlik: Araç gibi özellikler oyunun içinde öğretilmiyor; "BİN" düğmesi yalnızca arabanın 4 m yakınında çıkıyor. Oyuncu var olduğunu bilmiyor.
+7. Süreç: Claude her aşamada özellik ekledi ama telefonda oynanabilirliği doğrulamadı (yalnızca masaüstü ekran görüntüsü). Özellik eklemek durdurulmalı, önce temel çalışmalı.
