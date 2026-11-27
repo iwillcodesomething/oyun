@@ -67,6 +67,10 @@ var _fan_t := 0.0
 var statue: RigidBody3D
 var tv_label: Label3D
 var guards: Array = []
+var buildings: Array = []   # {model, awning, body, hp, pos, yaw, down, rubble}
+const BUILDING_HP := 100.0
+const REBUILD_SECONDS := 40.0
+const V_COLLAPSE := 40000
 var _law_acc := 0.0
 var _jail_shown := false
 
@@ -343,11 +347,7 @@ func _city() -> void:
 					var bn: String = names[r.randi() % names.size()]
 					var yaw := atan2(-p.x, -p.z)
 					yaw = snappedf(yaw, PI / 2)
-					var m := _model("res://assets/kenney3d/city/building-%s.glb" % bn, p, 8.0, yaw)
-					_static_box(Vector3(7.4, 12, 7.4), p + Vector3(0, 6, 0), yaw)
-					if r.randf() < 0.5:
-						var aw := _model("res://assets/kenney3d/city/detail-awning.glb", Vector3.ZERO, 8.0, yaw)
-						aw.global_transform = m.global_transform
+					_make_building(bn, p, yaw, r.randf() < 0.5)
 	# Ağaçlar, saksılar, lambalar (kaldırımda)
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
@@ -685,6 +685,8 @@ func _on_prop_impact(p: SokakProp, speed: float, other: Node) -> void:
 		"metal": _play("metal" if randf() < 0.5 else "metal2", -10.0 + 10.0 * k)
 		"wood": _play("crate", -10.0 + 10.0 * k)
 		_: _play("soft", -10.0 + 8.0 * k, 0.2)
+	if other is StaticBody3D and (other as Node).has_meta("bina") and speed > 6.0:
+		damage_building(int((other as Node).get_meta("bina")), speed * (3.0 if p.is_car else 0.9), pos)
 	if other is SokakBot and speed > 4.0:
 		var bt := other as SokakBot
 		bt.bonk(pos, minf(speed, 10.0))
@@ -862,6 +864,7 @@ func _spawn_level(lvl: int) -> void:
 			t.caught_player.connect(_on_caught)
 			t.fire.connect(_tank_fire)
 			t.crushed.connect(_on_crushed)
+			t.rammed.connect(func(b: Node): if b.has_meta("bina"): damage_building(int(b.get_meta("bina")), 200.0, t.global_position))
 			units.append(t)
 			_trauma = 0.8
 			_play("boom2", 0.0, 0.0)
@@ -948,6 +951,9 @@ func _explode(shell: SokakProp) -> void:
 			(u as SokakNpc).bonk(pos, 8.0)
 	if player.global_position.distance_to(pos) < 4.0:
 		player.knock(pos, 9.0, 1.1)
+	for i in buildings.size():
+		if (buildings[i]["pos"] as Vector3).distance_to(pos) < 10.0:
+			damage_building(i, 45.0, pos)
 	_event("boom", pos, V_BOOM, 0.0, true)
 
 
@@ -1318,3 +1324,105 @@ func _topple_statue(by_player: bool) -> void:
 func _update_tv() -> void:
 	if tv_label:
 		tv_label.text = "BAŞKAN\n" + ("SEN" if politics.is_president(0) else politics.president_name().to_upper())
+
+
+# --- Yıkılan ve yeniden kurulan şehir (R11, Minecraft benzeri) ----------------------------------
+func _make_building(bn: String, p: Vector3, yaw: float, awning: bool) -> void:
+	var m := _model("res://assets/kenney3d/city/building-%s.glb" % bn, p, 8.0, yaw)
+	var aw: Node3D = null
+	if awning:
+		aw = _model("res://assets/kenney3d/city/detail-awning.glb", Vector3.ZERO, 8.0, yaw)
+		aw.global_transform = m.global_transform
+	var body := _static_box(Vector3(7.4, 12, 7.4), p + Vector3(0, 6, 0), yaw)
+	body.set_meta("bina", buildings.size())
+	buildings.append({"model": m, "awning": aw, "body": body, "hp": BUILDING_HP, "pos": p, "yaw": yaw, "down": false, "rubble": []})
+
+
+func damage_building(i: int, dmg: float, at: Vector3) -> void:
+	if i < 0 or i >= buildings.size() or _t < 2.0:
+		return
+	var b: Dictionary = buildings[i]
+	if b["down"]:
+		return
+	b["hp"] = float(b["hp"]) - dmg
+	_burst(at + Vector3.UP, Color(0.8, 0.78, 0.72), 10, 4.0, 0.4)
+	_play("crunch", -8.0, 0.2)
+	# Sarsılma: bina bir an titrer
+	var m: Node3D = b["model"]
+	var base_pos: Vector3 = b["pos"]
+	var tw := create_tween()
+	tw.tween_property(m, "position", base_pos + Vector3(0.25, 0, 0.15), 0.05)
+	tw.tween_property(m, "position", base_pos, 0.08)
+	if b["hp"] <= 0.0:
+		_collapse(i)
+
+
+func _collapse(i: int) -> void:
+	var b: Dictionary = buildings[i]
+	b["down"] = true
+	var p: Vector3 = b["pos"]
+	(b["model"] as Node3D).visible = false
+	if b["awning"]: (b["awning"] as Node3D).visible = false
+	for c in (b["body"] as Node).get_children():
+		if c is CollisionShape3D: (c as CollisionShape3D).set_deferred("disabled", true)
+	_play("boom", 4.0, 0.0)
+	_play("crunch", 4.0, 0.0)
+	_trauma = 1.0
+	var cols := [Color(0.85, 0.8, 0.7), Color(0.6, 0.62, 0.66), Color(0.75, 0.45, 0.35), Color(0.4, 0.5, 0.6)]
+	for k in 16:
+		var ch := RigidBody3D.new()
+		ch.mass = 80.0
+		var sz := Vector3(randf_range(1.0, 2.4), randf_range(0.8, 2.0), randf_range(1.0, 2.4))
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = sz
+		mi.mesh = bm
+		mi.material_override = _mat(cols[k % cols.size()])
+		ch.add_child(mi)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new(); bs.size = sz
+		cs.shape = bs
+		ch.add_child(cs)
+		world.add_child(ch)
+		ch.global_position = p + Vector3(randf_range(-3, 3), randf_range(2, 11), randf_range(-3, 3))
+		ch.linear_velocity = Vector3(randf_range(-6, 6), randf_range(0, 6), randf_range(-6, 6))
+		ch.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 6.0
+		get_tree().create_timer(randf_range(8.0, 12.0)).timeout.connect(func(): if is_instance_valid(ch): ch.queue_free())
+	for k in 3:
+		_burst(p + Vector3(randf_range(-3, 3), 3 + k * 3, randf_range(-3, 3)), Color(0.8, 0.78, 0.72, 0.85), 30, 8.0, 0.9)
+	# Moloz yığını + belediye tabelası
+	var rubble: Array = []
+	var pile := MeshInstance3D.new()
+	var pm := BoxMesh.new(); pm.size = Vector3(7.0, 1.2, 7.0)
+	pile.mesh = pm
+	pile.material_override = _mat(Color(0.55, 0.53, 0.5))
+	pile.position = p + Vector3(0, 0.6, 0)
+	pile.rotation.y = float(b["yaw"]) + 0.1
+	world.add_child(pile)
+	rubble.append(pile)
+	var tabela := _sign("BELEDİYE YENİDEN YAPIYOR", p + Vector3(0, 4.0, 0), Color(1, 0.8, 0.2), 70)
+	rubble.append(tabela)
+	b["rubble"] = rubble
+	_event("collapse", p, V_COLLAPSE, 20.0, true)
+	if hud: hud.toast("BİNA YIKILDI", Color(1, 0.6, 0.3))
+	get_tree().create_timer(REBUILD_SECONDS).timeout.connect(func(): _rebuild(i))
+
+
+func _rebuild(i: int) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	var b: Dictionary = buildings[i]
+	for r in b["rubble"]:
+		if is_instance_valid(r): (r as Node).queue_free()
+	b["rubble"] = []
+	var m: Node3D = b["model"]
+	m.visible = true
+	m.scale = Vector3(8.0, 0.05, 8.0)
+	var tw := create_tween()
+	tw.tween_property(m, "scale", Vector3.ONE * 8.0, 2.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		if b["awning"]: (b["awning"] as Node3D).visible = true
+		for c in (b["body"] as Node).get_children():
+			if c is CollisionShape3D: (c as CollisionShape3D).set_deferred("disabled", false)
+		b["hp"] = BUILDING_HP
+		b["down"] = false)
+	_play("boom2", -8.0, 0.0)

@@ -6,6 +6,7 @@ extends CharacterBody3D
 signal caught_player(v: SokakVehicle)
 signal fire(from: Vector3, dir: Vector3)
 signal crushed(prop: SokakProp)
+signal rammed(body: Node)   # tank binaya daldı
 
 var kind := "polis"
 var player: SokakPlayer
@@ -129,6 +130,8 @@ func _physics_process(delta: float) -> void:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
+		if kind == "tank" and o is StaticBody3D and (o as Node).has_meta("bina"):
+			rammed.emit(o)
 		if o is SokakProp:
 			var p := o as SokakProp
 			var push := fwd * absf(_cur_speed) * p.mass * (0.6 if kind == "polis" else 1.6)
