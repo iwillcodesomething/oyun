@@ -221,6 +221,7 @@ func _build() -> void:
 	player.global_position = Vector3(7, 0.2, 7)
 	city.follow = player
 	city.load_around_now()
+	city.isin(player.global_position)
 	transit = SokakTransit.new()
 	transit.setup(self, player, world)
 	transit.crash.connect(func(p: Vector3):
@@ -2766,6 +2767,21 @@ var _gps_mesh: MeshInstance3D
 var _gps_key := ""
 
 
+const YORUM_TAKSI := ["ŞOFÖR: BU YOLLARI BAŞKAN YAPTI, HEPSİ ÇUKUR", "ŞOFÖR: TAKSİMETRE BOZUK, GÜVEN BANA",
+	"ŞOFÖR: BEN OLSAM VERGİYİ KALDIRIRDIM", "ŞOFÖR: KISA YOLDAN GİDELİM, KISA YOL DA KAPALI", "ŞOFÖR: KAOS ÇIKARAN SEN MİSİN? İMZA VER"]
+const YORUM_DOLMUS := ["DOLMUŞÇU: ARKAYA DOĞRU İLERLEYELİM!", "DOLMUŞÇU: PARAYI UZAT ABİ, ÜSTÜNÜ SONRA", "DOLMUŞÇU: İNECEK VAR MI? YOKSA BASIYORUM",
+	"DOLMUŞÇU: BU DOLMUŞ DA KAÇAK KAT GİBİ, SIĞAR", "YOLCU: BAŞKAN DA DOLMUŞA BİNSE YA"]
+const YORUM_TRAMVAY := ["ANONS: SONRAKİ DURAK KAOS, LÜTFEN DİKKAT", "ANONS: KARPUZLA BİNMEK YASAKTIR (BUGÜN)",
+	"ANONS: TRAMVAY MECLİS KARARIYLA HIZLANMIŞTIR", "ANONS: VATANDAŞ, BİLETİNİ GİZLİ ODANDA SAKLA", "ANONS: KAPILAR KAPANIYOR, DEMOKRASİ AÇIK"]
+var _yorum_t := 2.0
+
+
+func hizlan() -> void:
+	if riding():
+		transit.ride_hiz = 1.0 if transit.ride_hiz > 1.0 else 4.0
+		if hud: hud.toast("HIZLANDIN ×4" if transit.ride_hiz > 1.0 else "NORMAL HIZ", Color(1, 0.85, 0.3))
+
+
 func riding() -> bool:
 	return transit != null and not transit.ride.is_empty()
 
@@ -2835,6 +2851,12 @@ func _transit_frame(delta: float) -> void:
 		ride_exit()
 	if riding():
 		heat = maxf(0.0, heat - delta * 4.0)   # yolcuyu kimse kovalamaz
+		_yorum_t -= delta
+		if _yorum_t <= 0.0 and hud:
+			_yorum_t = 6.0
+			var k := String(transit.ride["kind"])
+			var L: Array = YORUM_TAKSI if k == "taksi" else (YORUM_DOLMUS if k == "dolmus" else YORUM_TRAMVAY)
+			hud.toast(String(L[rng.randi() % L.size()]), Color(0.95, 0.9, 0.75))
 	if waypoint != Vector3.INF and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(waypoint.x, waypoint.z)) < 15.0 and not riding():
 		waypoint = Vector3.INF
 		if hud: hud.toast("İŞARETLEDİĞİN YERE VARDIN", Color(0.6, 1, 0.6))

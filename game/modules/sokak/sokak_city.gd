@@ -10,8 +10,8 @@ const CHUNK := 160.0
 const ISLAND := 1000.0      # kara yarı genişliği
 const RING := 960.0         # çevre yolu
 const CORE := 64.0          # elle yapılmış çekirdek
-const LOAD_R := 230.0       # bu yarıçaptaki chunk'lar yüklenir
-const UNLOAD_R := 330.0
+const LOAD_R := 300.0       # A6 · Q6: önden yükleme (görüş ~120 m; geçişten çok önce hazır)
+const UNLOAD_R := 400.0
 const CI_MIN := -6
 const CI_MAX := 6
 
@@ -251,7 +251,14 @@ static func _collect(n: Node, xf: Transform3D, out: Array, is_root: bool) -> voi
 
 
 # --- Akış (streaming) --------------------------------------------------------------------------
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _isinma_kare > 0:
+		_isinma_kare -= 1
+		if _isinma_kare == 0 and is_instance_valid(_isinma):
+			_isinma.queue_free()
+	# A6 · Q6: kare zaten ağırsa (yavaş telefon) bu karede yeni chunk üretme
+	if delta > 1.0 / 40.0 and chunks.size() > 6:
+		return
 	update_stream(1)
 
 
@@ -603,3 +610,46 @@ func _apartman(p: Vector3, r: RandomNumberGenerator) -> void:
 	for k in kat:
 		_box(Vector3(8.1, 0.9, 8.1), p + Vector3(0, 1.6 + k * 3.0, 0), 0.0, Color(0.2, 0.25, 0.3), false)
 	_box(Vector3(8.6, 0.4, 8.6), p + Vector3(0, h + 0.2, 0), 0.0, renk.darkened(0.3), false)
+
+
+# --- A6 · Q6: ısınma (ilk çizimde shader derleme takılmasını açılışa taşır) -------------------------
+const ISINMA_MODELLER := [
+	"res://assets/kenney3d/city/building-a.glb", "res://assets/kenney3d/city/building-b.glb", "res://assets/kenney3d/city/building-c.glb",
+	"res://assets/kenney3d/city/building-d.glb", "res://assets/kenney3d/city/building-e.glb", "res://assets/kenney3d/city/building-f.glb",
+	"res://assets/kenney3d/city/building-g.glb", "res://assets/kenney3d/city/building-h.glb", "res://assets/kenney3d/city/detail-awning.glb",
+	"res://assets/kenney3d/city/building-skyscraper-a.glb", "res://assets/kenney3d/city/building-skyscraper-b.glb",
+	"res://assets/kenney3d/city/building-skyscraper-c.glb", "res://assets/kenney3d/city/building-skyscraper-d.glb",
+	"res://assets/kenney3d/city/building-skyscraper-e.glb", "res://assets/kenney3d/sub/tree-large.glb",
+	"res://assets/kenney3d/roads/road-straight.glb", "res://assets/kenney3d/roads/road-crossroad.glb",
+]
+var _isinma: Node3D
+var _isinma_kare := 0
+
+
+## Her model parçasını ve kutu/silindir malzemesini bir kez, zeminin altında çizdir (görünmez ama derlenir).
+func isin(at: Vector3) -> void:
+	_isinma = Node3D.new()
+	add_child(_isinma)
+	_isinma.global_position = at + Vector3(0, -3.0, 0)
+	for path in ISINMA_MODELLER:
+		for part in parts(path):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = 1
+			mm.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), Vector3.ZERO))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			_isinma.add_child(mmi)
+	for mesh in [_box_mesh, _cyl_mesh]:
+		var mm2 := MultiMesh.new()
+		mm2.transform_format = MultiMesh.TRANSFORM_3D
+		mm2.use_colors = true
+		mm2.mesh = mesh
+		mm2.instance_count = 1
+		mm2.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), Vector3.ZERO))
+		mm2.set_instance_color(0, Color.WHITE)
+		var mmi2 := MultiMeshInstance3D.new()
+		mmi2.multimesh = mm2
+		_isinma.add_child(mmi2)
+	_isinma_kare = 4

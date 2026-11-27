@@ -179,6 +179,6 @@ Kapsam: ISTEKLER M1–M6 + Q1–Q6 (P1–P28). Sonunda tek APK (absurdiye-a6-arm
 - [x] Bütçe (polis/belediye/TV): devriye polis arabaları, yeniden yapım hızı, TV propagandası (M5)
 - [x] Kaos çeşitliliği + vuruş hissi (Q3): feedback kademeleri (sarsıntı, gerçek zamanlı hit-stop, parçacık, kısa flaş), EYLEM satırı (DEVİR, DANS, MİTİNG + slogan, AFİŞ, FİŞEK)
 - [x] Yaşayan sokak (Q4): 30–45 sn'de bir yakında olay (kavga, protesto, kaza, seyyar, düğün konvoyu; yanına git = ödül, haritada sarı nokta), semt işleri (Liman kaçak mal, Sanayi grev, Gecekondu yıkım direnişi), çarşıda renkli apartmanlar, gökdelenlerde cam kuleler
-- [ ] Ulaşım: kısa bekleme, HIZLAN, şoför yorumları (Q5)
-- [ ] Chunk takılması (Q6)
+- [x] Ulaşım (Q5): hat başına 6 araç (bekleme ort. 13,5 sn, en kötü 22 sn), HIZLAN ×4 (yalnız binilen araç, yol üzerinden), şoför/dolmuşçu/anons yorumları
+- [x] Chunk takılması (Q6): açılışta shader ısınması, önden yükleme (300 m), ağır karede yükleme ertelenir
 - [ ] Testler, telefon bot doğrulaması, ekran görüntüleri, APK, test formu → DUR

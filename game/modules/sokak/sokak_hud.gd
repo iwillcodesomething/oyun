@@ -142,6 +142,7 @@ func _buttons() -> Dictionary:
 		gy = mr0.position.y + 30
 		gx = mr0.position.x - 40
 	if mod != null and mod.riding():
+		b["hizlan"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "×4" if mod.transit.ride_hiz <= 1.0 else "NORMAL", "icon": "arrowUp", "on": true, "warn": mod.transit.ride_hiz > 1.0}
 		return b
 	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
 	if in_car:
@@ -270,6 +271,7 @@ func _press(k: String) -> void:
 	match k:
 		"main": mod.main_action()
 		"jump": mod.player.try_jump()
+		"hizlan": mod.hizlan()
 		"dance":
 			eylem_acik_t = 0.0 if eylem_acik_t > 0.0 else 3.5
 		"ride": mod.toggle_vehicle()

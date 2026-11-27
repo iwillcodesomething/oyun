@@ -9,8 +9,8 @@ signal arrived(text: String)
 const TRAFFIC_N := 12
 const CAR_SPEED := 9.0
 const CAR_MODELS := ["sedan", "suv", "van", "delivery", "taxi", "sedan", "garbage-truck"]
-const TRAM_SPEED := 22.0
-const DOLMUS_SPEED := 17.0
+const TRAM_SPEED := 26.0
+const DOLMUS_SPEED := 20.0
 const TAXI_SPEED := 26.0
 const DWELL := 4.0
 const FARE := {"tramvay": 5, "dolmus": 3}
@@ -28,6 +28,7 @@ var lines := {}            # "tramvay"/"dolmus" → {path, cum, len, stops:[{s, 
 var ride := {}             # {"kind": "tramvay"/"dolmus"/"taksi", "line": .., "veh": i}
 var taxi := {}             # {node, phase: "gel"/"bekle"/"git", path, cum, s, dest, wait}
 var _spawn_t := 0.0
+var ride_hiz := 1.0        # A6 · Q5: HIZLAN (yalnız binilen araç, 4×)
 var devriye := 1             # A6 · M5: bütçeden gelen devriye arabası sayısı
 
 
@@ -90,10 +91,10 @@ func _make_line(id: String, vertical: bool) -> void:
 		_shelter(pos + side, String(d[1]), id, vertical)
 		_shelter(pos - side, String(d[1]), id, vertical)
 	var line := {"path": pts, "cum": cum, "len": cum[cum.size() - 1], "stops": stops, "vehicles": []}
-	for i in 3:
+	for i in 6:   # A6 · Q5: 6 araç → ortalama bekleme ~20 sn
 		var node := _tram_node() if id == "tramvay" else _dolmus_node()
 		add_child(node)
-		line["vehicles"].append({"node": node, "s": line["len"] * i / 3.0, "dwell": 0.0, "at": -1})
+		line["vehicles"].append({"node": node, "s": line["len"] * i / 6.0, "dwell": 0.0, "at": -1})
 	lines[id] = line
 	_place_line_vehicles(id)
 
@@ -327,7 +328,8 @@ func _line_frame(id: String, delta: float) -> void:
 		if near and _blocked_ahead(node.global_position, dir, 10.0, node):
 			continue
 		var s0: float = v["s"]
-		var s1: float = s0 + spd * delta
+		var hz := ride_hiz if not ride.is_empty() and ride["kind"] == id and int(ride["veh"]) == vi else 1.0
+		var s1: float = s0 + spd * hz * delta
 		# durak kontrolü
 		for si in L["stops"].size():
 			for ss in L["stops"][si]["s"]:
@@ -433,6 +435,7 @@ func exit_point() -> Vector3:
 
 
 func end_ride() -> void:
+	ride_hiz = 1.0
 	if not ride.is_empty() and ride["kind"] == "taksi" and taxi.has("node"):
 		taxi["phase"] = "kac"
 		taxi["path"] = PackedVector3Array()
@@ -495,7 +498,7 @@ func _taxi_frame(delta: float) -> void:
 					taxi = {}
 				return
 			var cum: PackedFloat32Array = taxi["cum"]
-			var spd := TAXI_SPEED if taxi["phase"] == "git" else 18.0
+			var spd := TAXI_SPEED * (ride_hiz if taxi["phase"] == "git" else 1.0) if taxi["phase"] == "git" else 30.0
 			taxi["s"] = float(taxi["s"]) + spd * delta
 			var smp := sample(path, cum, taxi["s"])
 			var dir: Vector3 = smp[1]
