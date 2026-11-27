@@ -1,4 +1,12 @@
-# Yeni sohbet için devir prompt'u (2026-11-27, A6 + Çekirdek sonrası)
+# Yeni sohbet için devir prompt'u (2026-11-27) · PROJE BEKLEMEDE
+
+> **Durum (2026-11-27):** Kullanıcı kararıyla proje **beklemede** ("Burada dur").
+> - Absürdiye (game/, A6 + Çekirdek) testinde eğlence 1–2; kullanıcı asıl ihtiyacın **öfke boşaltma** olduğunu söyledi (ISTEKLER S16–S24).
+> - ÖFKE prototipi (prototypes/ofke) testi: **KILL** (öfke 1–2; görsel, ses, kontrol/kamera, FPS zayıf; ISTEKLER O1–O8).
+> - Ders: bu fantezi üretim kalitesine bağlı; gri kutu ile sınanamaz. Dönülürse önerilen seçenekler: (1) Öfke Odası (tek oda, gerçek CC0 sesler, parça parça kırılan nesneler), (2) PC'de ÖFKE, (3) Absürdiye + online (B).
+> - Dönüşte ilk iş: kullanıcıya hangi seçenekle döneceğini sor; kod yazmadan önce brief onaylat (prototype-fast).
+
+# (Önceki) Yeni sohbet için devir prompt'u (A6 + Çekirdek sonrası)
 
 Aşağıdaki metni yeni sohbetin ilk mesajı olarak yapıştırın.
 

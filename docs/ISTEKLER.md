@@ -6,10 +6,11 @@
 | O1 | Öfke attın mı: 1–2 | 📌 kill ölçütü |
 | O2 | Kendiliğinden tekrar oynamadı | 📌 kill ölçütü |
 | O3 | En tatmin eden an: hiçbiri | 📌 |
-| O4 | Görseller çok basit | ⏳ yön kararı |
-| O5 | Sesler zayıf / sahte | ⏳ yön kararı |
-| O6 | Kontrol / kamera zor | ⏳ yön kararı |
-| O7 | Takılıyor / yavaş | ⏳ yön kararı |
+| O4 | Görseller çok basit | 📌 |
+| O5 | Sesler zayıf / sahte | 📌 |
+| O6 | Kontrol / kamera zor | 📌 |
+| O7 | Takılıyor / yavaş | 📌 |
+| O8 | Yön kararı: **Burada dur** (proje beklemede). Telefonda FPS'e bakılmadı | ✅ karar |
 
 ## A6 testi (2026-11-27): eğlence 1–2, dönem yarıda bırakıldı → ÇEKİRDEK YENİDEN DÜŞÜNÜLECEK
 Kaynak: `docs/test/A6-TEST.md`. Kullanıcı kararı: yeni sistem eklemeyi durdur, çekirdeği yeniden düşün.
