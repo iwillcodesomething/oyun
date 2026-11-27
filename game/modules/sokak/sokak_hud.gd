@@ -17,6 +17,8 @@ var mod: SokakModule
 var joy := Vector2.ZERO
 var panel := ""            # "" | "vote" | "result" | "admin"
 var _joy_idx := -1
+var _look_idx := -1
+var _look_last := Vector2.ZERO
 var _joy_origin := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
 var _btn_down := {}
@@ -44,6 +46,7 @@ func _buttons() -> Dictionary:
 		"grab": {"c": Vector2(vs.x - 125, vs.y - 150), "r": 92.0, "label": "TUT / AT", "col": Color(1, 0.8, 0.25)},
 		"jump": {"c": Vector2(vs.x - 300, vs.y - 100), "r": 66.0, "label": "ZIPLA", "col": Color(0.5, 0.8, 1)},
 		"dance": {"c": Vector2(vs.x - 100, vs.y - 330), "r": 58.0, "label": "DANS", "col": Color(1, 0.45, 0.75)},
+		"pov": {"c": Vector2(vs.x - 70, 330), "r": 40.0, "label": "3P" if mod and mod.pov else "POV", "col": Color(0.75, 0.75, 0.8)},
 	}
 	if mod and mod.politics.actors.size() > 0:
 		var y := vs.y * 0.52
@@ -78,22 +81,32 @@ func _input(event: InputEvent) -> void:
 					_press(k)
 					get_viewport().set_input_as_handled()
 					return
-			if e.position.x < get_viewport_rect().size.x * 0.6 and e.position.y > 300 and _joy_idx < 0:
+			if e.position.x < get_viewport_rect().size.x * 0.5 and e.position.y > 300 and _joy_idx < 0:
 				_joy_idx = e.index
 				_joy_origin = e.position
 				_joy_pos = e.position
 				joy = Vector2.ZERO
 				get_viewport().set_input_as_handled()
+			elif e.position.x >= get_viewport_rect().size.x * 0.5 and e.position.y > 260 and _look_idx < 0:
+				_look_idx = e.index
+				_look_last = e.position
+				get_viewport().set_input_as_handled()
 		else:
 			if e.index == _joy_idx:
 				_joy_idx = -1
 				joy = Vector2.ZERO
+			if e.index == _look_idx:
+				_look_idx = -1
 			for k in _btn_down.keys():
 				if _btn_down[k] == e.index:
 					_btn_down.erase(k)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
-		if d.index == _joy_idx and panel == "":
+		if d.index == _look_idx and panel == "":
+			mod.look(d.position.x - _look_last.x, d.position.y - _look_last.y)
+			_look_last = d.position
+			get_viewport().set_input_as_handled()
+		elif d.index == _joy_idx and panel == "":
 			_joy_pos = d.position
 			var v := (_joy_pos - _joy_origin) / JOY_R
 			joy = v.limit_length(1.0)
@@ -115,6 +128,7 @@ func _press(k: String) -> void:
 		"grab": mod.player.grab_or_throw(mod.props)
 		"jump": mod.player.try_jump()
 		"dance": mod.player.toggle_dance()
+		"pov": mod.toggle_pov()
 		"cand": mod.player_candidate()
 		"coup": mod.player_coup()
 		"admin":
@@ -323,6 +337,11 @@ func _draw() -> void:
 				continue
 			var al2 := clampf(float(p["life"]) / 0.4, 0.0, 1.0)
 			_txt(p["text"], mod.cam.unproject_position(wp), int(p["size"]), Color(p["color"], al2), HORIZONTAL_ALIGNMENT_CENTER)
+	# POV nişangâhı
+	if mod.pov and panel == "":
+		var c0 := vs / 2
+		draw_circle(c0, 6, Color(1, 1, 1, 0.85))
+		draw_arc(c0, 18, 0, TAU, 32, Color(1, 1, 1, 0.5), 3.0)
 	# Joystick ve düğmeler
 	if panel == "":
 		if _joy_idx >= 0:

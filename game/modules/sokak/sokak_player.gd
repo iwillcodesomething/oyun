@@ -25,6 +25,8 @@ var held: SokakProp
 var dancing := false
 var stunned := 0.0
 var facing := Vector3.FORWARD
+## POV: kameranın baktığı yön (sıfır değilse fırlatma ve kaldırma buna göre)
+var aim_dir := Vector3.ZERO
 var model: Node3D
 var anim: AnimationPlayer
 var _cur_anim := ""
@@ -84,7 +86,11 @@ func _physics_process(delta: float) -> void:
 			if spd > 1.5 and p.mass < 50.0:
 				p.apply_central_impulse(n.normalized() * spd * PUSH * minf(p.mass, 10.0) * 0.35)
 				pushed.emit(p, spd)
-	if hv.length() > 0.5:
+	if aim_dir != Vector3.ZERO:
+		var flat := Vector3(aim_dir.x, 0, aim_dir.z)
+		if flat.length() > 0.01:
+			facing = flat.normalized()
+	elif hv.length() > 0.5:
 		facing = hv.normalized()
 	if model:
 		var target_yaw := atan2(facing.x, facing.z)
@@ -93,7 +99,12 @@ func _physics_process(delta: float) -> void:
 			model.rotation.y += delta * 9.0
 		else:
 			model.rotation.y = lerp_angle(model.rotation.y, target_yaw, minf(1.0, delta * 14.0))
-	if held:
+	if held and aim_dir != Vector3.ZERO:
+		# POV: eşya gözün önünde, aşağıda
+		var front := global_position + Vector3(0, 1.25, 0) + facing * 1.1
+		held.global_transform = Transform3D(Basis(Vector3.UP, model.rotation.y), front)
+		held.linear_velocity = Vector3.ZERO
+	elif held:
 		var top := global_position + Vector3(0, 1.75 + held.height() * 0.5 * 0.2 + 0.25, 0)
 		held.global_transform = Transform3D(Basis(Vector3.UP, model.rotation.y), top)
 		held.linear_velocity = Vector3.ZERO
@@ -137,7 +148,10 @@ func grab_or_throw(props: Array) -> void:
 		p.freeze = false
 		p.collision_layer = 1
 		p.global_position += facing * 0.6
-		p.linear_velocity = facing * THROW_SPEED + Vector3.UP * THROW_UP + Vector3(velocity.x, 0, velocity.z) * 0.5
+		var throw_v := facing * THROW_SPEED + Vector3.UP * THROW_UP
+		if aim_dir != Vector3.ZERO:
+			throw_v = aim_dir.normalized() * THROW_SPEED * 1.15 + Vector3.UP * 2.5   # POV: baktığın yere
+		p.linear_velocity = throw_v + Vector3(velocity.x, 0, velocity.z) * 0.5
 		p.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 10.0
 		add_collision_exception_with(p)
 		get_tree().create_timer(0.35).timeout.connect(func():

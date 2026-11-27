@@ -88,6 +88,17 @@ func _process(_d: float) -> bool:
 		m.politics.actors[0]["nufuz"] = 80.0
 		m.player.global_position = Vector3(-11, 0.3, -9)
 		m.player_coup()
+	if frame == 20 and mode == "pov":
+		m.bot = Callable()
+		m.player.global_position = Vector3(6, 0.3, 4)
+		m.cam_yaw = PI * 0.75
+		m.toggle_pov()
+	if frame == 20 and mode == "yikim":
+		m.bot = Callable()
+		var bp: Vector3 = m.buildings[0]["pos"]
+		m.player.global_position = bp * 0.62 + Vector3(0, 0.3, 0)
+		m._t = 5.0
+		m.damage_building(0, 500.0, bp)
 	if frame == 20 and mode == "saray":
 		m.player.global_position = Vector3(-10, 0.3, -9)
 	if frame == 28 and mode == "tank":

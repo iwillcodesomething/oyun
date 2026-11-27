@@ -67,6 +67,10 @@ var _fan_t := 0.0
 var statue: RigidBody3D
 var tv_label: Label3D
 var guards: Array = []
+## Kamera (R13): üçüncü şahıs / birinci şahıs (POV); sağ tarafta sürükleyerek döndür
+var pov := false
+var cam_yaw := 0.0
+var cam_pitch := -0.15
 var buildings: Array = []   # {model, awning, body, hp, pos, yaw, down, rubble}
 const BUILDING_HP := 100.0
 const REBUILD_SECONDS := 40.0
@@ -530,7 +534,12 @@ func _physics_process(delta: float) -> void:
 		mv = hud.joy
 		mv += Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	player.move_input = mv
-	player.cam_yaw = 0.0
+	player.cam_yaw = cam_yaw
+	if pov:
+		var fwd := -cam.global_transform.basis.z
+		player.aim_dir = fwd
+	else:
+		player.aim_dir = Vector3.ZERO
 	props = props.filter(func(p): return is_instance_valid(p))
 	npcs = npcs.filter(func(n): return is_instance_valid(n))
 	units = units.filter(func(u): return is_instance_valid(u))
@@ -598,8 +607,20 @@ func _process(delta: float) -> void:
 func _place_camera(delta: float) -> void:
 	if player == null:
 		return
+	if pov:
+		player.model.visible = false
+		var head := player.global_position + Vector3(0, 1.7, 0)
+		cam.global_position = head
+		cam.rotation = Vector3(cam_pitch, cam_yaw, 0)
+		cam.fov = 75.0
+		var s0 := _trauma * _trauma
+		cam.h_offset = sin(_t * 47.0) * 0.15 * s0
+		cam.v_offset = cos(_t * 53.0) * 0.1 * s0
+		return
+	player.model.visible = true
+	cam.fov = 55.0
 	var zoom := 1.0 + stars * 0.18 + (0.12 if player.held else 0.0)
-	var off := Vector3(0, 22.0, 17.0) * zoom
+	var off := Vector3(0, 22.0, 17.0).rotated(Vector3.UP, cam_yaw) * zoom
 	var pv := Vector3(player.velocity.x, 0, player.velocity.z)
 	var target := player.global_position + off + pv * 0.35
 	cam.global_position = cam.global_position.lerp(target, minf(1.0, delta * 5.0)) if delta < 1.0 else target
@@ -1426,3 +1447,18 @@ func _rebuild(i: int) -> void:
 		b["hp"] = BUILDING_HP
 		b["down"] = false)
 	_play("boom2", -8.0, 0.0)
+
+
+## HUD: sağ tarafta sürükleme kamerayı döndürür.
+func look(dx: float, dy: float) -> void:
+	cam_yaw -= dx * 0.006
+	if pov:
+		cam_pitch = clampf(cam_pitch - dy * 0.005, -1.2, 0.9)
+
+
+func toggle_pov() -> void:
+	pov = not pov
+	if pov:
+		cam_pitch = -0.1
+	_play("flash", -4.0, 0.0)
+	if hud: hud.toast("BİRİNCİ ŞAHIS" if pov else "ÜÇÜNCÜ ŞAHIS", Color(1, 1, 1))
