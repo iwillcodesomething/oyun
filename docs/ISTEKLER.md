@@ -11,6 +11,14 @@
 | W6 | Araba sürülebildiğini fark etmedim (oyun bozuk olunca deneyemedim) | ✅ test bekliyor: 6 adımlı oyun içi rehber + bağlamsal kartlar |
 | W7 | POV ve radar işe yaramadı | ✅ radar kalktı (tek hedef oku), POV ayarlara taşındı |
 
+## A2.1 testi sonrası (2026-11-27)
+| # | Geri bildirim | Durum |
+|---|---|---|
+| X1 | Tankın nişanı çok kötü, aşırı zor → ekrana dokunduğun yere ateşlesin | ⏳ A2.2 |
+| X2 | Yürürken ve araçtayken sürekli etraftakilere takılıyorum (takipçi, vatandaş/bot, bina/ağaç) | ⏳ A2.2 |
+| X3 | Araçta kamera kafa karıştırıyor | ⏳ A2.2 |
+| X4 | Arayüz hâlâ dandik | ⏳ A3 başında: önce görsel taslak + onay |
+
 ## Yol haritası sırası (2026-11-27, onay bekliyor)
 Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda APK + test + DUR.
 

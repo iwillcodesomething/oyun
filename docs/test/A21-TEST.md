@@ -30,5 +30,20 @@
 
 ---
 
-## Sonuçlar
-(Test sonrası doldurulacak.)
+## Sonuçlar: 2026-11-27 · kullanıcı testi
+| Soru | Cevap |
+|---|---|
+| K1 Telefonda rahatlık | **3** |
+| R2 Araba | Sıkıntılı: **sürekli takılma** ve **kamera** |
+| D1 Darbe | **Evet, anlaşılır** ✅ |
+| Takılma (yaya + araç) | **Takipçilere, vatandaşlara/botlara, binalara/ağaçlara** sürekli takılıyorum |
+| Tank nişanı | "Çok kötü, aşırı zor". Tercih: **ekrana dokun, oraya ateşlesin** |
+| U1 Arayüz | Hâlâ dandik |
+| Karar | Kullanıcı: "Düzelttikten sonra A3'e geçeceğiz." |
+
+**Düzeltme planı (A2.2):**
+1. Yaya ve araç insanlara (takipçi, vatandaş, bot) fiziksel olarak takılmaz: içlerinden geçer, onlar kenara çekilir; araç çarptığı insanı yakınlıkla devirir.
+2. Araç duvara ve ağaca yapışmaz, kayarak geçer (sürtünmesiz sürüş); ağaç çarpışması yuvarlak.
+3. Araçta kamera dönmez (yürürken olduğu gibi sabit); joystick yönü = gidilecek yön.
+4. Tank: ekrana dokunduğun yere ateşler (top oraya düşer); ATEŞ düğmesi en yakın hedefe.
+5. Karpuz parçaları gibi küçük enkaz kimseye takılmaz.
