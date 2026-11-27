@@ -27,6 +27,10 @@ var stunned := 0.0
 var facing := Vector3.FORWARD
 ## POV: kameranın baktığı yön (sıfır değilse fırlatma ve kaldırma buna göre)
 var aim_dir := Vector3.ZERO
+## Otomatik nişan: modül her kare öndeki en yakın hedefi verir (fırlatma ona gider)
+var auto_target: Node3D
+## Araçtayken sürülen araç (SokakProp araba veya SokakVehicle); null: yaya
+var vehicle: Node3D
 var model: Node3D
 var anim: AnimationPlayer
 var _cur_anim := ""
@@ -52,6 +56,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if vehicle != null:
+		if not is_instance_valid(vehicle):
+			vehicle = null
+		else:
+			global_position = vehicle.global_position + Vector3(0, 0.4, 0)
+			velocity = Vector3.ZERO
+			return
 	var on_floor := is_on_floor()
 	if not on_floor:
 		velocity.y -= GRAVITY * delta
@@ -149,7 +160,16 @@ func grab_or_throw(props: Array) -> void:
 		p.collision_layer = 1
 		p.global_position += facing * 0.6
 		var throw_v := facing * THROW_SPEED + Vector3.UP * THROW_UP
-		if aim_dir != Vector3.ZERO:
+		if auto_target != null and is_instance_valid(auto_target) and aim_dir == Vector3.ZERO:
+			# Balistik: hedefin göğsüne düşecek şekilde
+			var to := auto_target.global_position + Vector3(0, 1.0, 0) - p.global_position
+			var flat := Vector3(to.x, 0, to.z)
+			var spd := THROW_SPEED
+			var tt := maxf(0.15, flat.length() / spd)
+			var g := 9.8
+			throw_v = flat.normalized() * spd + Vector3.UP * ((to.y + 0.5 * g * tt * tt) / tt)
+			facing = flat.normalized()
+		elif aim_dir != Vector3.ZERO:
 			throw_v = aim_dir.normalized() * THROW_SPEED * 1.15 + Vector3.UP * 2.5   # POV: baktığın yere
 		p.linear_velocity = throw_v + Vector3(velocity.x, 0, velocity.z) * 0.5
 		p.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 10.0
@@ -201,3 +221,29 @@ func knock(from: Vector3, power: float, stun_time: float) -> void:
 		p.freeze = false
 		p.collision_layer = 1
 		p.linear_velocity = Vector3.UP * 3.0
+
+
+
+func enter(v: Node3D) -> void:
+	vehicle = v
+	dancing = false
+	if held:
+		var p := held
+		held = null
+		p.freeze = false
+		p.collision_layer = 1
+	collision_layer = 0
+	collision_mask = 0
+	model.visible = false
+
+
+func exit_vehicle() -> Vector3:
+	var v := vehicle
+	vehicle = null
+	collision_layer = 1
+	collision_mask = 1
+	model.visible = true
+	if v and is_instance_valid(v):
+		var side := v.global_transform.basis.x.normalized()
+		global_position = v.global_position + side * 2.8 + Vector3(0, 0.5, 0)
+	return global_position

@@ -99,6 +99,11 @@ func _process(_d: float) -> bool:
 		m.player.global_position = bp * 0.62 + Vector3(0, 0.3, 0)
 		m._t = 5.0
 		m.damage_building(0, 500.0, bp)
+	if frame == 20 and mode == "drive":
+		m.player.global_position = Vector3(4.5, 0.3, 15)
+	if frame == 22 and mode == "drive":
+		m.toggle_vehicle()
+		m.bot = func(_mm): return {"move": Vector2(0.3, -1.0)}
 	if frame == 20 and mode == "saray":
 		m.player.global_position = Vector3(-10, 0.3, -9)
 	if frame == 28 and mode == "tank":

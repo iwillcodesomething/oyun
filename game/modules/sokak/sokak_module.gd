@@ -538,6 +538,8 @@ func _physics_process(delta: float) -> void:
 		mv += Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	player.move_input = mv
 	player.cam_yaw = cam_yaw
+	_vehicle_frame(delta, mv)
+	_pick_auto_target()
 	if pov:
 		var fwd := -cam.global_transform.basis.z
 		player.aim_dir = fwd
@@ -611,6 +613,35 @@ func _place_camera(delta: float) -> void:
 	if player == null:
 		return
 	var portrait := get_viewport_rect().size.x < get_viewport_rect().size.y
+	var veh := player.vehicle
+	if veh != null and is_instance_valid(veh):
+		# Araçta: kamera aracın arkasına yavaşça döner (sürüklenmiyorsa)
+		var vf := veh.global_transform.basis.z
+		var heading := atan2(vf.x, vf.z) + PI
+		if hud and _t - hud.last_look_t > 1.2:
+			cam_yaw = lerp_angle(cam_yaw, heading, minf(1.0, delta * 1.8))
+		if pov:
+			cam.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
+			cam.global_position = veh.global_position + Vector3(0, 2.2 if veh is SokakProp else 3.4, 0)
+			cam.rotation = Vector3(cam_pitch, cam_yaw, 0)
+			cam.fov = 88.0 if portrait else 72.0
+			return
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		cam.fov = 55.0 if portrait else 50.0
+		var vv := Vector3.ZERO
+		if veh is RigidBody3D: vv = (veh as RigidBody3D).linear_velocity
+		elif veh is CharacterBody3D: vv = (veh as CharacterBody3D).velocity
+		vv.y = 0
+		var off2 := Vector3(0, 20.0, 17.0).rotated(Vector3.UP, cam_yaw) * (1.3 + stars * 0.12)
+		var tgt := veh.global_position + off2 + vv * 0.3
+		cam.global_position = cam.global_position.lerp(tgt, minf(1.0, delta * 5.0))
+		var look2 := veh.global_position + vv * 0.35
+		if cam.global_position.distance_to(look2) > 0.5:
+			cam.look_at(look2, Vector3.UP)
+		var s2 := _trauma * _trauma
+		cam.h_offset = sin(_t * 47.0) * 0.6 * s2
+		cam.v_offset = cos(_t * 53.0) * 0.45 * s2
+		return
 	if pov:
 		# R19: dikeyde yatay görüşü sabitle (aksi hâlde ~45°'ye düşer)
 		cam.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
@@ -907,6 +938,10 @@ func _on_caught(_who: Node) -> void:
 		return
 	if _who is SokakNpc and (_who as SokakNpc).chase_target != null:
 		return   # bu zabıta darbeci botu kovalıyor
+	if player.vehicle != null:
+		if _who is SokakNpc:
+			return   # yaya zabıta araçtakini yakalayamaz
+		toggle_vehicle()   # polis seni araçtan indirir
 	if politics.coup_actor == 0:
 		politics.fail_coup("YAKALANDI")
 	_scatter_followers(0, 0.3)
@@ -1117,6 +1152,8 @@ func _on_jailed(ids: Array, by_op: bool) -> void:
 		if politics.coup_actor == id:
 			politics.fail_coup("GÖZALTINA ALINDI")
 		if id == 0:
+			if player.vehicle != null:
+				toggle_vehicle()
 			player.knock(player.global_position, 0.0, 0.5)
 			if player.held:
 				player.grab_or_throw(props)
@@ -1172,6 +1209,7 @@ func _on_president_changed(id: int, _how: String) -> void:
 		if is_instance_valid(g): (g as SokakNpc).dismiss()
 	guards.clear()
 	if id == 0:
+		_spawn_president_tank()
 		for i in 2:
 			var z := SokakNpc.new()
 			world.add_child(z)
@@ -1476,3 +1514,188 @@ func toggle_pov() -> void:
 func _on_resize() -> void:
 	if _svc and is_instance_valid(_svc):
 		_svc.size = get_viewport_rect().size
+
+
+# --- Araçlar (A2 · U5) -----------------------------------------------------------------------
+var rides: Array = []        # park hâlindeki binilebilir araçlar (kaçırılan polis/tank, başkan tankı)
+var _horn_cd := 0.0
+
+
+func nearby_vehicle() -> Node3D:
+	if player == null or player.vehicle != null:
+		return null
+	var best: Node3D = null
+	var bd := 4.2
+	var cands: Array = []
+	for p in props:
+		if is_instance_valid(p) and (p as SokakProp).is_car:
+			cands.append(p)
+	for u in units:
+		if is_instance_valid(u) and u is SokakVehicle and not (u as SokakVehicle).leaving:
+			cands.append(u)
+	for r in rides:
+		if is_instance_valid(r):
+			cands.append(r)
+	for c in cands:
+		var d := (c as Node3D).global_position.distance_to(player.global_position)
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+
+func toggle_vehicle() -> void:
+	if player.vehicle != null:
+		var v := player.vehicle
+		if v is SokakProp:
+			(v as SokakProp).driven = false
+			(v as SokakProp).linear_damp = 0.4
+		elif v is SokakVehicle:
+			(v as SokakVehicle).driven = false
+			(v as SokakVehicle).parked = true
+			if not rides.has(v): rides.append(v)
+		player.exit_vehicle()
+		_play("flash", -4.0, 0.0)
+		return
+	var nv := nearby_vehicle()
+	if nv == null:
+		return
+	if nv is SokakProp:
+		var car := nv as SokakProp
+		car.driven = true
+		car.linear_damp = 0.1
+		car.sleeping = false
+		_event("araba", car.global_position, V_THROW * 4, 1.0)
+	elif nv is SokakVehicle:
+		var v2 := nv as SokakVehicle
+		if units.has(v2):
+			# Polis arabasını / tankı kaçırdın: içindeki fırlar, ısı artar
+			units.erase(v2)
+			var z := SokakNpc.new()
+			world.add_child(z)
+			z.setup("zabita", player, rng)
+			z.global_position = v2.global_position + Vector3(3, 0.5, 0)
+			z.bonk(v2.global_position, 6.0)
+			z.caught_player.connect(_on_caught)
+			units.append(z)
+			var tank := v2.kind == "tank"
+			_event("kacirma", v2.global_position, V_FLIP * (2 if tank else 1), 20.0, true)
+			if hud: hud.toast("TANKI KAÇIRDIN" if tank else "POLİS ARABASINI KAÇIRDIN", Color(1, 0.85, 0.3))
+		v2.driven = true
+		v2.parked = false
+		rides.erase(v2)
+	player.enter(nv)
+	_play("grab", -2.0, 0.0)
+
+
+## Ana düğme: yayayken TUT/AT, arabada KORNA, tankta ATEŞ.
+func main_action() -> void:
+	var v := player.vehicle
+	if v == null:
+		player.grab_or_throw(props)
+		return
+	if v is SokakVehicle and (v as SokakVehicle).kind == "tank":
+		(v as SokakVehicle).aim_dir = -cam.global_transform.basis.z if pov else (v as SokakVehicle).aim_dir
+		(v as SokakVehicle).fire_now()
+		return
+	if _horn_cd <= 0.0:
+		_horn_cd = 0.6
+		_play("alarm", 0.0, 0.25)
+		for n in npcs:
+			if (n as SokakNpc).global_position.distance_to(v.global_position) < 12.0:
+				(n as SokakNpc).notice(v.global_position, false)
+		_event("korna", v.global_position, 300, 0.5)
+
+
+func _vehicle_frame(delta: float, mv: Vector2) -> void:
+	_horn_cd = maxf(0.0, _horn_cd - delta)
+	rides = rides.filter(func(r): return is_instance_valid(r))
+	var v := player.vehicle
+	if v == null or not is_instance_valid(v):
+		return
+	var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam_yaw)
+	var mag := minf(1.0, mv.length())
+	if v is SokakProp:
+		(v as SokakProp).drive_dir = dir.normalized() if mag > 0.05 else Vector3.ZERO
+		(v as SokakProp).drive_mag = mag
+	elif v is SokakVehicle:
+		var sv := v as SokakVehicle
+		sv.drive_dir = dir.normalized() if mag > 0.05 else Vector3.ZERO
+		sv.drive_mag = mag
+		# Tank tareti: otomatik nişan, yoksa ileri
+		if sv.kind == "tank":
+			var t := _nearest_target(sv.global_position, Vector3(sin(sv.yaw), 0, cos(sv.yaw)), 35.0, 1.2)
+			sv.aim_dir = (t.global_position - sv.global_position).normalized() if t else Vector3(sin(sv.yaw), 0, cos(sv.yaw))
+		# CharacterBody araç yayaları kendisi itmez: önündekileri devir
+		var spd := absf(sv.current_speed())
+		if spd > 3.0:
+			var fwd := Vector3(sin(sv.yaw), 0, cos(sv.yaw))
+			for n in npcs + bots:
+				var b := n as Node3D
+				if not is_instance_valid(b):
+					continue
+				var d := b.global_position - sv.global_position
+				d.y = 0
+				if d.length() < 2.8 and d.normalized().dot(fwd * signf(sv.current_speed())) > 0.3:
+					if b is SokakNpc and (b as SokakNpc).state != SokakNpc.S.DOWN:
+						(b as SokakNpc).bonk(sv.global_position, spd)
+						_event("ezme", b.global_position, V_BONK, 5.0)
+					elif b is SokakBot and (b as SokakBot).state != SokakBot.S.DOWN:
+						(b as SokakBot).bonk(sv.global_position, spd)
+						_event("ezme", b.global_position, V_BONK, 5.0)
+						if politics.coup_actor == (b as SokakBot).id:
+							politics.fail_coup("EZİLDİ")
+
+
+## Önündeki konide en yakın hedef (bekçi, bot, vatandaş, araba).
+func _nearest_target(from: Vector3, fwd: Vector3, max_d: float, cone: float) -> Node3D:
+	var best: Node3D = null
+	var bd := max_d
+	var pool: Array = []
+	pool.append_array(units)
+	pool.append_array(bots)
+	for n in npcs:
+		if (n as SokakNpc).state != SokakNpc.S.FOLLOW:
+			pool.append(n)
+	for o in pool:
+		if not is_instance_valid(o) or o == player.vehicle:
+			continue
+		var d := (o as Node3D).global_position - from
+		d.y = 0
+		var dist := d.length()
+		if dist < 1.0 or dist > bd:
+			continue
+		if fwd.angle_to(d) > cone:
+			continue
+		# Bekçiler ve başkan öncelikli
+		var w := dist * (0.6 if (o is SokakNpc and (o as SokakNpc).role == "zabita") or (o is SokakBot and politics.is_president((o as SokakBot).id)) else 1.0)
+		if w < bd:
+			bd = w
+			best = o
+	return best
+
+
+func _pick_auto_target() -> void:
+	if player.vehicle != null or player.held == null or pov:
+		player.auto_target = null
+		return
+	player.auto_target = _nearest_target(player.global_position, player.facing, 18.0, 0.9)
+
+
+func _spawn_president_tank() -> void:
+	for r in rides:
+		if is_instance_valid(r) and (r as SokakVehicle).kind == "tank":
+			return
+	var t := SokakVehicle.new()
+	world.add_child(t)
+	t.setup("tank", player)
+	t.parked = true
+	t.global_position = palace_pos + Vector3(7, 0.3, 4)
+	t.yaw = PI / 4
+	t.fire.connect(_tank_fire)
+	t.crushed.connect(_on_crushed)
+	t.rammed.connect(func(b: Node): if b.has_meta("bina"): damage_building(int(b.get_meta("bina")), 200.0, t.global_position))
+	rides.append(t)
+	var l := _sign("BAŞKAN TANKI", Vector3(0, 4.2, 0), Color(1, 0.85, 0.3), 70)
+	l.reparent(t, false)
+	if hud: hud.toast("BAŞKAN TANKIN SARAYDA", Color(1, 0.85, 0.3))

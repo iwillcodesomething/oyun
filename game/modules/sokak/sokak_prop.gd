@@ -27,6 +27,13 @@ var kind := "karpuz"
 var is_car := false
 var holdable := true
 var flipped := false        # araba ters döndü mü (bir kez sayılır)
+## Sürüş (A2): oyuncu bu arabadaysa joystick yönü + şiddet
+var driven := false
+var drive_dir := Vector3.ZERO   # dünya uzayında istenen yön (y=0)
+var drive_mag := 0.0
+var _upright_t := 0.0
+const DRIVE_MAX := 21.0
+const DRIVE_ACCEL := 16.0
 var alarm_cd := 0.0
 var _prev_vel := Vector3.ZERO
 var _mesh_root: Node3D
@@ -117,6 +124,8 @@ func height() -> float:
 
 func _physics_process(delta: float) -> void:
 	_prev_vel = linear_velocity
+	if driven:
+		_drive(delta)
 	if alarm_cd > 0.0:
 		alarm_cd -= delta
 	if is_car and not flipped and global_transform.basis.y.dot(Vector3.UP) < 0.3:
@@ -172,3 +181,39 @@ func shatter() -> void:
 		var t := piece.get_tree().create_timer(randf_range(5.0, 7.0))
 		t.timeout.connect(piece.queue_free)
 	queue_free()
+
+
+
+## Arcade sürüş: joystick yönüne dön ve hızlan; ters yöne çekince geri vites.
+func _drive(delta: float) -> void:
+	var fwd := global_transform.basis.z
+	fwd.y = 0
+	fwd = fwd.normalized()
+	var right := fwd.cross(Vector3.UP)
+	var v := linear_velocity
+	var spd := v.dot(fwd)
+	# Ters dönmüşse 2 sn sonra düzelt (oyun akışı kesilmesin)
+	if global_transform.basis.y.dot(Vector3.UP) < 0.5:
+		_upright_t += delta
+		if _upright_t > 1.5:
+			_upright_t = 0.0
+			global_transform = Transform3D(Basis(Vector3.UP, atan2(fwd.x, fwd.z)), global_position + Vector3.UP * 1.2)
+			angular_velocity = Vector3.ZERO
+		return
+	_upright_t = 0.0
+	if drive_mag < 0.1:
+		linear_velocity = Vector3(v.x * exp(-1.8 * delta), v.y, v.z * exp(-1.8 * delta))
+		angular_velocity.y *= exp(-6.0 * delta)
+		return
+	var ang := fwd.signed_angle_to(drive_dir, Vector3.UP)
+	var reverse := absf(ang) > 2.3
+	if reverse:
+		ang = (-fwd).signed_angle_to(drive_dir, Vector3.UP)
+	var steer := clampf(ang * 1.6, -1.0, 1.0) * (-1.0 if reverse else 1.0)
+	angular_velocity.y = lerpf(angular_velocity.y, steer * 2.4 * clampf(absf(spd) / 5.0, 0.35, 1.0), minf(1.0, delta * 8.0))
+	var target := (-0.5 if reverse else 1.0) * DRIVE_MAX * drive_mag
+	if (target > 0 and spd < target) or (target < 0 and spd > target):
+		apply_central_force(fwd * signf(target) * mass * DRIVE_ACCEL)
+	# Yanal kaymayı sönümle (araba gibi tutunsun)
+	var lat := v.dot(right)
+	linear_velocity -= right * lat * minf(1.0, delta * 5.0)

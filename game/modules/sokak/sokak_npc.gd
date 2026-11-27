@@ -234,6 +234,10 @@ func _physics_process(delta: float) -> void:
 				unfollow()
 			else:
 				var goal := leader.global_position + _slot
+				if pov_mode and leader is SokakPlayer:
+					# POV: kameranın önünü kapatmasınlar, arkana ve yanlarına dizilsinler
+					var lf: Vector3 = (leader as SokakPlayer).facing
+					goal = leader.global_position - lf * (2.5 + _slot.length() * 0.6) + lf.cross(Vector3.UP) * _slot.x * 1.4
 				var d5 := goal - global_position
 				d5.y = 0
 				if d5.length() > 1.0:

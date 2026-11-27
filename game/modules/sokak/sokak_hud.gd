@@ -19,6 +19,7 @@ var panel := ""            # "" | "vote" | "result" | "admin"
 var _joy_idx := -1
 var _look_idx := -1
 var _look_last := Vector2.ZERO
+var last_look_t := -99.0   # son kamera sürükleme anı (modülün saatine göre)
 var _joy_origin := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
 var _btn_down := {}
@@ -48,6 +49,16 @@ func _buttons() -> Dictionary:
 		"dance": {"c": Vector2(vs.x - 100, vs.y - 330), "r": 58.0, "label": "DANS", "col": Color(1, 0.45, 0.75)},
 		"pov": {"c": Vector2(vs.x - 70, 330), "r": 40.0, "label": "3P" if mod and mod.pov else "POV", "col": Color(0.75, 0.75, 0.8)},
 	}
+	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
+	if in_car:
+		b.erase("jump")
+		b.erase("dance")
+		var v: Node3D = mod.player.vehicle
+		b["grab"]["label"] = "ATEŞ" if v is SokakVehicle and (v as SokakVehicle).kind == "tank" else "KORNA"
+		b["grab"]["col"] = Color(1, 0.4, 0.3) if b["grab"]["label"] == "ATEŞ" else Color(1, 0.8, 0.25)
+		b["ride"] = {"c": Vector2(vs.x - 300, vs.y - 120), "r": 66.0, "label": "İN", "col": Color(0.6, 0.9, 0.6)}
+	elif mod and mod.nearby_vehicle() != null:
+		b["ride"] = {"c": Vector2(vs.x - 290, vs.y - 270), "r": 60.0, "label": "BİN", "col": Color(0.6, 0.9, 0.6)}
 	if mod and mod.politics.actors.size() > 0:
 		var y := vs.y * 0.52
 		if mod.politics.is_president(0):
@@ -104,6 +115,7 @@ func _input(event: InputEvent) -> void:
 		var d := event as InputEventScreenDrag
 		if d.index == _look_idx and panel == "":
 			mod.look((d.position - _off()).x - _look_last.x, (d.position - _off()).y - _look_last.y)
+			last_look_t = mod._t
 			_look_last = (d.position - _off())
 			get_viewport().set_input_as_handled()
 		elif d.index == _joy_idx and panel == "":
@@ -119,13 +131,15 @@ func _input(event: InputEvent) -> void:
 			KEY_SPACE: _press("jump")
 			KEY_Q: _press("dance")
 			KEY_Y: _press("admin")
+			KEY_F: _press("ride")
 
 
 func _press(k: String) -> void:
 	if mod == null or mod.player == null:
 		return
 	match k:
-		"grab": mod.player.grab_or_throw(mod.props)
+		"grab": mod.main_action()
+		"ride": mod.toggle_vehicle()
 		"jump": mod.player.try_jump()
 		"dance": mod.player.toggle_dance()
 		"pov": mod.toggle_pov()
@@ -356,6 +370,20 @@ func _draw() -> void:
 				continue
 			var al2 := clampf(float(p["life"]) / 0.4, 0.0, 1.0)
 			_txt(p["text"], mod.cam.unproject_position(wp), int(p["size"]), Color(p["color"], al2), HORIZONTAL_ALIGNMENT_CENTER)
+	# Otomatik nişan: hedefin üstünde kırmızı halka
+	if mod.player and mod.player.auto_target != null and is_instance_valid(mod.player.auto_target) and mod.cam:
+		var tp: Vector3 = mod.player.auto_target.global_position + Vector3(0, 1.0, 0)
+		if not mod.cam.is_position_behind(tp):
+			var sp2 := mod.cam.unproject_position(tp)
+			var rr := 26.0 + 4.0 * sin(_t * 10.0)
+			draw_arc(sp2, rr, 0, TAU, 32, Color(1, 0.3, 0.25, 0.9), 4.0)
+			draw_line(sp2 + Vector2(-rr - 8, 0), sp2 + Vector2(-rr + 6, 0), Color(1, 0.3, 0.25), 3.0)
+			draw_line(sp2 + Vector2(rr - 6, 0), sp2 + Vector2(rr + 8, 0), Color(1, 0.3, 0.25), 3.0)
+	# Radar (R19)
+	if panel == "":
+		_draw_radar(vs)
+	# FPS (T8: telefonda ölçüm için)
+	_txt("FPS %d" % Engine.get_frames_per_second(), Vector2(24, vs.y - 18), 18, Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	# POV nişangâhı
 	if mod.pov and panel == "":
 		var c0 := vs / 2
@@ -381,7 +409,7 @@ func _draw() -> void:
 			draw_circle(b["c"], r * pulse2, Color(b["col"], 0.85 if active or k in ["cand", "coup", "admin"] else 0.55))
 			draw_arc(b["c"], r * pulse2, 0, TAU, 48, C_INK, 5.0)
 			var lab: String = b["label"]
-			if k == "grab" and mod.player and mod.player.held:
+			if k == "grab" and mod.player and mod.player.held and mod.player.vehicle == null:
 				lab = "AT"
 			_txt(lab, b["c"] + Vector2(0, 11), 28 if k == "grab" else 22, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 8)
 	# Tam ekran flaş (şafak operasyonu, başkanlık)
@@ -499,3 +527,49 @@ func _off() -> Vector2:
 
 func _vs() -> Vector2:
 	return get_viewport_rect().size - Vector2(safe_side * 2.0, safe_top)
+
+
+
+## Radar: yukarı = kameranın baktığı yön. 40 m menzil.
+func _draw_radar(vs: Vector2) -> void:
+	if mod.player == null:
+		return
+	var r := 84.0
+	var c := Vector2(vs.x - r - 22, vs.y * 0.43)
+	var rng := 40.0
+	draw_circle(c, r, Color(0.05, 0.06, 0.1, 0.6))
+	draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.35), 3.0)
+	draw_arc(c, r * 0.5, 0, TAU, 32, Color(1, 1, 1, 0.12), 2.0)
+	var center: Vector3 = mod.player.global_position
+	var yaw: float = mod.cam_yaw
+	var pts: Array = []   # [pos3, color, size, shape]
+	pts.append([mod.palace_pos, C_GOLD, 9.0, "kare"])
+	pts.append([mod.cell_pos, C_BLUE, 6.0, "kare"])
+	for u in mod.units:
+		if not is_instance_valid(u): continue
+		if u is SokakVehicle:
+			pts.append([(u as Node3D).global_position, Color(1, 0.25, 0.2) if (u as SokakVehicle).kind == "tank" else C_BLUE, 8.0 if (u as SokakVehicle).kind == "tank" else 6.0, "kare"])
+		else:
+			pts.append([(u as Node3D).global_position, C_BLUE, 4.0, "nokta"])
+	for b in mod.bots:
+		if not is_instance_valid(b): continue
+		var bt := b as SokakBot
+		var col := C_GOLD if mod.politics.is_president(bt.id) else Color(1, 0.5, 0.8)
+		if mod.politics.coup_actor == bt.id:
+			col = Color(1, 0.2, 0.2) if int(_t * 4.0) % 2 == 0 else Color(1, 1, 1)
+		pts.append([bt.global_position, col, 5.0, "nokta"])
+	for rd in mod.rides:
+		if is_instance_valid(rd):
+			pts.append([(rd as Node3D).global_position, Color(0.6, 0.95, 0.6), 6.0, "kare"])
+	for p in pts:
+		var d: Vector3 = (p[0] as Vector3) - center
+		var v := Vector2(d.x, d.z).rotated(yaw) / rng * r
+		if v.length() > r - 6:
+			v = v.normalized() * (r - 6)
+		var q := c + v
+		if p[3] == "kare":
+			draw_rect(Rect2(q - Vector2.ONE * p[2] / 2.0, Vector2.ONE * p[2]), p[1])
+		else:
+			draw_circle(q, p[2], p[1])
+	# Oyuncu: ortada, yukarıyı gösteren üçgen
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(-7, 7), c + Vector2(7, 7)]), Color(1, 1, 1))

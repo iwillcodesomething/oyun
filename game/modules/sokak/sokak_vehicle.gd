@@ -21,6 +21,13 @@ var _fire_t := 3.0
 var _stuck_t := 0.0
 var _reverse_t := 0.0
 var _cur_speed := 0.0
+## Oyuncu sürüyor mu / park hâlinde mi (AI kapalı)
+var driven := false
+var parked := false
+var drive_dir := Vector3.ZERO
+var drive_mag := 0.0
+var aim_dir := Vector3.ZERO      # sürülen tankta taretin bakacağı yön
+var fire_cd := 0.0
 
 
 func setup(p_kind: String, p_player: SokakPlayer) -> void:
@@ -106,6 +113,10 @@ func _build_tank() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 22.0 * delta
+	fire_cd = maxf(0.0, fire_cd - delta)
+	if driven or parked:
+		_manual(delta)
+		return
 	var to := Vector3.ZERO
 	if leaving:
 		to = global_position.normalized() * 60.0 - global_position
@@ -170,3 +181,55 @@ func _physics_process(delta: float) -> void:
 			_fire_t = 4.5
 			var dir := Vector3(sin(yaw + turret.rotation.y), 0, cos(yaw + turret.rotation.y))
 			fire.emit(turret.global_position + dir * 4.0 + Vector3.UP * 0.2, dir)
+
+
+
+## Oyuncu kontrolü (veya park): joystick yönüne dön, ileri/geri.
+func _manual(delta: float) -> void:
+	var fwd := Vector3(sin(yaw), 0, cos(yaw))
+	var target_speed := 0.0
+	if driven and drive_mag > 0.1:
+		var ang := fwd.signed_angle_to(drive_dir, Vector3.UP)
+		var reverse := absf(ang) > 2.3
+		if reverse:
+			ang = (-fwd).signed_angle_to(drive_dir, Vector3.UP)
+		yaw += clampf(ang, -turn * 1.3 * delta, turn * 1.3 * delta) * (-1.0 if reverse else 1.0)
+		target_speed = speed * (1.25 if kind == "polis" else 1.4) * drive_mag * (-0.5 if reverse else 1.0)
+	_cur_speed = move_toward(_cur_speed, target_speed, (16.0 if kind == "polis" else 6.0) * delta)
+	fwd = Vector3(sin(yaw), 0, cos(yaw))
+	velocity.x = fwd.x * _cur_speed
+	velocity.z = fwd.z * _cur_speed
+	rotation.y = yaw
+	move_and_slide()
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var o := c.get_collider()
+		if kind == "tank" and o is StaticBody3D and (o as Node).has_meta("bina") and absf(_cur_speed) > 1.0:
+			rammed.emit(o)
+		if o is SokakProp:
+			var p := o as SokakProp
+			var push := fwd * absf(_cur_speed) * p.mass * (0.6 if kind == "polis" else 1.6)
+			if kind == "tank":
+				push += Vector3.UP * p.mass * 5.0
+				crushed.emit(p)
+			p.apply_central_impulse(push * delta * 8.0)
+	_light_t += delta
+	for i in _lights.size():
+		(_lights[i] as Node3D).visible = driven and (int(_light_t * 6.0) % 2) == i
+	if turret and driven and aim_dir != Vector3.ZERO:
+		var local_yaw := atan2(aim_dir.x, aim_dir.z) - yaw
+		turret.rotation.y = lerp_angle(turret.rotation.y, local_yaw, minf(1.0, delta * 6.0))
+
+
+func current_speed() -> float:
+	return _cur_speed
+
+
+## Sürülen tank: ana düğme ATEŞ.
+func fire_now() -> bool:
+	if turret == null or fire_cd > 0.0:
+		return false
+	fire_cd = 1.2
+	var dir := Vector3(sin(yaw + turret.rotation.y), 0, cos(yaw + turret.rotation.y))
+	fire.emit(turret.global_position + dir * 4.0 + Vector3.UP * 0.2, dir)
+	return true
