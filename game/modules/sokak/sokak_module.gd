@@ -69,6 +69,7 @@ var tv_label: Label3D
 var guards: Array = []
 ## Kamera (R13): üçüncü şahıs / birinci şahıs (POV); sağ tarafta sürükleyerek döndür
 var pov := false
+var _svc: SubViewportContainer
 var cam_yaw := 0.0
 var cam_pitch := -0.15
 var buildings: Array = []   # {model, awning, body, hp, pos, yaw, down, rubble}
@@ -189,6 +190,8 @@ func _build() -> void:
 	add_child(svc)
 	var sv := SubViewport.new()
 	sv.size = Vector2i(get_viewport_rect().size)
+	_svc = svc
+	get_viewport().size_changed.connect(_on_resize)
 	sv.msaa_3d = Viewport.MSAA_2X
 	sv.audio_listener_enable_3d = false
 	svc.add_child(sv)
@@ -607,18 +610,22 @@ func _process(delta: float) -> void:
 func _place_camera(delta: float) -> void:
 	if player == null:
 		return
+	var portrait := get_viewport_rect().size.x < get_viewport_rect().size.y
 	if pov:
+		# R19: dikeyde yatay görüşü sabitle (aksi hâlde ~45°'ye düşer)
+		cam.keep_aspect = Camera3D.KEEP_WIDTH if portrait else Camera3D.KEEP_HEIGHT
 		player.model.visible = false
 		var head := player.global_position + Vector3(0, 1.7, 0)
 		cam.global_position = head
 		cam.rotation = Vector3(cam_pitch, cam_yaw, 0)
-		cam.fov = 75.0
+		cam.fov = 88.0 if portrait else 72.0
 		var s0 := _trauma * _trauma
 		cam.h_offset = sin(_t * 47.0) * 0.15 * s0
 		cam.v_offset = cos(_t * 53.0) * 0.1 * s0
 		return
 	player.model.visible = true
-	cam.fov = 55.0
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.fov = 55.0 if portrait else 50.0
 	var zoom := 1.0 + stars * 0.18 + (0.12 if player.held else 0.0)
 	var off := Vector3(0, 22.0, 17.0).rotated(Vector3.UP, cam_yaw) * zoom
 	var pv := Vector3(player.velocity.x, 0, player.velocity.z)
@@ -1463,3 +1470,9 @@ func toggle_pov() -> void:
 		cam_pitch = -0.1
 	_play("flash", -4.0, 0.0)
 	if hud: hud.toast("BİRİNCİ ŞAHIS" if pov else "ÜÇÜNCÜ ŞAHIS", Color(1, 1, 1))
+
+
+## R18: ekran döndüğünde 3D görüntü yeni boyuta uyar.
+func _on_resize() -> void:
+	if _svc and is_instance_valid(_svc):
+		_svc.size = get_viewport_rect().size

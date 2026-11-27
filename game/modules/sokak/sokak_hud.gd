@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func _buttons() -> Dictionary:
-	var vs := get_viewport_rect().size
+	var vs := _vs()
 	var b := {
 		"grab": {"c": Vector2(vs.x - 125, vs.y - 150), "r": 92.0, "label": "TUT / AT", "col": Color(1, 0.8, 0.25)},
 		"jump": {"c": Vector2(vs.x - 300, vs.y - 100), "r": 66.0, "label": "ZIPLA", "col": Color(0.5, 0.8, 1)},
@@ -68,7 +68,7 @@ func _input(event: InputEvent) -> void:
 		if e.pressed:
 			if panel != "":
 				for h in _hits:
-					if (h[0] as Rect2).has_point(e.position):
+					if (h[0] as Rect2).has_point((e.position - _off())):
 						(h[1] as Callable).call()
 						break
 				get_viewport().set_input_as_handled()
@@ -76,20 +76,20 @@ func _input(event: InputEvent) -> void:
 			var bs := _buttons()
 			for k in bs:
 				var b: Dictionary = bs[k]
-				if e.position.distance_to(b["c"]) < float(b["r"]) * 1.2:
+				if (e.position - _off()).distance_to(b["c"]) < float(b["r"]) * 1.2:
 					_btn_down[k] = e.index
 					_press(k)
 					get_viewport().set_input_as_handled()
 					return
-			if e.position.x < get_viewport_rect().size.x * 0.5 and e.position.y > 300 and _joy_idx < 0:
+			if (e.position - _off()).x < _vs().x * 0.5 and (e.position - _off()).y > 300 and _joy_idx < 0:
 				_joy_idx = e.index
-				_joy_origin = e.position
-				_joy_pos = e.position
+				_joy_origin = (e.position - _off())
+				_joy_pos = (e.position - _off())
 				joy = Vector2.ZERO
 				get_viewport().set_input_as_handled()
-			elif e.position.x >= get_viewport_rect().size.x * 0.5 and e.position.y > 260 and _look_idx < 0:
+			elif (e.position - _off()).x >= _vs().x * 0.5 and (e.position - _off()).y > 260 and _look_idx < 0:
 				_look_idx = e.index
-				_look_last = e.position
+				_look_last = (e.position - _off())
 				get_viewport().set_input_as_handled()
 		else:
 			if e.index == _joy_idx:
@@ -103,11 +103,11 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _look_idx and panel == "":
-			mod.look(d.position.x - _look_last.x, d.position.y - _look_last.y)
-			_look_last = d.position
+			mod.look((d.position - _off()).x - _look_last.x, (d.position - _off()).y - _look_last.y)
+			_look_last = (d.position - _off())
 			get_viewport().set_input_as_handled()
 		elif d.index == _joy_idx and panel == "":
-			_joy_pos = d.position
+			_joy_pos = (d.position - _off())
 			var v := (_joy_pos - _joy_origin) / JOY_R
 			joy = v.limit_length(1.0)
 			if v.length() > 1.4:
@@ -230,11 +230,30 @@ func _mmss(sec: float) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
+## Güvenli alan (çentik, yuvarlak köşe): üst ve yan boşluklar UI biriminde.
+var safe_top := 0.0
+var safe_side := 0.0
+
+
+func _update_safe() -> void:
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var win := Rect2(Rect2i(DisplayServer.window_get_position(), DisplayServer.window_get_size()))
+	if win.size.x <= 0 or safe.size.x <= 0:
+		return
+	var inner := safe.intersection(win)
+	var k := get_viewport_rect().size / win.size
+	safe_top = maxf(0.0, (inner.position.y - win.position.y) * k.y)
+	safe_side = maxf(0.0, maxf(inner.position.x - win.position.x, win.end.x - inner.end.x) * k.x)
+
+
 func _draw() -> void:
 	if mod == null:
 		return
 	_hits.clear()
-	var vs := get_viewport_rect().size
+	if Engine.get_process_frames() % 30 == 0:
+		_update_safe()
+	draw_set_transform(Vector2(safe_side, safe_top))
+	var vs := _vs()
 	var pol := mod.politics
 	var have_pol := pol.actors.size() > 0
 	# Kovalanırken kızaran kenar
@@ -378,50 +397,56 @@ func _draw() -> void:
 
 
 func _draw_vote(vs: Vector2) -> void:
+	var pw := minf(vs.x - 80.0, 680.0)
+	var px := (vs.x - pw) / 2.0
 	var pol := mod.politics
-	draw_rect(Rect2(40, vs.y * 0.3, vs.x - 80, 120 + _vote_cands.size() * 100), Color(C_INK, 0.92))
+	draw_rect(Rect2(px, vs.y * 0.3, pw, 120 + _vote_cands.size() * 100), Color(C_INK, 0.92))
 	_txt("OY VER · " + _mmss(pol.vote_t), Vector2(vs.x / 2, vs.y * 0.3 + 70), 40, C_BLUE, HORIZONTAL_ALIGNMENT_CENTER)
 	var y := vs.y * 0.3 + 100
 	for id in _vote_cands:
 		var a := pol.actor(id)
 		var label := ("SEN" if id == 0 else String(a["name"]).to_upper()) + ("  (BAŞKAN)" if pol.is_president(id) else "")
 		var chosen: bool = pol.player_vote == id
-		_pill(Rect2(70, y, vs.x - 140, 84), label + ("  · OYUN" if chosen else ""), C_GOLD if chosen else C_BLUE, true, func(): pol.vote(id), 30)
+		_pill(Rect2(px + 30, y, pw - 60, 84), label + ("  · OYUN" if chosen else ""), C_GOLD if chosen else C_BLUE, true, func(): pol.vote(id), 30)
 		y += 100
 
 
 func _draw_result(vs: Vector2) -> void:
+	var pw := minf(vs.x - 80.0, 680.0)
+	var px := (vs.x - pw) / 2.0
 	var total := 0
 	for r in _result:
 		total += int(r["votes"])
-	draw_rect(Rect2(40, vs.y * 0.3, vs.x - 80, 110 + _result.size() * 76), Color(C_INK, 0.92))
+	draw_rect(Rect2(px, vs.y * 0.3, pw, 110 + _result.size() * 76), Color(C_INK, 0.92))
 	_txt("SEÇİM SONUCU", Vector2(vs.x / 2, vs.y * 0.3 + 64), 40, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	var y := vs.y * 0.3 + 96
 	var k := clampf((4.5 - _result_t) / 1.2, 0.0, 1.0)
 	for i in _result.size():
 		var r: Dictionary = _result[i]
 		var frac := float(r["votes"]) / maxf(1.0, total)
-		draw_rect(Rect2(70, y, (vs.x - 140) * frac * k, 56), C_GOLD if i == 0 else C_BLUE)
+		draw_rect(Rect2(px + 30, y, (pw - 60) * frac * k, 56), C_GOLD if i == 0 else C_BLUE)
 		var nm := "SEN" if int(r["id"]) == 0 else String(r["name"]).to_upper()
-		_txt("%s  %%%d" % [nm, int(round(frac * 100))], Vector2(84, y + 42), 28, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 8)
+		_txt("%s  %%%d" % [nm, int(round(frac * 100))], Vector2(px + 44, y + 42), 28, C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 8)
 		y += 76
 
 
 func _draw_admin(vs: Vector2) -> void:
+	var pw := minf(vs.x - 80.0, 680.0)
+	var px := (vs.x - pw) / 2.0
 	var pol := mod.politics
-	draw_rect(Rect2(24, 150, vs.x - 48, vs.y - 300), Color(C_INK, 0.94))
+	draw_rect(Rect2(px - 16, 150, pw + 32, vs.y - 300), Color(C_INK, 0.94))
 	_txt("BAŞKANLIK MAKAMI", Vector2(vs.x / 2, 210), 40, C_GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	# Yasa
-	_txt("GÜNÜN YASASI" + ("" if pol.law_cd <= 0.0 else " · " + _mmss(pol.law_cd)), Vector2(50, 262), 24, Color(C_TEXT, 0.7))
+	_txt("GÜNÜN YASASI" + ("" if pol.law_cd <= 0.0 else " · " + _mmss(pol.law_cd)), Vector2(px + 10, 262), 24, Color(C_TEXT, 0.7))
 	var y := 278.0
 	for i in SokakPolitics.LAWS.size():
 		var lw: Dictionary = SokakPolitics.LAWS[i]
 		var cur: bool = String(lw["id"]) == String(pol.law["id"])
-		_pill(Rect2(50, y, vs.x - 100, 58), String(lw["text"]).to_upper(), Color(1, 0.45, 0.75) if cur else Color(0.45, 0.3, 0.5), pol.law_cd <= 0.0 and not cur, func(): pol.set_law(0, i), 22)
+		_pill(Rect2(px + 10, y, pw - 20, 58), String(lw["text"]).to_upper(), Color(1, 0.45, 0.75) if cur else Color(0.45, 0.3, 0.5), pol.law_cd <= 0.0 and not cur, func(): pol.set_law(0, i), 22)
 		y += 66
 	# Kişiler: gözaltı seçimi ve kayyum
 	y += 16
-	_txt("ŞAFAK OPERASYONU (EN FAZLA 3)" + ("" if pol.op_cd <= 0.0 else " · " + _mmss(pol.op_cd)), Vector2(50, y), 22, Color(C_TEXT, 0.7))
+	_txt("ŞAFAK OPERASYONU (EN FAZLA 3)" + ("" if pol.op_cd <= 0.0 else " · " + _mmss(pol.op_cd)), Vector2(px + 10, y), 22, Color(C_TEXT, 0.7))
 	y += 14
 	for a in pol.actors:
 		var id: int = a["id"]
@@ -431,13 +456,13 @@ func _draw_admin(vs: Vector2) -> void:
 		var jailed: bool = a["jail"] > 0.0
 		var info := "%s · N%d · P%d" % [String(a["name"]).to_upper(), int(a["nufuz"]), int(a["para"])]
 		if jailed: info += " · İÇERİDE"
-		_pill(Rect2(50, y, vs.x - 300, 56), info, C_BLUE if sel else Color(0.25, 0.3, 0.45), not jailed and pol.op_cd <= 0.0, func():
+		_pill(Rect2(px + 10, y, pw - 220, 56), info, C_BLUE if sel else Color(0.25, 0.3, 0.45), not jailed and pol.op_cd <= 0.0, func():
 			if _selected.has(id): _selected.erase(id)
 			elif _selected.size() < 3: _selected.append(id), 20)
-		_pill(Rect2(vs.x - 240, y, 190, 56), "KAYYUM" + ("" if pol.kayyum_cd <= 0.0 else " " + _mmss(pol.kayyum_cd)), Color(0.75, 0.45, 0.2), pol.kayyum_cd <= 0.0 and a["kayyum"] <= 0.0, func(): pol.kayyum(0, id), 20)
+		_pill(Rect2(px + pw - 200, y, 190, 56), "KAYYUM" + ("" if pol.kayyum_cd <= 0.0 else " " + _mmss(pol.kayyum_cd)), Color(0.75, 0.45, 0.2), pol.kayyum_cd <= 0.0 and a["kayyum"] <= 0.0, func(): pol.kayyum(0, id), 20)
 		y += 62
 	y += 10
-	_pill(Rect2(50, y, vs.x - 100, 72), "OPERASYONU BAŞLAT (%d/3)" % _selected.size(), Color(0.3, 0.45, 0.95), not _selected.is_empty() and pol.op_cd <= 0.0, func():
+	_pill(Rect2(px + 10, y, pw - 20, 72), "OPERASYONU BAŞLAT (%d/3)" % _selected.size(), Color(0.3, 0.45, 0.95), not _selected.is_empty() and pol.op_cd <= 0.0, func():
 		pol.dawn_op(0, _selected.duplicate())
 		_selected.clear(), 28)
 	_pill(Rect2(vs.x / 2 - 130, vs.y - 230, 260, 64), "KAPAT", Color(0.4, 0.4, 0.45), true, func(): panel = "", 28)
@@ -466,3 +491,11 @@ func _edge_arrow(world_pos: Vector3, col: Color, label: String, vs: Vector2) -> 
 	var perp := Vector2(-dir.y, dir.x)
 	draw_colored_polygon(PackedVector2Array([p + dir * 30, p - dir * 10 + perp * 22, p - dir * 10 - perp * 22]), col)
 	_txt(label, p - dir * 50 + Vector2(0, 8), 22, col, HORIZONTAL_ALIGNMENT_CENTER, 8)
+
+
+func _off() -> Vector2:
+	return Vector2(safe_side, safe_top)
+
+
+func _vs() -> Vector2:
+	return get_viewport_rect().size - Vector2(safe_side * 2.0, safe_top)

@@ -87,7 +87,7 @@ Tasarım kararları (Claude):
 - T2: Polis arabaları araçla kovalamaca; tank AI de binaları yıkar (yapıldı).
 - T8: HUD'da küçük FPS göstergesi (telefonda ölçüm için).
 Adımlar:
-- [ ] Yön (dikey/yatay) + SubViewport yeniden boyutlama + panel yerleşimi
+- [x] Yön (dikey/yatay) + SubViewport yeniden boyutlama + panel yerleşimi + güvenli alan
 - [ ] POV görüş açısı + takipçi dizilişi + radar
 - [ ] Kontrol: joystick tabanı, kamera geri dönüşü, otomatik nişan, FPS
 - [ ] Araçlar: bin/in, araba sürüşü, polis arabası ve tank kaçırma, tank ateşi, başkan tankı
