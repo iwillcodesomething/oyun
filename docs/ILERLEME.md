@@ -143,3 +143,8 @@ Kullanıcı: "Bozmaya başladın. A3 A4 A5'i inceleyecektim. 3.1 3.2 yaparsak bi
 - [x] Testler + telefon bot doğrulaması (dikey/yatay) + tek APK + docs/test/A3-A5-TEST.md + ISTEKLER güncel → DUR
 
 - A3–A5 tamam (2026-11-27): APK build/absurdiye-a3a5-arm64.apk, test formu docs/test/A3-A5-TEST.md, ekran görüntüleri docs/test/ekran/a3a5-*.png. Kullanıcı incelemesi bekleniyor. Bilinen eksik: serbest inşa (barikat/heykel) yok; ev içi 3D değil (gazete paneli).
+
+## A3–A5 testi işlendi (2026-11-27)
+- Kullanıcı "sor sorularını" dedi; 16 soru (form 12 + 4 kök neden) AskUserQuestion ile soruldu. Cevaplar `docs/test/A3-A5-TEST.md`, bulgular `docs/ISTEKLER.md` Y1–Y21.
+- Teşhis: eğlence 3 (↑). Kontrol/FPS çözüldü. Ana sorunlar: keşfedilebilirlik + tempo (her adımda takılma), tekrar oynama motivasyonu (kalıcı ilerleme, çeşitlilik, 3D ev), şehir ölçeği (dar, tekdüze, boş, araç hızlı), kalabalık paneller ve kartlar.
+- Sıradaki: düzeltme sprinti kapsamı kullanıcı onayında; ardından A6 kapsam onayı.

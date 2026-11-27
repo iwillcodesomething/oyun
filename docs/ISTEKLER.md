@@ -1,5 +1,31 @@
 # Kullanıcı istekleri takip listesi
 
+## A3–A5 testi (2026-11-27): eğlence 3, "bir dönem daha" hayır
+Kaynak: `docs/test/A3-A5-TEST.md`. Her bulgu ayrı satır. Durum: ⏳ = düzeltme sprinti kapsamı onay bekliyor.
+| # | Geri bildirim (kullanıcının cevabı) | Kategori | Durum |
+|---|---|---|---|
+| Y1 | Eğlence 3/5 (önceki 1–2) | Genel | 📌 bilgi |
+| Y2 | Tekrar oynamak istemedim: amaç/ödül yok, kalıcı ilerleme yok | Motivasyon | ⏳ |
+| Y3 | Her dönem aynı, sürpriz/olay yok | Motivasyon | ⏳ |
+| Y4 | Evler 3D değil (ev içi gazete paneli) | Ev | ⏳ |
+| Y5 | Görev zinciri: nereye gideceğimi bilmedim | Yön | ⏳ |
+| Y6 | Görev zinciri: vardım ama ne yapacağımı anlamadım | Yön | ⏳ |
+| Y7 | Görev adımları çok uzun sürüyor (tempo) | Tempo | ⏳ |
+| Y8 | Görev metni küçük / hızlı geçiyor | Arayüz | ⏳ |
+| Y9 | Takıldığım adımlar: 1–3 kaos/video/takipçi, 4–5 arsa/ev, 6 işe gir, 7–9 aday/başkan/yasa (hepsi) | Yön | ⏳ |
+| Y10 | Şehir hâlâ küçük: harita alanı dar | Şehir | ⏳ |
+| Y11 | Semt çeşitliliği az, her yer benzer | Şehir | ⏳ |
+| Y12 | Şehir boş: trafik, kalabalık, canlılık az | Şehir | ⏳ |
+| Y13 | Araç çok hızlı, şehir birkaç saniyede bitiyor | Araç | ⏳ |
+| Y14 | Ev kurmak / kaçak / kepçe / rüşvet karışık | Ev | ⏳ |
+| Y15 | Gizli oda ve ev araması fark edilmiyor | Ev | ⏳ |
+| Y16 | Yalnızca müfettiş/esnaf denendi; polis, memur, muhabir bulunmadı | Kurum | ⏳ |
+| Y17 | Vergi kaçırma, torpil, karaborsa: nerede olduğunu bulamadım | Ekonomi | ⏳ |
+| Y18 | Başkan olamadım (ekonomi sekmesi denenemedi) | Siyaset | ⏳ |
+| Y19 | Arayüz 3/5: açılan paneller kalabalık | Arayüz | ⏳ |
+| Y20 | Kartlar/bildirimler önü kapatıyor | Arayüz | ⏳ |
+| Y21 | FPS akıcı, hata/çökme yok | Performans | ✅ (T8 kapandı) |
+
 ## A2 testi sonrası (2026-11-27): eğlence 1–2, oyun telefonda oynanamıyor
 | # | Geri bildirim | Durum |
 |---|---|---|
@@ -30,7 +56,7 @@ Bekleyen her istek hangi aşamada, hangi sırada yapılacak. Her aşama sonunda 
 | 3 | A2 | R19 | POV'da etraf görünsün (geniş görüş, radar) | ✅ test bekliyor |
 | 4 | A2 | U5 | Araç kullanmak: araba, polis arabası, tank | ✅ test bekliyor |
 | 5 | A2 | T2 | Polis ve tank daha ilginç olsun (araçla kovalamaca, tankla bina yıkma) | ✅ kaçırılabilir, tank sürülür, binaları yıkar |
-| 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | 🟡 FPS göstergesi eklendi, ölçüm bekleniyor |
+| 6 | A2 | T8 | Takılma: telefonda ölçüm + iyileştirme | ✅ A3–A5 testinde akıcı |
 | 7 | A3 · Şehir + hedef | V2a | Amerikan görünümlü şehir (geniş cadde, banliyö, merkezde gökdelen) | ✅ test bekliyor |
 | 8 | A3 | U8 | Daha büyük şehir | ✅ test bekliyor: 78 m → 128 m, 3×3 yol ızgarası |
 | 9 | A3 | U3 | Hedef belirsiz → her an "sıradaki görev" ve ok | ✅ test bekliyor: 9 adımlı görev zinciri + ok + ödül |
@@ -126,7 +152,7 @@ Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (
 | T5 | Zabıtalar duvara toslayıp takılıyor | ✅ | Yan adım |
 | T6 | Düğmeler kötü yerde, kamera çok yakın | ✅ | |
 | T7 | Görsel olarak "dandik" his | 🟡 | Sürekli iyileştiriliyor; menü ve görsel kimlik ⏳ |
-| T8 | Ara ara takılma | 🟡 | Gölge/sis ayarı yapıldı; telefonda ölçülecek |
+| T8 | Ara ara takılma | ✅ | A3–A5 testinde akıcı (Y21) |
 
 ## Önceki konsept kararları
 | # | İstek | Durum |
