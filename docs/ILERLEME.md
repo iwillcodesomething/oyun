@@ -76,3 +76,19 @@ Adımlar:
 - [x] Heykel (dikilir/devrilir), korumalar, TV kulesi yazısı
 - [x] HUD: takipçi sayısı, kenar okları
 - [x] Test (307), görsel kontrol, APK (build/absurdiye-3a1b-arm64.apk), form (docs/test/SPRINT3A1-TEST.md güncellendi) → DUR, kullanıcı testi bekleniyor
+
+## Aktif iş: A2 · Kontrol + araç (2026-11-27, onaylı)
+Kapsam: docs/ISTEKLER.md "Yol haritası sırası" 1–6 (U1, R18, R19, U5, T2, T8).
+Tasarım kararları (Claude):
+- R18: Ekran yönü sensöre bağlı (dikey/yatay). 3D SubViewport ekran boyutu değişince yeniden boyutlanır; paneller yatayda ortalanıp genişlik sınırlanır.
+- R19: POV'da dikeyde yatay görüş açısı sabitlenir (KEEP_WIDTH, ~85°), yatayda dikey 70°. POV'da takipçiler arkana dizilir. Sağ ortada radar (saray, polis, tank, botlar, binilebilir araçlar).
+- U1: Joystick tabanı her zaman görünür; düğme vuruş alanı büyük; TP kamerası dokunulmadığında hareket yönünün arkasına yavaşça döner; fırlatmada otomatik nişan (öndeki 18 m'lik konide en yakın hedef).
+- U5: Park etmiş arabalara, polis arabasına ve tanka "BİN". Sürüş: joystick yönüne dön ve hızlan (mobilde en kolay); ters yöne çekince geri vites. Araçla çarpılan yaya devrilir, binaya çarpmak hasar verir. Tankta ana düğme "ATEŞ" (karpuz topu). Başkan olunca saraya "BAŞKAN TANKI" gelir.
+- T2: Polis arabaları araçla kovalamaca; tank AI de binaları yıkar (yapıldı).
+- T8: HUD'da küçük FPS göstergesi (telefonda ölçüm için).
+Adımlar:
+- [ ] Yön (dikey/yatay) + SubViewport yeniden boyutlama + panel yerleşimi
+- [ ] POV görüş açısı + takipçi dizilişi + radar
+- [ ] Kontrol: joystick tabanı, kamera geri dönüşü, otomatik nişan, FPS
+- [ ] Araçlar: bin/in, araba sürüşü, polis arabası ve tank kaçırma, tank ateşi, başkan tankı
+- [ ] Test, görsel kontrol (dikey + yatay), APK, docs/test/A2-TEST.md → DUR
