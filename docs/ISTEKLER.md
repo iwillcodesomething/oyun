@@ -1,0 +1,45 @@
+# Kullanıcı istekleri takip listesi
+
+Her istek tek satır, durumuyla. Yeni istek gelince buraya eklenir; sprint sonunda kullanıcıya bu liste gösterilir.
+Durum: ✅ yapıldı · 🟡 kısmen · 🔨 şimdi yapılıyor · ⏳ planlı (hangi aşama)
+
+## Revizyon mesajı (2026-11-27): yönetim, darbe, kurumlar
+| # | İstek (kullanıcının sözleriyle) | Durum | Not |
+|---|---|---|---|
+| R1 | Darbe yapabilme seçeneği | ✅ | 3A.1: saray halkasını 20 sn tut; takipçiler hızlandırır (3A.1b) |
+| R2 | Rejime göre haritalar: monarşi, demokrasi, sosyalizm (daha fazla olabilir) | 🟡 | Yalnızca demokrasi var. Monarşi ve sosyalizm ⏳ 3A.3 |
+| R3 | Herkes yönetici olabilsin | ✅ | Oyuncu ve 7 bot |
+| R4 | Belli aralıklarla seçim (ör. 5 dk), aktif olmayan kaçırır | ✅ | 5 dk; hapisteki oy veremez |
+| R5 | Yeterince kargaşa çıkarınca aday olabilme | ✅ | Kaos → izlenme → nüfuz ≥ 40 |
+| R6 | Darbe yapmayı deneyebilme | ✅ | Nüfuz ≥ 70 |
+| R7 | Yönetici 3 kişiyi şafak operasyonuyla alıp 30 sn hapsedebilsin | ✅ | 90 sn bekleme; 6+ takipçi "halk engelledi" |
+| R8 | Mal varlığına kayyum atayabilsin | ✅ | Paranın yarısı, 60 sn gelir ve nüfuz cezası |
+| R9 | Kayyumlara talimat paneli: yasakladığı ürünleri almayı yasaklasın | ⏳ 3A.2 | Çarşı ve ürünler gerekiyor |
+| R10 | Yönetim dışında başka kurumlar; insanlar içine girip çalışabilsin | ⏳ 3A.2 | Karakol (polis ol), TV kanalı, belediye, çarşı |
+| R11 | Binalar ve insanlar otomatik yeniden doğsun (Minecraft benzeri, bloklu olması şart değil) | 🔨 | İnsanlar ✅ (3A.1b). Binalar yıkılabilir ve yeniden kurulur: şimdi |
+| R12 | Oyun mekaniği artırılabilir olsun | 🟡 | Modüler yapı (politika, bot, eşya ayrı); yeni yasa/kurum eklemek tek tablo |
+| R13 | POV görüş seçeneği | 🔨 | Birinci şahıs kamera: şimdi |
+| R14 | Online olsun, bot ekleme seçeneği | 🟡 | Botlar ✅. Online ⏳ 3B (bedava: oyuncu barındırmalı oda) |
+| R15 | Sunucu bedava olsun (Firebase, Vercel vb.) | ⏳ 3B | Firebase/Supabase lobi + telefon sunucu; sonra Oracle Always Free |
+| R16 | Gerçek değil, hayali ülke | ✅ | Absürdiye Cumhuriyeti |
+| R17 | Aklımdaki büyük kalıcı şehir (MMO) | ⏳ 3C | Oracle Always Free üzerinde deneme |
+
+## Kural Dışı 3D testi (2026-11-27)
+| # | İstek / geri bildirim | Durum | Not |
+|---|---|---|---|
+| T1 | Zabıtadan kaçılamıyor, hep daha hızlı | ✅ | 5,0 m/sn, oyuncu 8,0; takipçiler zabıtayı devirir |
+| T2 | Polis arabası sadece kovalıyor, tank etki uyandırmadı | 🟡 | Tank binaları yıkacak (R11 ile şimdi). Polis davranış çeşitliliği ⏳ |
+| T3 | Vatandaşlar sadece NPC gibi dolaşıyor | 🟡 | Takipçi kalabalığı ✅; olaya göre farklı tepki ⏳ |
+| T4 | Neyin videosunu çektiğine göre değişsin | ⏳ 3A.2 | Video türüne göre tepki (alkış, kaçış, öfke) |
+| T5 | Zabıtalar duvara toslayıp takılıyor | ✅ | Yan adım |
+| T6 | Düğmeler kötü yerde, kamera çok yakın | ✅ | |
+| T7 | Görsel olarak "dandik" his | 🟡 | Sürekli iyileştiriliyor; menü ve görsel kimlik ⏳ |
+| T8 | Ara ara takılma | 🟡 | Gölge/sis ayarı yapıldı; telefonda ölçülecek |
+
+## Önceki konsept kararları
+| # | İstek | Durum |
+|---|---|---|
+| K1 | Absürtlük ana tema; tank, polis gibi abartılar | ✅ |
+| K2 | 3D | ✅ |
+| K3 | Kurulu GitHub skill'lerini kullan | ✅ (her adımda yükleniyor; kurulu olmayanlar not edildi) |
+| K4 | Yapılanları GitHub'a yaz | ✅ (docs/ILERLEME.md + bu dosya) |
