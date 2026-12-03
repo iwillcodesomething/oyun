@@ -1,5 +1,24 @@
 # Kullanıcı istekleri takip listesi
 
+## MODERATÖR EMRİ #2 · Özellik dondurma + görsel yeniden doğuş (2026-12-03)
+Kullanıcı (A6.2): "Hâlâ çok sıkıcı. Grafikler hiç gerçekçi değil, dandik görünüyor." (5. kez eğlence 1–2)
+| # | Karar / istek | Durum |
+|---|---|---|
+| G1 | ÖZELLİK DONDURMA: B2, A7, C ve tüm yeni sistemler durdu; mevcut sistemlere ekleme yok | 📌 kural |
+| G2 | Harici API/sunucu yok: Supabase/Firebase (R15, D6) iptal; asset-gen yasak; online yalnız mevcut B1 | 📌 kural · D6 ❌ |
+| G3 | Çekirdek = gerçekçi parçalanan yıkım; siyaset yalnız arka plan/mizah | 🔨 |
+| G4 | Alan: elle kurulmuş TEK MEYDAN (~120×120 m), yoğun, her köşede kırılacak şey | 🔨 |
+| G5 | Görsel: yarı gerçekçi. Mobile (Vulkan) + OpenGL yedeği; S25+'ta FPS ölç | 🔨 |
+| G6 | Işık: gölgeli güneş, Poly Haven HDRI, ACES/AgX, hafif glow, LightmapGI (baked) | 🔨 |
+| G7 | Asset: Kenney kutu modelleri kalkar; Poly Haven + ambientCG CC0 PBR (taş kaldırım, sıva, cam, metal, ahşap) | 🔨 |
+| G8 | Karakter: kutu insan yok; CC0 gerçekçi oranlı model; bulunamazsa 2–3 seçenek görüntüyle sunulur; lisanslar CREDITS.md | 🔨 |
+| G9 | Yıkım: bina/tezgâh/araç önceden parçalanmış; toz, cam kırığı, kıvılcım; CC0 gerçek sesler; sarsıntı/flaş kapalı | 🔨 |
+| G10 | HUD: en fazla 3 kalıcı öğe (joystick, ana eylem, skor); gerisi MENÜ | 🔨 |
+| G11 | İlk 10 sn: ilk dokunuşta gösterişli yıkım; rehber ve görev zinciri yok | 🔨 |
+| G12 | GÖRSEL KAPI: APK'dan önce 1080×2340'ta 4 görüntü (önce/sonra ×2 + yıkım anı ×2) → DUR, "görsel onay" beklenir | ⏳ |
+| G13 | Teslim (onay sonrası): tek APK ARM64, 2 soruluk form (grafik dandik mi? bir tur daha?) → DUR | ⏳ |
+| G14 | Yasak: yeni sistem/panel/görev zinciri, kapsam büyütme (yeni istek → "dondurma sonrası" + moderatöre sor), Kenney kutu, düz renk doku, dokusuz yol | 📌 kural |
+
 ## Absürdiye'ye dönüş (2026-12-03)
 | # | İstek | Durum |
 |---|---|---|

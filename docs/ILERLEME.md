@@ -240,3 +240,12 @@ Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/
   - A (D9): kaos yönetmeni 2 sn'de bir oyuncunun yakınından bir bota eylem verir (40 m'den uzaksa 15–25 m yakına gelir). Hedef: oyuncunun 30 m çevresinde bota en yakın olan. İsyancı: araba devirir / fişek atar; siyasetçi: miting baskını (başka bota saldırır, misilleme gelir); polis: son 12 sn'de kaos çıkaran botu kovalar ve gözaltına alır. Ölçüm (tests/olc_kaos.gd): 30 sn'de 10 eylem.
   - B (D10): tohum yerine daha sağlam yol seçildi: host her eşyaya ağ kimliği verir, katılımda tam eşya listesi gider (dinamik doğan eşyalar da kapsanır). İstemcide eşyalar kinematik kukla; host hareketli eşyaları 10/sn yayınlar (istemci başına en yakın 40, 150 m). İstemcinin itme/devirme/patlama itkisi niyet olarak host'a gider. Tutma ve sürmede sahiplik istemciye geçer, bırakınca 2,5 sn sonra host'a döner. Bina hasarı ve patlama/fişek/devirme/kavga olayları herkese yayılır.
   - Ağ testi: 36 kontrol geçti, 0 kaldı (yeni 12: eşya listesi, host devirmesi istemcide, istemci itmesi host'ta, tutulan eşya, bina yıkımı iki yönlü, fişek olayı, bot kaosu).
+
+## Aktif iş: A7-G görsel yeniden doğuş + yıkım çekirdeği (MODERATÖR EMRİ #2, 2026-12-03)
+Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaternius, OpenGameArt eklendi; lavapipe (Vulkan yazılım) kuruldu → Mobile renderer görüntüsü ve LightmapGI pişirme konteynerde.
+- [ ] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
+- [ ] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık, LightmapGI
+- [ ] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
+- [ ] HUD ≤3 öğe + MENÜ
+- [ ] Mobile renderer + OpenGL yedeği
+- [ ] GÖRSEL KAPI: 4 görüntü → DUR
