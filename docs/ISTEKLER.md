@@ -17,6 +17,7 @@ Kullanıcı (A6.2): "Hâlâ çok sıkıcı. Grafikler hiç gerçekçi değil, da
 | G11 | İlk 10 sn: ilk dokunuşta gösterişli yıkım; rehber ve görev zinciri yok | 🔨 |
 | G12 | GÖRSEL KAPI: APK'dan önce 1080×2340'ta 4 görüntü (önce/sonra ×2 + yıkım anı ×2) → DUR, "görsel onay" beklenir | ⏳ |
 | G13 | Teslim (onay sonrası): tek APK ARM64, 2 soruluk form (grafik dandik mi? bir tur daha?) → DUR | ⏳ |
+| G15 | Kullanıcı: saat 19:00 için devam hatırlatıcısı + her tetiklenişte 5 sa 15 dk sonrasına yenisini kur (zincir) | ✅ kuruldu (kural DEVIR-PROMPT başında) |
 | G14 | Yasak: yeni sistem/panel/görev zinciri, kapsam büyütme (yeni istek → "dondurma sonrası" + moderatöre sor), Kenney kutu, düz renk doku, dokusuz yol | 📌 kural |
 
 ## Absürdiye'ye dönüş (2026-12-03)

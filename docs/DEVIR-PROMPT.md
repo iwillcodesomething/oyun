@@ -1,3 +1,5 @@
+> **HATIRLATICI KURALI (kullanıcı, 2026-12-03):** Devam hatırlatıcısı (send_later) her tetiklendiğinde çalışmaya başlamadan ÖNCE 5 saat 15 dk sonrası için aynı hatırlatıcıyı yeniden kur (zincir; limit bitse de iş sürer). İş tamamen bitip DUR noktasına gelindiğinde zinciri sil.
+
 # Yeni sohbet için devir prompt'u (2026-12-03) · AKTİF: Absürdiye A6.2 test bekliyor (A6.1 + B1 dahil)
 
 > **Güncel (A6.2):** Kullanıcı B1'i test etmeden A6.2'ye geçti (D8). A6.2: bot kaos yönetmeni (D9) + ortak kaos online (D10). APK `build/absurdiye-a62-arm64.apk`, form `docs/test/A62-TEST.md` (B1 soruları dahil). Ağ testi 36/36.
