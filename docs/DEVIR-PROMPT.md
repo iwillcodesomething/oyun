@@ -1,3 +1,11 @@
+# Yeni sohbet için devir prompt'u (2026-12-03) · AKTİF: Absürdiye A6.1 + B1 test bekliyor
+
+> **Durum (2026-12-03):** Proje yeniden açıldı; ana proje Absürdiye (game/). ODA ve ÖFKE prototipleri arşivde.
+> - Son sprint: A6.1 (sarsıntı/flaş kapalı, düşük grafik, ulaşım ×8 ve ~6 sn bekleme, rakip botlar) + B1 (yerel ağ online oda, `game/modules/sokak/sokak_net.gd`). ISTEKLER D1–D7.
+> - Kullanıcı testi bekleniyor: `build/absurdiye-b1-arm64.apk`, form `docs/test/B1-TEST.md`. "Sor" denince formu AskUserQuestion ile sor.
+> - Kullanıcının 1 telefonu var, bilgisayarı yok: online akış `scripts/test-net.sh` (1 host + 2 istemci) ile konteynerde doğrulanır.
+> - Sıradaki aday: B2 (internet üzerinden oda) yalnızca B1 eğlenceli çıkarsa (D6). Onaysız yeni aşamaya geçme.
+
 # Yeni sohbet için devir prompt'u (2026-11-27) · PROJE BEKLEMEDE
 
 > **Durum (2026-11-27):** Kullanıcı kararıyla proje **beklemede** ("Burada dur").

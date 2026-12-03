@@ -4,9 +4,9 @@
 | # | İstek | Durum |
 |---|---|---|
 | D1 | "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme" → ODA/ÖFKE bırakıldı, Absürdiye (A6) yeniden ana proje | ✅ |
-| D2 | Sıradaki: B (online oda) + A6.1 (A6 bulgularını düzelt) birlikte | 🔨 onaylı |
-| D4 | A6.1: sarsıntı/flaş varsayılan kapalı (S6, S12); ulaşım ×8 hızlanma + bekleme ≤10 sn (S8); düşük grafik modu + chunk süre sınırı (S9); botlar rakip (aday, darbe, şafak operasyonu ve kayyum oyuncuya, ona karşı kanun; "SANA KARŞI" göstergesi) (S14) | 🔨 |
-| D5 | B1: yerel ağ (aynı Wi‑Fi) online oda, oda kodu, boş koltuğa bot; seçim/darbe/operasyon/kayyum senkron; doğrulama konteynerde iki istemci bot | 🔨 |
+| D2 | Sıradaki: B (online oda) + A6.1 (A6 bulgularını düzelt) birlikte | ✅ test bekliyor (absurdiye-b1-arm64.apk, docs/test/B1-TEST.md) |
+| D4 | A6.1: sarsıntı/flaş varsayılan kapalı (S6, S12); ulaşım ×8 hızlanma + bekleme ≤10 sn (S8); düşük grafik modu + chunk süre sınırı (S9); botlar rakip (aday, darbe, şafak operasyonu ve kayyum oyuncuya, ona karşı kanun; "SANA KARŞI" göstergesi) (S14) | ✅ test bekliyor · ölçüm: bekleme ort. 6,0 sn / en çok 7,3 sn; chunk ≤1 ms → asıl takılma hit-stop + gölge; düşük grafik otomatik geçişli |
+| D5 | B1: yerel ağ (aynı Wi‑Fi) online oda, oda kodu, boş koltuğa bot; seçim/darbe/operasyon/kayyum senkron; doğrulama konteynerde iki istemci bot | ✅ test bekliyor · ağ testi 1 host + 2 istemci: 24/24; oda kodu = IP son iki hane; sınır: eşya/trafik/kalabalık yerel |
 | D6 | B2: internet üzerinden oda (Supabase eşleştirme, kullanıcı hesabı gerekir) → B1 eğlenceli çıkarsa | ⏳ |
 | D7 | Bilgisayar yok: kullanıcı tek telefonda botlu mod + oda açma ekranını test eder | 📌 |
 | D3 | Test imkânı: yalnızca kullanıcı, 1 telefon | 📌 online test için ikinci istemci gerekli |
