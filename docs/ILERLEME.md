@@ -243,9 +243,32 @@ Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/
 
 ## Aktif iş: A7-G görsel yeniden doğuş + yıkım çekirdeği (MODERATÖR EMRİ #2, 2026-12-03)
 Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaternius, OpenGameArt eklendi; lavapipe (Vulkan yazılım) kuruldu → Mobile renderer görüntüsü ve LightmapGI pişirme konteynerde.
-- [ ] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
+- [x] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
 - [ ] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık, LightmapGI
 - [ ] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
 - [ ] HUD ≤3 öğe + MENÜ
 - [ ] Mobile renderer + OpenGL yedeği
 - [ ] GÖRSEL KAPI: 4 görüntü → DUR
+
+### DURAKLATILDI (2026-12-03, kullanıcı: "şimdilik nerede kaldığını not et toparla, ben diyene kadar devam etme")
+Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.
+
+**Bitti**
+- Ortam: ağ kuralına api.polyhaven.com, dl.polyhaven.org, ambientcg.com, quaternius.com, opengameart.org eklendi (kullanıcı onaylı). Konteynere lavapipe (mesa-vulkan-drivers), blender 4.0.2, python3-numpy kuruldu (yeni konteynerde yeniden kurulmalı: `apt-get install -y mesa-vulkan-drivers vulkan-tools blender python3-numpy`).
+- Varlıklar `game/assets/cc0/` (CREDITS.md'de): HDRI palermo_square 2k; 12 PBR doku (1k); 20 Poly Haven modeli; Quaternius UAL1 manken (animasyonlar: Walk, Sprint, Death01, Idle, Hit_Chest…); OpenGameArt Panzer III (CC0; run-chisel tankı CC0 DEĞİL → kullanılmadı); OpenGameArt CC0 gerçek sesler (kırılma/düşme/cam/metal/ahşap/patlama/kalabalık).
+- Önceden parçalanmış varlıklar (Blender Cell Fracture, betik `scripts/frac_uret.py`): panel_duvar_0..2, panel_pencere_0..1 (1,5×1,5×0,3 m, iç yüz malzemesi "ic"), araba_butun/araba_kirik (covered_car), heykel_butun/heykel_kirik (×12 ölçekli), tank.glb (Plane_000 taret, Plane_004 gövde; 2 m → oyunda ×2,9). İndirici: `scripts/polyhaven_indir.py`.
+- HDRI güneşi: Blender piksel (1176, 721)/2048×1024 → yükseklik ~37°; yatay açı Godot'ta görüntüyle doğrulanacak.
+- Kod (YARIM, henüz main'e bağlı değil): `game/modules/meydan/`
+  - `meydan_varlik.gd`: ORM PBR malzeme (nesne uzayı triplanar), cam malzemesi, parça kütüphanesi (`parcali()` → parçalar + birleşik "butun" mesh + konveks şekiller), duman dokusu.
+  - `meydan_bina.gd`: panel binası (ön+2 yan cephe, duvar/pencere/kepenk, MultiMesh, panel başına çarpışma kutusu, `vur()`, destek zinciri, %35 altı zeminde `cok()`, döşeme/çatı düşürme, nişan noktası).
+  - `meydan_tank.gd`: CharacterBody3D tank (joystick sürüş, taret nişanı, ATEŞ, eşya itme, hızlı çarpmada panel kırma).
+  - `meydan_insan.gd`: UAL manken NPC (yürü/kaç/yığıl, kıyafet tonu).
+  - `meydan_hud.gd`: 3 kalıcı öğe (joystick, ATEŞ, skor→MENÜ), geçici manşet, MENÜ (yeniden kur, grafik, sarsıntı/flaş, FPS+renderer).
+
+**Sıradaki (devam edince)**
+1. `meydan_module.gd` (RoundModule): SubViewport dünya; WorldEnvironment (PanoramaSky palermo HDRI, ambient/reflection sky, ACES ya da AgX, hafif glow); gölgeli güneş; zemin (cobblestone), çevre yol (asphalt_02), kaldırım (rectangular_paving), bordür; 120×120 m elle yerleşim (kuzey/doğu/batı/güney bina sıraları, ortada heykel kaidesi, tezgâhlar, arabalar, lambalar, banklar, saksılar, çöp, sandık, propan tüpü); NPC 14–16; tank güneyde kuzeydeki "BELEDİYE" binasına dönük; mermi + ışın testi; `patlama()` (bina vur, eşya itkisi, araba/heykel parçalama, insanlara haber, ışık parlaması, ateş/toz/kıvılcım/cam parçacıkları, ses); parça bütçesi (aktif ≤200, uyuyan → dondur); puan; 150 sn tur. Modülün çağırdığı fonksiyonlar: parca_dok, cam_kir, serbest_birak, dosemeyi_dusur, toz_bulutu, ses, mansette, puan_ekle, carpti, mermi_at, insan_dustu, ates_bas, sure_metni, yeniden_kur, grafik_ayarla, renderer_adi, his_acik, dusuk_grafik, puan, atis_sayisi, tank.
+2. İlk atış garantili gösterişli çöküş (ilk mermi büyük yarıçap + belediye binası çöker); siyaset yalnız pankart/heykel plaketi/manşet mizahı.
+3. `scenes/main.gd`: "meydan" modülü + meydan ise menüsüz doğrudan tur başlat. `project.godot`: renderer mobile + `rendering_device/fallback_to_opengl3=true`, `[prototip] module="meydan"` (geri alındı; yarım modül uygulamayı bozmasın diye). build-apk.sh: meydan varyantı, mobile.
+4. Doku içe aktarma: `assets/cc0/tex/**/*.jpg.import` → mipmaps açık, `*_nor_gl_*` için compress/normal_map=1.
+5. LightmapGI pişirme denemesi (editör + lavapipe; başarısızsa dürüstçe bildir).
+6. Görsel kapı: `tests/shot_meydan.gd` ile 1080×2340'ta 4 görüntü (aynı açıdan önce/sonra ×2 + yıkım anı ×2) → gönder → DUR. "görsel onay" gelmeden APK yok.

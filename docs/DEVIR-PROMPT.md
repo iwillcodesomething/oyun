@@ -1,3 +1,5 @@
+> **DURUM (2026-12-03): A7-G DURAKLATILDI — kullanıcı "ben diyene kadar devam etme" dedi.** Kaldığın yer: docs/ILERLEME.md en alttaki "DURAKLATILDI" bölümü. Zincir hatırlatıcı silindi; kullanıcı "devam" demeden kod yazma.
+
 > **HATIRLATICI KURALI (kullanıcı, 2026-12-03):** Devam hatırlatıcısı (send_later) her tetiklendiğinde çalışmaya başlamadan ÖNCE 5 saat 15 dk sonrası için aynı hatırlatıcıyı yeniden kur (zincir; limit bitse de iş sürer). İş tamamen bitip DUR noktasına gelindiğinde zinciri sil.
 
 # Yeni sohbet için devir prompt'u (2026-12-03) · AKTİF: Absürdiye A6.2 test bekliyor (A6.1 + B1 dahil)
