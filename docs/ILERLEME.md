@@ -231,3 +231,9 @@ Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1
   - B1 sınırı: eşyalar, trafik, NPC kalabalığı her telefonda yerel (senkron değil).
   - B1 arayüz: MENÜ → ONLINE ODA (ODA AÇ · ODAYA KATIL tuş takımı · oyuncu listesi · ODAYI KAPAT/AYRIL); oyunda alt ortada yeşil "ONLINE · n KİŞİ · KOD" çipi. Android izinleri: INTERNET, ağ durumu, Wi-Fi durumu.
   - Telefon doğrulaması (1080x2340, dpi 505, tests/shot_b1.gd): GEÇTİ. Bekleme ortalama 6,0 sn / en çok 7,3 sn (16 durak); sarsıntı varsayılan kapalı; rakip seçildi. Tam ekran renk flaşı da FLAŞ ayarına bağlandı. Görüntüler: docs/test/b1/.
+
+## Aktif iş: A6.2 kaos turu (2026-12-03, onaylı A + B, TEK SEFERDE)
+Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/A62-TEST.md + ISTEKLER → DUR.
+- [ ] A: bot kaos davranışları (devir, fişek, itişme, miting baskını, polis↔isyancı)
+- [ ] B: tohum paylaşımı + eşya senkronu + olay yayını + istemci itme/fırlatma niyeti
+- [ ] Doğrulama: ağ testine ortak kaos kontrolleri, telefon görüntüleri, APK, form → DUR
