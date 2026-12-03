@@ -64,3 +64,18 @@ Türkçe karakterlerin (ğ, ş, ı, İ) tamamını içerdiği doğrulandı. ROAD
 | `assets/fonts/BarlowCondensed-Bold.ttf` | Barlow Condensed (The Barlow Project Authors) | SIL OFL 1.1 (`BarlowCondensed-OFL.txt`) | github.com/google/fonts (ofl/barlowcondensed) |
 
 İkisinde de Türkçe karakterlerin (ğ, ş, ı, İ, ç, ö, ü) tamamı doğrulandı.
+
+## A7-G · Meydan (yarı gerçekçi) varlıkları — hepsi CC0 1.0
+
+| Varlık | Kaynak | Lisans | Konum |
+|---|---|---|---|
+| HDRI gökyüzü `palermo_square` (2k) | Poly Haven — polyhaven.com/a/palermo_square | CC0 | `game/assets/cc0/hdri/` |
+| PBR dokular (1k: renk, normal GL, ARM): cobblestone_floor_04, asphalt_02, rectangular_paving, painted_plaster_wall, grey_plaster, plastered_stone_wall, clay_roof_tiles, brick_wall_001, brown_planks_05, green_metal_rust, fabric_pattern_05, concrete_floor_painted | Poly Haven — polyhaven.com/textures | CC0 | `game/assets/cc0/tex/` |
+| Modeller (1k glTF): street_lamp_01, fire_hydrant, metal_trash_can, painted_wooden_bench, wooden_crate_01, plastic_crate_01, wooden_barrels_01, barrel_03, propane_tank, planter_box_01, potted_plant_01, concrete_road_barrier, utility_box_01, outdoor_table_chair_set_01, rollershutter_door, rollershutter_window_01, food_apple_01, bananas, water_manhole_cover, trashbag | Poly Haven — polyhaven.com/models | CC0 | `game/assets/cc0/models/` |
+| Parçalı araba ve heykel (covered_car, horse_statue_01'den Blender Cell Fracture ile önceden parçalandı) | Poly Haven | CC0 | `game/assets/cc0/frac/` |
+| Duvar / pencere panelleri (Blender'da üretildi, Cell Fracture) | bu proje | CC0 | `game/assets/cc0/frac/panel_*.glb` |
+| Tank "Panzerkampfwagen III" (amblem yok; boyalı metal PBR ile giydirildi) | OpenGameArt — opengameart.org/content/panzerkampfwagen-iii | CC0 | `game/assets/cc0/frac/tank.glb` |
+| Karakter: Universal Animation Library (UAL1_Standard, animasyonlu manken) | Quaternius — quaternius.com/packs/universalanimationlibrary.html (ayna: github.com/series-ai/jam-ready-assets) | CC0 | `game/assets/cc0/karakter/` |
+| Sesler: kırılma/düşme/çarpma (bfh1_*) | OpenGameArt — "75 CC0 breaking / falling / hit sfx" | CC0 | `game/assets/cc0/ses/` |
+| Sesler: explosion, shot_01/02, machine_01 | OpenGameArt — "100 CC0 SFX" | CC0 | `game/assets/cc0/ses/` |
+| Ses: crowd_shouting | OpenGameArt — "Crowd Shouting/Speaking Ambience" | CC0 | `game/assets/cc0/ses/` |
