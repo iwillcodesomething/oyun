@@ -42,6 +42,13 @@ var _prev_vel := Vector3.ZERO
 var _mesh_root: Node3D
 var _half := Vector3.ONE * 0.2
 var _born_ms := 0
+## A6.2 · D10 ortak kaos: host'un verdiği kimlik; istemcide kukla eşya host konumunu izler.
+var net_id := -1
+var ag_kukla := false
+var ag_hedef := Transform3D.IDENTITY
+var _ag_ilk := true
+## İstemcide kukla eşyaya uygulanan itme host'a gider (sokak_net atar).
+static var ag_it_cb: Callable
 
 
 static func model(path: String) -> PackedScene:
@@ -127,6 +134,13 @@ func height() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if ag_kukla:
+		if _ag_ilk:
+			_ag_ilk = false
+			global_transform = ag_hedef
+		else:
+			global_transform = global_transform.interpolate_with(ag_hedef, minf(1.0, delta * 15.0))
+		return
 	_prev_vel = linear_velocity
 	if driven:
 		_drive(delta)
@@ -139,6 +153,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(other: Node) -> void:
+	if ag_kukla:
+		return
 	var other_vel := Vector3.ZERO
 	if other is RigidBody3D:
 		other_vel = (other as RigidBody3D).linear_velocity
@@ -251,3 +267,27 @@ func _set_drive_physics(on: bool) -> void:
 	pm.friction = 0.05 if on else 0.8
 	pm.bounce = 0.15 if on else 0.1
 	physics_material_override = pm
+
+
+## İtme: istemcide kukla eşyaysa host'a niyet olarak gider, değilse doğrudan uygulanır.
+func it(imp: Vector3, tork := Vector3.ZERO) -> void:
+	if ag_kukla:
+		if ag_it_cb.is_valid(): ag_it_cb.call(self, imp, tork)
+		return
+	sleeping = false
+	apply_central_impulse(imp)
+	if tork != Vector3.ZERO:
+		apply_torque_impulse(tork)
+
+
+## Ağ kuklası yap / bırak (istemci).
+func kukla_ol(acik: bool) -> void:
+	ag_kukla = acik
+	_ag_ilk = true
+	ag_hedef = global_transform
+	if acik:
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+	else:
+		freeze = false
+		sleeping = false

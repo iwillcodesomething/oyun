@@ -32,6 +32,20 @@ var _konum_t := 0.0
 var _delta_t := 0.0
 var _taban := {}                 # istemci: son onaylı nufuz/para/pop
 var _isim_sayac := 1
+# A6.2 · D10 ortak kaos
+const PROP_XF_ARALIK := 0.1
+const PROP_EN_FAZLA := 40
+const PROP_GORUS := 150.0
+const SAHIP_BIRAK_SN := 2.5
+var props_by_id := {}            # net_id → SokakProp
+var _prop_sayac := 0
+var _prop_t := 0.0
+var _son_xf := {}                # host: pid → {net_id: Vector3}
+var sahipler := {}               # host: net_id → seat (istemcinin tuttuğu/sürdüğü eşya)
+var benim := {}                  # istemci: net_id → true (benim tuttuğum/sürdüğüm)
+var _it_birikim := {}            # istemci: net_id → [imp, tork]
+var _it_t := 0.0
+var olay_sayac := 0              # test: alınan ortak olay sayısı
 
 
 static func kur(m: SokakModule) -> SokakNet:
@@ -100,6 +114,8 @@ func oda_ac() -> bool:
 	mod.politics.actor(0)["name"] = "Oyuncu 1"
 	_isim_sayac = 1
 	_baglan_sinyaller()
+	for pr in mod.props:
+		if is_instance_valid(pr): prop_kaydet(pr as SokakProp)
 	print("NET host: oda açıldı kod=%s ip=%s" % [kod, yerel_ip()])
 	durum_degisti.emit()
 	return true
@@ -234,6 +250,8 @@ func _h_katil(_ad: String) -> void:
 	if mod.hud: mod.hud.toast("%s ODAYA KATILDI" % ad.to_upper(), Color(0.55, 1, 0.6))
 	_i_hosgeldin.rpc_id(pid, seat, ad)
 	_durum_gonder(pid)
+	_i_prop_liste.rpc_id(pid, _prop_listesi())
+	_son_xf[pid] = {}
 	durum_degisti.emit()
 
 
@@ -246,6 +264,10 @@ func _koltugu_bota_ver(pid: int) -> void:
 	a.erase("uzak")
 	a["is"] = y.get("is", "")
 	mod.politics.oylar_insan.erase(seat)
+	for id in sahipler.keys():
+		if int(sahipler[id]) == seat:
+			_sahip_birak_host(int(id), null, Vector3.ZERO, Vector3.ZERO)
+	_son_xf.erase(pid)
 	var b := mod._bot_node(seat)
 	if b: b.kukla_yap(false)
 	istemciler.erase(pid)
@@ -425,6 +447,10 @@ func _i_hosgeldin(seat: int, ad: String) -> void:
 	for b in mod.bots:
 		(b as SokakBot).kukla_yap(true)
 	_taban = {}
+	SokakProp.ag_it_cb = _it_niyet
+	if not mod.player.grabbed.is_connected(_tuttum):
+		mod.player.grabbed.connect(_tuttum)
+		mod.player.threw.connect(_firlattim)
 	print("NET istemci: hoş geldin koltuk=%d ad=%s" % [seat, ad])
 	if mod.hud: mod.hud.toast("ODAYA GİRDİN · %s" % ad.to_upper(), Color(0.55, 1, 0.6))
 	durum_degisti.emit()
@@ -515,6 +541,11 @@ func _tek_basina() -> void:
 			a.erase("uzak")
 	for b in mod.bots:
 		(b as SokakBot).kukla_yap(false)
+	for id in props_by_id:
+		var pr: SokakProp = props_by_id[id]
+		if is_instance_valid(pr): pr.kukla_ol(false)
+	benim.clear()
+	SokakProp.ag_it_cb = Callable()
 	durum = ""
 
 
@@ -541,6 +572,10 @@ func _process(delta: float) -> void:
 							continue
 						l2.append([takas(int(e[0]), seat), e[1], e[2], e[3]])
 					_i_konumlar.rpc_id(pid, l2)
+			_prop_t -= delta
+			if _prop_t <= 0.0 and not istemciler.is_empty():
+				_prop_t = PROP_XF_ARALIK
+				_prop_yayin()
 		"istemci":
 			var pol := mod.politics
 			pol.elapsed += delta
@@ -560,8 +595,313 @@ func _process(delta: float) -> void:
 						d[k] = f
 						_taban[k] = float(ben[k])
 				_h_delta.rpc_id(1, d, {"is": ben.get("is", ""), "ev": ben.get("ev", false)})
+			_prop_t -= delta
+			if _prop_t <= 0.0:
+				_prop_t = PROP_XF_ARALIK
+				_istemci_prop_gonder()
+			_it_t -= delta
+			if _it_t <= 0.0 and not _it_birikim.is_empty():
+				_it_t = 0.05
+				for id in _it_birikim:
+					_h_it.rpc_id(1, int(id), _it_birikim[id][0], _it_birikim[id][1])
+				_it_birikim.clear()
 
 
 func _exit_tree() -> void:
 	if multiplayer.multiplayer_peer and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		multiplayer.multiplayer_peer.close()
+
+
+
+# =================================================================================================
+# A6.2 · D10: ORTAK KAOS (eşya, bina, olay)
+# =================================================================================================
+## Host: eşyaya kimlik ver, sil/kırıl olayını bağla, istemcilere bildir.
+func prop_kaydet(p: SokakProp) -> void:
+	if p == null or p.net_id >= 0:
+		return
+	_prop_sayac += 1
+	p.net_id = _prop_sayac
+	props_by_id[p.net_id] = p
+	p.broke.connect(func(_x): p.set_meta("kirik", true))
+	p.tree_exiting.connect(func(): _prop_gitti(p))
+	for pid in istemciler:
+		_i_prop_ekle.rpc_id(pid, p.net_id, p.kind, p.global_transform)
+
+
+func _prop_gitti(p: SokakProp) -> void:
+	props_by_id.erase(p.net_id)
+	sahipler.erase(p.net_id)
+	if durum == "host":
+		for pid in istemciler:
+			_i_prop_sil.rpc_id(pid, p.net_id, p.has_meta("kirik"))
+
+
+func _prop_listesi() -> Array:
+	var out: Array = []
+	for id in props_by_id:
+		var p: SokakProp = props_by_id[id]
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			out.append([int(id), p.kind, p.global_transform])
+	return out
+
+
+func _prop_yayin() -> void:
+	var hareketli: Array = []
+	for id in props_by_id:
+		var p: SokakProp = props_by_id[id]
+		if is_instance_valid(p) and (not p.sleeping or p.ag_kukla or p.driven):
+			hareketli.append(p)
+	for pid in istemciler:
+		var seat := int(istemciler[pid]["seat"])
+		var gozu: Node3D = mod._bot_node(seat)
+		var merkez := gozu.global_position if gozu else Vector3.ZERO
+		var son: Dictionary = _son_xf.get(pid, {})
+		var aday: Array = []
+		for p in hareketli:
+			var pr := p as SokakProp
+			if int(sahipler.get(pr.net_id, -1)) == seat:
+				continue
+			var d := pr.global_position.distance_to(merkez)
+			if d > PROP_GORUS:
+				continue
+			if son.has(pr.net_id) and (son[pr.net_id] as Vector3).distance_to(pr.global_position) < 0.02 and not pr.ag_kukla:
+				continue
+			aday.append([d, pr])
+		aday.sort_custom(func(a, b): return a[0] < b[0])
+		var paket: Array = []
+		for k in mini(PROP_EN_FAZLA, aday.size()):
+			var pr2: SokakProp = aday[k][1]
+			paket.append([pr2.net_id, pr2.global_transform])
+			son[pr2.net_id] = pr2.global_position
+		_son_xf[pid] = son
+		if not paket.is_empty():
+			_i_prop_xf.rpc_id(pid, paket)
+
+
+## Host: olay yayını (patlama, fişek, devirme, kavga…). haric: kaynağı olan istemci.
+func olay_yay(tur: String, pos: Vector3, haric := -1) -> void:
+	for pid in istemciler:
+		if pid != haric:
+			_i_olay.rpc_id(pid, tur, pos)
+
+
+func bina_yay(i: int, dmg: float, at: Vector3) -> void:
+	for pid in istemciler:
+		_i_bina.rpc_id(pid, i, dmg, at)
+
+
+func _sahip_birak_host(id: int, xf: Variant, vel: Vector3, avel: Vector3) -> void:
+	sahipler.erase(id)
+	var p: SokakProp = props_by_id.get(id)
+	if p == null or not is_instance_valid(p):
+		return
+	if xf is Transform3D:
+		p.ag_hedef = xf
+		p.global_transform = xf
+	p.kukla_ol(false)
+	p.linear_velocity = vel
+	p.angular_velocity = avel
+
+
+@rpc("any_peer", "reliable")
+func _h_it(id: int, imp: Vector3, tork: Vector3) -> void:
+	if not multiplayer.is_server():
+		return
+	var seat := _seat_of(multiplayer.get_remote_sender_id())
+	var p: SokakProp = props_by_id.get(id)
+	if seat < 0 or p == null or not is_instance_valid(p) or sahipler.has(id):
+		return
+	var lim := p.mass * 25.0
+	p.touch(seat)
+	p.it(imp.limit_length(lim), tork.limit_length(lim * 3.0))
+
+
+@rpc("any_peer", "reliable")
+func _h_sahip(id: int, al: bool, xf: Transform3D, vel: Vector3, avel: Vector3) -> void:
+	if not multiplayer.is_server():
+		return
+	var seat := _seat_of(multiplayer.get_remote_sender_id())
+	var p: SokakProp = props_by_id.get(id)
+	if seat < 0 or p == null or not is_instance_valid(p):
+		return
+	if al:
+		if sahipler.has(id) and int(sahipler[id]) != seat:
+			return
+		sahipler[id] = seat
+		p.touch(seat)
+		p.kukla_ol(true)
+		p.ag_hedef = xf
+	elif int(sahipler.get(id, -1)) == seat:
+		_sahip_birak_host(id, xf, vel.limit_length(60.0), avel)
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _h_prop_xf(arr: Array) -> void:
+	if not multiplayer.is_server():
+		return
+	var seat := _seat_of(multiplayer.get_remote_sender_id())
+	for e in arr:
+		if int(sahipler.get(int(e[0]), -1)) == seat:
+			var p: SokakProp = props_by_id.get(int(e[0]))
+			if p and is_instance_valid(p): p.ag_hedef = e[1]
+
+
+@rpc("any_peer", "reliable")
+func _h_bina(i: int, dmg: float, at: Vector3) -> void:
+	if not multiplayer.is_server() or _seat_of(multiplayer.get_remote_sender_id()) < 0:
+		return
+	mod.ag_bina_uygula(i, clampf(dmg, 0.0, 200.0), at, false)
+
+
+@rpc("any_peer", "reliable")
+func _h_olay(tur: String, pos: Vector3) -> void:
+	if not multiplayer.is_server() or _seat_of(multiplayer.get_remote_sender_id()) < 0:
+		return
+	if not tur in ["patlama", "fisek", "devir", "kavga"]:
+		return
+	mod.ag_olay_oynat(tur, pos)
+	olay_yay(tur, pos, multiplayer.get_remote_sender_id())
+
+
+# --- İstemci tarafı ---------------------------------------------------------------------------------
+@rpc("any_peer", "reliable")
+func _i_prop_liste(arr: Array) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci":
+		return
+	# Elde ya da araçta yerel eşya varsa bırak; yerel eşyaları host'unkilerle değiştir
+	if mod.player.vehicle != null and mod.player.vehicle is SokakProp:
+		mod.toggle_vehicle()
+	if mod.player.held:
+		mod.player.held = null
+	for pr in mod.props:
+		if is_instance_valid(pr): (pr as Node).queue_free()
+	mod.props.clear()
+	props_by_id.clear()
+	benim.clear()
+	for e in arr:
+		_istemci_prop_yap(int(e[0]), String(e[1]), e[2])
+	print("NET istemci: %d eşya host'tan alındı" % arr.size())
+
+
+func _istemci_prop_yap(id: int, kind: String, xf: Transform3D) -> void:
+	var p := mod._add_prop(kind, xf.origin)
+	p.global_transform = xf
+	p.net_id = id
+	p.kukla_ol(true)
+	p.ag_hedef = xf
+	props_by_id[id] = p
+
+
+@rpc("any_peer", "reliable")
+func _i_prop_ekle(id: int, kind: String, xf: Transform3D) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci" or props_by_id.has(id):
+		return
+	_istemci_prop_yap(id, kind, xf)
+
+
+@rpc("any_peer", "reliable")
+func _i_prop_sil(id: int, kirik: bool) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci":
+		return
+	var p: SokakProp = props_by_id.get(id)
+	props_by_id.erase(id)
+	benim.erase(id)
+	if p == null or not is_instance_valid(p):
+		return
+	if mod.player.held == p:
+		mod.player.held = null
+	if kirik:
+		p.ag_kukla = false
+		p.shatter()
+	else:
+		p.queue_free()
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _i_prop_xf(arr: Array) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci":
+		return
+	for e in arr:
+		var p: SokakProp = props_by_id.get(int(e[0]))
+		if p and is_instance_valid(p) and p.ag_kukla and not benim.has(p.net_id):
+			p.ag_hedef = e[1]
+
+
+@rpc("any_peer", "reliable")
+func _i_bina(i: int, dmg: float, at: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci":
+		return
+	mod.ag_bina_uygula(i, dmg, at, true)
+
+
+@rpc("any_peer", "reliable")
+func _i_olay(tur: String, pos: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or durum != "istemci":
+		return
+	olay_sayac += 1
+	mod.ag_olay_oynat(tur, pos)
+
+
+## İstemci: kukla eşyaya itme → host'a (biriktirip 20/sn gönder).
+func _it_niyet(p: SokakProp, imp: Vector3, tork: Vector3) -> void:
+	if p.net_id < 0:
+		return
+	var e: Array = _it_birikim.get(p.net_id, [Vector3.ZERO, Vector3.ZERO])
+	_it_birikim[p.net_id] = [e[0] + imp, e[1] + tork]
+
+
+func olay_niyet(tur: String, pos: Vector3) -> void:
+	if durum == "istemci":
+		_h_olay.rpc_id(1, tur, pos)
+
+
+func bina_niyet(i: int, dmg: float, at: Vector3) -> void:
+	if durum == "istemci":
+		_h_bina.rpc_id(1, i, dmg, at)
+
+
+## Sahiplik: tutma, sürme. Bırakınca SAHIP_BIRAK_SN boyunca daha ben simüle ederim, sonra host.
+func sahip_al(p: SokakProp, dinamik: bool) -> void:
+	if durum != "istemci" or p == null or p.net_id < 0:
+		return
+	benim[p.net_id] = true
+	p.ag_kukla = false
+	if dinamik:
+		p.freeze = false
+		p.sleeping = false
+	_h_sahip.rpc_id(1, p.net_id, true, p.global_transform, Vector3.ZERO, Vector3.ZERO)
+
+
+func sahip_birak(p: SokakProp, gecikme := SAHIP_BIRAK_SN) -> void:
+	if durum != "istemci" or p == null or p.net_id < 0:
+		return
+	var id := p.net_id
+	get_tree().create_timer(gecikme).timeout.connect(func():
+		if durum != "istemci" or not is_instance_valid(p) or not benim.has(id):
+			return
+		if mod.player.held == p or mod.player.vehicle == p:
+			return
+		benim.erase(id)
+		_h_sahip.rpc_id(1, id, false, p.global_transform, p.linear_velocity, p.angular_velocity)
+		p.kukla_ol(true))
+
+
+func _tuttum(p: SokakProp) -> void:
+	sahip_al(p, false)
+
+
+func _firlattim(p: SokakProp) -> void:
+	sahip_birak(p)
+
+
+func _istemci_prop_gonder() -> void:
+	if benim.is_empty():
+		return
+	var paket: Array = []
+	for id in benim:
+		var p: SokakProp = props_by_id.get(id)
+		if p and is_instance_valid(p):
+			paket.append([int(id), p.global_transform])
+	if not paket.is_empty():
+		_h_prop_xf.rpc_id(1, paket)

@@ -109,7 +109,7 @@ func _physics_process(delta: float) -> void:
 			n.y = maxf(n.y, 0.15)
 			var spd := hv.length()
 			if spd > 1.5 and p.mass < 50.0:
-				p.apply_central_impulse(n.normalized() * spd * PUSH * minf(p.mass, 10.0) * 0.35)
+				p.it(n.normalized() * spd * PUSH * minf(p.mass, 10.0) * 0.35)
 				pushed.emit(p, spd)
 	if aim_dir != Vector3.ZERO:
 		var flat := Vector3(aim_dir.x, 0, aim_dir.z)

@@ -151,7 +151,7 @@ func _physics_process(delta: float) -> void:
 				push += Vector3.UP * p.mass * 5.0
 				p.apply_torque_impulse(fwd.cross(Vector3.UP) * -p.mass * 4.0)
 				crushed.emit(p)
-			p.apply_central_impulse(push * delta * 8.0)
+			p.it(push * delta * 8.0)
 	# Takılma: geri vites
 	if absf(_cur_speed) > 1.0 and Vector3(get_real_velocity().x, 0, get_real_velocity().z).length() < 0.6:
 		_stuck_t += delta
@@ -213,7 +213,7 @@ func _manual(delta: float) -> void:
 			if kind == "tank":
 				push += Vector3.UP * p.mass * 5.0
 				crushed.emit(p)
-			p.apply_central_impulse(push * delta * 8.0)
+			p.it(push * delta * 8.0)
 	_light_t += delta
 	for i in _lights.size():
 		(_lights[i] as Node3D).visible = driven and (int(_light_t * 6.0) % 2) == i

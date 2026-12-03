@@ -572,6 +572,8 @@ func _add_prop(kind: String, pos: Vector3, yaw: float = 0.0) -> SokakProp:
 	p.impact.connect(_on_prop_impact)
 	p.broke.connect(_on_prop_broke)
 	props.append(p)
+	if net != null and is_instance_valid(net) and net.durum == "host":
+		net.prop_kaydet(p)
 	return p
 
 
@@ -674,6 +676,7 @@ func _physics_process(delta: float) -> void:
 	# Politika: zaman, hapis, darbe (B1: istemcide durum host'tan gelir)
 	if not net_istemci():
 		politics.update(delta)
+	_kaos_yonetmen(delta)
 	_politics_frame(delta)
 	_crowd_frame(delta)
 	# Dans: her zaman şov (izlenme); günün yasası dans ise ×2 ve ısı
@@ -1172,6 +1175,7 @@ func _explode(shell: SokakProp) -> void:
 	var by_me := shell.by_player()
 	_mine = by_me
 	shell.queue_free()
+	ag_olay("patlama", pos)
 	_play("boom", 3.0, 0.1)
 	_trauma = 1.0
 	_burst(pos, Color(1.0, 0.55, 0.15), 40, 10.0, 0.5)
@@ -1183,7 +1187,7 @@ func _explode(shell: SokakProp) -> void:
 		if is_instance_valid(p) and p != shell:
 			var d := p.global_position - pos
 			if d.length() < 6.0:
-				p.apply_central_impulse((d.normalized() + Vector3.UP) * p.mass * (6.0 - d.length()) * 1.6)
+				p.it((d.normalized() + Vector3.UP) * p.mass * (6.0 - d.length()) * 1.6)
 	for n in npcs:
 		if (n as SokakNpc).global_position.distance_to(pos) < 5.0:
 			(n as SokakNpc).bonk(pos, 8.0)
@@ -1596,6 +1600,12 @@ func _make_building(bn: String, p: Vector3, yaw: float, awning: bool) -> void:
 
 
 func damage_building(i: int, dmg: float, at: Vector3) -> void:
+	# A6.2 · D10: istemcide bina hasarı host'a gider; host uygular ve herkese yayar
+	if net_istemci() and not _ag_uygula:
+		net.bina_niyet(i, dmg, at)
+		return
+	if net != null and is_instance_valid(net) and net.durum == "host" and i >= 0 and i < buildings.size() and not buildings[i]["down"]:
+		net.bina_yay(i, dmg, at)
 	var by_me := _mine
 	if i < 0 or i >= buildings.size() or _t < 2.0:
 		return
@@ -1747,6 +1757,7 @@ func toggle_vehicle() -> void:
 		if v is SokakProp:
 			(v as SokakProp).driven = false
 			(v as SokakProp).linear_damp = 0.4
+			if net_istemci(): net.sahip_birak(v as SokakProp, 2.0)
 		elif v is SokakVehicle:
 			(v as SokakVehicle).driven = false
 			(v as SokakVehicle).parked = true
@@ -1759,6 +1770,7 @@ func toggle_vehicle() -> void:
 		return
 	if nv is SokakProp:
 		var car := nv as SokakProp
+		if net_istemci(): net.sahip_al(car, true)
 		car.driven = true
 		car.linear_damp = 0.1
 		car.sleeping = false
@@ -2550,6 +2562,7 @@ func _give_item(u: String) -> void:
 
 
 func _firework(pos: Vector3) -> void:
+	ag_olay("fisek", pos)
 	_play("boom", 0.0, 0.2)
 	for c in [Color(1, 0.3, 0.3), Color(1, 0.85, 0.2), Color(0.3, 0.7, 1), Color(0.6, 1, 0.5)]:
 		_burst(pos + Vector3(randf_range(-1, 1), 4 + randf() * 3, randf_range(-1, 1)), c, 26, 9.0, 0.25)
@@ -3710,12 +3723,11 @@ func eylem(id: String) -> void:
 			var car := yakin_araba()
 			if car == null: return
 			car.touch(0)
-			car.sleeping = false
 			var side := (car.global_position - player.global_position)
 			side.y = 0
 			side = side.normalized() if side.length() > 0.1 else Vector3.RIGHT
-			car.apply_central_impulse(side * car.mass * 4.0 + Vector3.UP * car.mass * 5.5)
-			car.apply_torque_impulse(side.cross(Vector3.UP) * -car.mass * 9.0)
+			car.it(side * car.mass * 4.0 + Vector3.UP * car.mass * 5.5, side.cross(Vector3.UP) * -car.mass * 9.0)
+			ag_olay("devir", car.global_position)
 			_play("crunch", 0.0)
 			feedback("orta", car.global_position)
 
@@ -4108,3 +4120,181 @@ func _net_komut_satiri() -> void:
 func _exit_tree() -> void:
 	if net != null and is_instance_valid(net):
 		net.queue_free()
+
+
+
+# =================================================================================================
+# A6.2 · D9: Bot kaosu. Yönetmen 2,5 sn'de bir oyuncunun yakınından bir bota eylem verir.
+# =================================================================================================
+const KAOS_ARALIK := 2.0
+const KAOS_R := 45.0          # yönetmen bu yarıçaptaki hedefleri seçer
+var _kaos_t := 4.0
+var bot_kaos_sayac := {"devir": 0, "fisek": 0, "itis": 0, "kovala": 0}
+var bot_kaos_acik := true
+
+
+func _kaos_yonetmen(delta: float) -> void:
+	if not bot_kaos_acik or net_istemci() or in_house or _tut >= 0 or politics.actors.size() == 0:
+		return
+	_kaos_t -= delta
+	if _kaos_t > 0.0:
+		return
+	_kaos_t = KAOS_ARALIK
+	var pp := player.global_position
+	var adaylar: Array = bots.filter(func(b): return is_instance_valid(b) and (b as SokakBot).musait())
+	if adaylar.is_empty():
+		return
+	var b: SokakBot = adaylar[rng.randi() % adaylar.size()]
+	# Uzaktaysa görüş dışından yakına gelir (büyük şehir)
+	if b.global_position.distance_to(pp) > 40.0:
+		b.global_position = SokakCity.sidewalk_near(rng, pp, 15.0, 25.0) + Vector3(0, 0.3, 0)
+	var secim := _kaos_sec(b, pp)
+	if secim.is_empty() and b.kind != "polis":
+		secim = ["fisek", null, SokakCity.sidewalk_near(rng, pp, 6.0, 14.0)]
+	if not secim.is_empty():
+		b.eylem_ver(secim[0], secim[1], secim[2])
+
+
+## [eylem, hedef düğüm, hedef konum] ya da []. Hedef: oyuncunun 30 m çevresinde, BOTA en yakın olan
+## (yürüme kısa → eylem 2–4 sn'de gerçekleşir, oyuncu görür).
+func _kaos_sec(b: SokakBot, pp: Vector3) -> Array:
+	var bp := b.global_position
+	if b.kind == "polis":
+		var kacak: SokakBot = null
+		var kd := 1e9
+		for o in bots:
+			var ob := o as SokakBot
+			if is_instance_valid(ob) and ob != b and ob.kind != "polis" and _t - ob.kaos_t < 12.0 and ob.state != SokakBot.S.JAIL:
+				var d := ob.global_position.distance_to(bp)
+				if d < kd: kd = d; kacak = ob
+		return ["kovala", kacak, Vector3.ZERO] if kacak else []
+	var r := rng.randf()
+	var araba := _yakin_araba_poz(bp, 30.0, pp)
+	var on := pp - bp
+	on.y = 0
+	var fisek_poz := bp + (on.normalized() if on.length() > 0.1 else Vector3.FORWARD) * rng.randf_range(3.0, 6.0)
+	if b.kind == "isyanci":
+		if r < 0.45 and araba: return ["devir", araba, Vector3.ZERO]
+		if r < 0.75: return ["fisek", null, fisek_poz]
+	else:   # siyasetçi: miting baskını (başka bota saldır) ya da fişek
+		if r < 0.25 and araba: return ["devir", araba, Vector3.ZERO]
+		if r < 0.45: return ["fisek", null, fisek_poz]
+	var rakip := _yakin_bot(b, bp)
+	return ["itis", rakip, Vector3.ZERO] if rakip else []
+
+
+func _yakin_araba_poz(pos: Vector3, r: float, oyuncu := Vector3.INF) -> SokakProp:
+	var best: SokakProp = null
+	var bd := r
+	for p in props:
+		if is_instance_valid(p) and bool(SokakProp.KINDS[(p as SokakProp).kind].get("car", false)) and not (p as SokakProp).driven:
+			if oyuncu != Vector3.INF and (p as Node3D).global_position.distance_to(oyuncu) > KAOS_R:
+				continue
+			var d := (p as Node3D).global_position.distance_to(pos)
+			if d < bd:
+				bd = d
+				best = p
+	return best
+
+
+func _yakin_bot(b: SokakBot, pp: Vector3) -> SokakBot:
+	var best: SokakBot = null
+	var bd := 30.0
+	for o in bots:
+		var ob := o as SokakBot
+		if not is_instance_valid(ob) or ob == b or ob.state == SokakBot.S.JAIL:
+			continue
+		var d := ob.global_position.distance_to(pp)
+		if d < bd:
+			bd = d; best = ob
+	return best
+
+
+## Bot eylemi uygular (yalnız host / tek başına).
+func bot_eylem(b: SokakBot, ad: String, hedef: Node3D, poz: Vector3) -> void:
+	_mine = false
+	match ad:
+		"devir":
+			var car := hedef as SokakProp
+			if car == null or not is_instance_valid(car): return
+			car.touch(b.id)
+			car.sleeping = false
+			var side := car.global_position - b.global_position
+			side.y = 0
+			side = side.normalized() if side.length() > 0.1 else Vector3.RIGHT
+			car.apply_central_impulse(side * car.mass * 4.0 + Vector3.UP * car.mass * 5.5)
+			car.apply_torque_impulse(side.cross(Vector3.UP) * -car.mass * 9.0)
+			_play("crunch", -2.0)
+			_event("devir", car.global_position, 0, 0.0, true)
+			ag_olay("devir", car.global_position)
+		"fisek":
+			_firework(poz)
+		"itis":
+			var ob := hedef as SokakBot
+			if ob == null or not is_instance_valid(ob): return
+			ob.bonk(b.global_position, 9.0)
+			ob.say(["HEY!", "SEN GÖRÜRSÜN!", "KAVGA!"][rng.randi() % 3], 1.6)
+			_play("punch", -4.0)
+			_event("kavga", ob.global_position, 0, 0.0, true)
+			# Kavga bulaşır: karşı taraf 4 sn sonra misilleme yapar
+			if ob.musait() or ob.state == SokakBot.S.DOWN:
+				get_tree().create_timer(4.0).timeout.connect(func():
+					if is_instance_valid(ob) and is_instance_valid(b) and ob.musait():
+						ob.eylem_ver("itis", b))
+		"kovala":
+			var kb := hedef as SokakBot
+			if kb == null or not is_instance_valid(kb): return
+			kb.bonk(b.global_position, 6.0)
+			politics.actor(kb.id)["jail"] = 15.0
+			kb.go_jail(cell_pos)
+			if hud and kb.global_position.distance_to(player.global_position) < 60.0:
+				hud.toast("POLİS %s'I GÖZALTINA ALDI" % String(politics.actor(kb.id)["name"]).to_upper(), Color(0.55, 0.7, 1))
+	politics.gain(b.id, 2.0)
+	bot_kaos_sayac[ad] = int(bot_kaos_sayac.get(ad, 0)) + 1
+	_mine = true
+
+
+## A6.2 · D10: ağ olay yayını. Host herkese yayar; istemci host'a bildirir (host diğerlerine iletir).
+var _ag_uygula := false
+
+
+func ag_olay(tur: String, pos: Vector3) -> void:
+	if _ag_uygula or net == null or not is_instance_valid(net):
+		return
+	if net.durum == "host":
+		net.olay_yay(tur, pos)
+	elif net.durum == "istemci":
+		net.olay_niyet(tur, pos)
+
+
+## Uzaktan gelen olayın görüntü ve sesi (fizik etkisi eşya senkronundan gelir).
+func ag_olay_oynat(tur: String, pos: Vector3) -> void:
+	_ag_uygula = true
+	_mine = false
+	match tur:
+		"patlama":
+			_play("boom", 3.0, 0.1)
+			_burst(pos, Color(1.0, 0.55, 0.15), 40, 10.0, 0.5)
+			_burst(pos, Color(0.4, 0.4, 0.42), 20, 4.0, 0.7)
+			_splat(pos)
+			for n in npcs:
+				if (n as SokakNpc).global_position.distance_to(pos) < 5.0:
+					(n as SokakNpc).bonk(pos, 8.0)
+			_event("boom", pos, 0, 0.0, true)
+		"fisek":
+			_firework(pos)
+		"devir":
+			_play("crunch", -2.0)
+			_event("devir", pos, 0, 0.0, true)
+		"kavga":
+			_play("punch", -4.0)
+	_mine = true
+	_ag_uygula = false
+
+
+func ag_bina_uygula(i: int, dmg: float, at: Vector3, uzaktan: bool) -> void:
+	_ag_uygula = uzaktan
+	_mine = false
+	damage_building(i, dmg, at)
+	_mine = true
+	_ag_uygula = false

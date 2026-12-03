@@ -11,6 +11,18 @@ var hos_t := -1.0          # istemci: hoş geldin anı / host: ilk istemcinin ge
 var adim := 0
 var ilk_seat := -1
 var bitis := 34.0
+var _ilk_poz := {}
+
+
+## Ortak kaos testleri için iki tarafın da aynı seçtiği eşya (en küçük kimlik).
+func _en_kucuk(araba: bool) -> SokakProp:
+	var best: SokakProp = null
+	for id in m.net.props_by_id:
+		var p: SokakProp = m.net.props_by_id[id]
+		if is_instance_valid(p) and p.is_car == araba and (best == null or p.net_id < best.net_id):
+			if araba or p.kind == "sandik":
+				best = p
+	return best
 
 
 func _initialize() -> void:
@@ -35,6 +47,7 @@ func _physics_process(_d: float) -> bool:
 		adim = 1
 		m.tutorial_skip()
 		m.politics.bot_free_for_test()   # host botları test sırasında karar vermesin
+		m.bot_kaos_acik = rol == "host"
 		if rol == "host":
 			_k("oda açıldı", m.oda_ac(), m.net.kod)
 		else:
@@ -56,6 +69,17 @@ func _host(t: float) -> void:
 	if hos_t < 0.0:
 		return
 	var s := t - hos_t
+	if not _ilk_poz.has("hazir") and s > 2.0:
+		_ilk_poz["hazir"] = true
+		var sd := _en_kucuk(false)
+		_ilk_poz["sandik"] = sd.global_position if sd else Vector3.INF
+		m._firework(Vector3(5, 0, 5))
+	if not _ilk_poz.has("araba") and s > 10.0:
+		_ilk_poz["araba"] = true
+		var car := _en_kucuk(true)
+		if car:
+			car.it(Vector3.UP * car.mass * 7.0 + Vector3(car.mass * 3.0, 0, 0), Vector3(1, 0, 0) * car.mass * 6.0)
+			print("TEST host: araba %d devrildi" % car.net_id)
 	if adim == 1 and s > 9.0:
 		adim = 2
 		var a := m.politics.actor(ilk_seat)
@@ -75,6 +99,24 @@ func _host(t: float) -> void:
 	if adim == 2 and s > 15.0:
 		adim = 3
 		_k("istemci hapiste (host)", float(m.politics.actor(ilk_seat)["jail"]) > 0.0)
+		var sd := _en_kucuk(false)
+		var moved := sd.global_position.distance_to(_ilk_poz.get("sandik", Vector3.INF)) if sd else 0.0
+		_k("istemcinin ittiği sandık host'ta hareket etti", moved > 0.5, "%.1f m" % moved)
+		var k2 := _tutulan()
+		_k("istemcinin tuttuğu eşya host'ta istemcinin konumunda", k2 != null and k2.global_position.distance_to(Vector3(26, 1.0, 26)) < 2.5, str(k2.global_position) if k2 else "yok")
+		_k("istemcinin yıktığı bina host'ta yıkık", bool(m.buildings[0]["down"]))
+		var toplam := 0
+		for v in m.bot_kaos_sayac.values(): toplam += int(v)
+		_k("bot kaosu çalıştı", toplam >= 3, str(m.bot_kaos_sayac))
+
+
+func _tutulan() -> SokakProp:
+	var best: SokakProp = null
+	for id in m.net.props_by_id:
+		var p: SokakProp = m.net.props_by_id[id]
+		if is_instance_valid(p) and p.kind == "koni" and (best == null or p.net_id < best.net_id):
+			best = p
+	return best
 
 
 func _istemci(t: float) -> void:
@@ -103,6 +145,20 @@ func _istemci(t: float) -> void:
 			pol.register_candidate(0)
 			m.meclis.teklif(0, SokakMeclis.yap("herkes", "dans", "1dk", "yasak"))
 			m.player.global_position = Vector3(30, 0.3, 30)
+	if ad == "A" and not _ilk_poz.has("a") and s > 4.5:
+		_ilk_poz["a"] = true
+		var sd := _en_kucuk(false)
+		if sd: sd.it(Vector3(1, 1.2, 0) * sd.mass * 9.0)
+		var kn := _tutulan()
+		if kn:
+			net.sahip_al(kn, false)
+			kn.freeze = true
+			kn.global_position = Vector3(26, 1.0, 26)
+			kn.ag_hedef = kn.global_transform
+		m.damage_building(0, 9999.0, m.buildings[0]["pos"])
+	if not _ilk_poz.has("araba") and s > 7.5:
+		var c0 := _en_kucuk(true)
+		_ilk_poz["araba"] = c0.global_transform if c0 else Transform3D()
 	if adim == 3 and s > 6.0:
 		adim = 4
 		if ad == "A":
@@ -126,5 +182,14 @@ func _istemci(t: float) -> void:
 			var hb := m._bot_node(net.koltuk)
 			var d := hb.global_position.distance_to(Vector3(-20, 0, 10)) if hb else 999.0
 			_k("host bedeni istemcide kukla ve konumda", hb != null and d < 6.0, "%.1f m" % d)
-		else:
+		_k("eşyalar host'tan geldi (kukla)", net.props_by_id.size() >= 20 and net.props_by_id.values().all(func(p): return not is_instance_valid(p) or p.ag_kukla or net.benim.has(p.net_id)), str(net.props_by_id.size()))
+		var car := _en_kucuk(true)
+		var x0: Transform3D = _ilk_poz.get("araba", Transform3D())
+		var oynadi := car != null and (car.global_position.distance_to(x0.origin) > 0.5 or car.global_transform.basis.y.dot(x0.basis.y) < 0.95)
+		_k("host'un devirdiği araba istemcide hareket etti", oynadi, "%.1f m" % car.global_position.distance_to(x0.origin) if car else "yok")
+		_k("host olayları geldi (fişek)", net.olay_sayac >= 1, str(net.olay_sayac))
+		_k("bina yıkımı istemcide görünüyor", bool(m.buildings[0]["down"]))
+		if ad != "A":
+			pass
+		if ad == "B":
 			_k("B de yeni başkanı gördü", pol.president_name() == "Oyuncu 1", pol.president_name())

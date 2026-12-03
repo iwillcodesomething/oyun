@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Bot "oyuncu" (Absürdiye vatandaşı-siyasetçi). Kişiliği: isyancı, siyasetçi veya polis.
 ## Kararları SokakPolitics verir (aday olma, darbe); burada yalnızca beden ve sokak davranışı.
 
-enum S { ROAM, CHAOS, RALLY, POLICE, COUP, JAIL, DOWN, HUNT }
+enum S { ROAM, CHAOS, RALLY, POLICE, COUP, JAIL, DOWN, HUNT, ACT }
 
 const MODELS := ["character-male-b", "character-male-c", "character-male-d", "character-male-e",
 	"character-female-a", "character-female-c", "character-female-e"]
@@ -28,6 +28,13 @@ var _cur := ""
 var _stuck := 0.0
 var _side := 0.0
 var _side_dir := Vector3.ZERO
+## A6.2 · D9: kaos yönetmeninin verdiği eylem ("devir", "fisek", "itis", "kovala") ve hedefi.
+var act := ""
+var act_hedef: Node3D
+var act_poz := Vector3.ZERO
+var kaos_t := -99.0         # son kaos anı (polis botu bunu kovalar)
+const BAGIRMA := {"devir": ["DEVİRİN ŞUNU!", "ARABA DA KAOSA KATILSIN!"], "fisek": ["ŞENLİK VAR!", "GÖKYÜZÜ BİZİM!"],
+	"itis": ["SEN KİMSİN?!", "MİTİNGİNİ BASTIK!", "BURASI BİZİM MEYDAN!"], "kovala": ["DUR! POLİS!", "KAÇMA!"]}
 ## B1: kukla = bu beden ağdan sürülür (insan oyuncu ya da istemcide host'un botu). Yapay zekâ çalışmaz.
 var kukla := false
 var kukla_poz := Vector3.ZERO
@@ -261,6 +268,30 @@ func _physics_process(delta: float) -> void:
 				an = "walk"
 			if timer <= 0.0:
 				_choose()
+		S.ACT:
+			var hp := act_poz if act_hedef == null or not is_instance_valid(act_hedef) else act_hedef.global_position
+			if act != "fisek" and (act_hedef == null or not is_instance_valid(act_hedef)):
+				_choose()
+			else:
+				var d6 := hp - global_position
+				d6.y = 0
+				var yakin := 2.2 if act != "fisek" else 1.5
+				if d6.length() < yakin:
+					var ls: Array = BAGIRMA.get(act, [])
+					if not ls.is_empty(): say(ls[randi() % ls.size()], 1.8)
+					if anim and anim.has_animation("attack-kick-right"):
+						_cur = "attack-kick-right"
+						anim.play("attack-kick-right", 0.1)
+					mod.bot_eylem(self, act, act_hedef, hp)
+					if act != "kovala": kaos_t = mod._t
+					act = ""
+					_choose()
+				else:
+					want = d6.normalized() * SPEED * 1.1
+					an = "sprint"
+			if timer <= 0.0:
+				act = ""
+				_choose()
 		S.HUNT:
 			var pl := mod.player
 			if pl == null or mod.in_house or pl.vehicle != null or mod.riding():
@@ -369,3 +400,16 @@ func _kukla_kare(delta: float) -> void:
 	if anim and kukla_anim != _cur and anim.has_animation(kukla_anim):
 		_cur = kukla_anim
 		anim.play(kukla_anim, 0.15)
+
+
+## A6.2 · D9: kaos yönetmeni bu bota bir eylem verir.
+func eylem_ver(ad: String, hedef: Node3D, poz := Vector3.ZERO) -> void:
+	act = ad
+	act_hedef = hedef
+	act_poz = poz
+	state = S.ACT
+	timer = 9.0
+
+
+func musait() -> bool:
+	return not kukla and state in [S.ROAM, S.CHAOS, S.RALLY, S.POLICE] and mod.politics.actor(id)["jail"] <= 0.0

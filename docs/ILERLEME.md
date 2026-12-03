@@ -234,6 +234,9 @@ Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1
 
 ## Aktif iş: A6.2 kaos turu (2026-12-03, onaylı A + B, TEK SEFERDE)
 Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/A62-TEST.md + ISTEKLER → DUR.
-- [ ] A: bot kaos davranışları (devir, fişek, itişme, miting baskını, polis↔isyancı)
-- [ ] B: tohum paylaşımı + eşya senkronu + olay yayını + istemci itme/fırlatma niyeti
+- [x] A: bot kaos davranışları (devir, fişek, itişme, miting baskını, polis↔isyancı)
+- [x] B: tohum paylaşımı + eşya senkronu + olay yayını + istemci itme/fırlatma niyeti
 - [ ] Doğrulama: ağ testine ortak kaos kontrolleri, telefon görüntüleri, APK, form → DUR
+  - A (D9): kaos yönetmeni 2 sn'de bir oyuncunun yakınından bir bota eylem verir (40 m'den uzaksa 15–25 m yakına gelir). Hedef: oyuncunun 30 m çevresinde bota en yakın olan. İsyancı: araba devirir / fişek atar; siyasetçi: miting baskını (başka bota saldırır, misilleme gelir); polis: son 12 sn'de kaos çıkaran botu kovalar ve gözaltına alır. Ölçüm (tests/olc_kaos.gd): 30 sn'de 10 eylem.
+  - B (D10): tohum yerine daha sağlam yol seçildi: host her eşyaya ağ kimliği verir, katılımda tam eşya listesi gider (dinamik doğan eşyalar da kapsanır). İstemcide eşyalar kinematik kukla; host hareketli eşyaları 10/sn yayınlar (istemci başına en yakın 40, 150 m). İstemcinin itme/devirme/patlama itkisi niyet olarak host'a gider. Tutma ve sürmede sahiplik istemciye geçer, bırakınca 2,5 sn sonra host'a döner. Bina hasarı ve patlama/fişek/devirme/kavga olayları herkese yayılır.
+  - Ağ testi: 36 kontrol geçti, 0 kaldı (yeni 12: eşya listesi, host devirmesi istemcide, istemci itmesi host'ta, tutulan eşya, bina yıkımı iki yönlü, fişek olayı, bot kaosu).
