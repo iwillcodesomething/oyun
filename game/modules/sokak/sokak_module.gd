@@ -3514,6 +3514,7 @@ func _kanun_eylem(ne: String) -> void:
 	_son_eylem[ne] = _t
 	if politics.actors.size() == 0:
 		return
+	politics.aliskanlik_say(ne)
 	var v := meclis.ihlal(0, ne)
 	if v.is_empty():
 		return
@@ -4035,3 +4036,25 @@ func _grafik_oto(delta: float) -> void:
 	if _fps_kotu_t > 4.0:
 		grafik_ayarla(true, false)
 		if hud: hud.toast("DÜŞÜK GRAFİĞE GEÇİLDİ (AYARLAR)", Color(0.6, 0.85, 1))
+
+
+
+## A6.1 · S14: rakip bot seni yere serdi: nüfuzunun bir kısmını o alır, takipçin dağılır.
+func rakip_vurdu(id: int) -> void:
+	var me := politics.actor(0)
+	var al := minf(3.0, float(me["nufuz"]))
+	me["nufuz"] = float(me["nufuz"]) - al
+	politics.gain(id, al)
+	_birak_takipci(2)
+	if hud: hud.toast("%s SENİ YERE SERDİ · -%d NÜFUZ" % [String(politics.actor(id)["name"]).to_upper(), int(al)], Color(1, 0.4, 0.3))
+	_play("punch", -2.0)
+
+
+func _birak_takipci(n: int) -> void:
+	for c in npcs:
+		if n <= 0:
+			return
+		var np := c as SokakNpc
+		if np and np.leader == player:
+			np.unfollow()
+			n -= 1

@@ -157,7 +157,7 @@ func update(delta: float) -> void:
 	# Darbe ilerlemesi dışarıdan (sarayda durma) verilir; burada yalnızca bot beyni
 	_bot_think -= delta
 	if _bot_think <= 0.0:
-		_bot_think = 5.0
+		_bot_think = 3.0
 		_bots_decide()
 
 
@@ -338,9 +338,20 @@ func bot_free_for_test() -> void:
 func _bots_decide() -> void:
 	if not bots_enabled:
 		return
+	_rakip_dusun()
 	# Bot başkan: rakiplerini gözaltına alır, zenginine kayyum atar, arada yasa değiştirir
 	if actors[president]["bot"]:
-		if op_cd <= 0.0 and rng.randf() < 0.5:
+		if op_cd <= 0.0 and rakip == president and _oyuncu_hedef_mi():
+			# A6.1 · S14: bot başkan önce SENİ alır
+			var ids2: Array = [0]
+			var digerleri := actors.filter(func(a): return a["id"] != president and a["id"] != 0 and a["jail"] <= 0.0)
+			digerleri.sort_custom(func(x, y): return x["nufuz"] > y["nufuz"])
+			for r in digerleri.slice(0, 2):
+				ids2.append(r["id"])
+			dawn_op(president, ids2)
+		elif kayyum_cd <= 0.0 and rakip == president and float(actors[0]["para"]) >= 60.0 and actors[0]["kayyum"] <= 0.0:
+			kayyum(president, 0)
+		elif op_cd <= 0.0 and rng.randf() < 0.5:
 			var rivals := actors.filter(func(a): return a["id"] != president and a["jail"] <= 0.0)
 			rivals.sort_custom(func(x, y): return x["nufuz"] > y["nufuz"])
 			var ids: Array = []
@@ -357,7 +368,80 @@ func _bots_decide() -> void:
 	for a in actors:
 		if not a["bot"] or a["id"] == president or a["jail"] > 0.0:
 			continue
-		if announced and can_candidate(a["id"]) and rng.randf() < 0.7:
+		# A6.1 · S14: rakip, sen aday olunca karşına aday çıkar (eşik altında olsa da)
+		if a["id"] == karsi_aday and announced and bool(actors[0]["candidate"]) and not a["candidate"] and not voting:
+			a["nufuz"] = maxf(float(a["nufuz"]), cand_at(a["id"]))
 			register_candidate(a["id"])
+		elif announced and can_candidate(a["id"]) and rng.randf() < 0.7:
+			register_candidate(a["id"])
+		elif a["id"] == rakip and president == 0 and coup_actor < 0 and can_coup(a["id"]) and rng.randf() < 0.5:
+			start_coup(a["id"])
 		elif coup_actor < 0 and can_coup(a["id"]) and a["kind"] != "polis" and rng.randf() < 0.12 + repression * 0.03:
 			start_coup(a["id"])
+
+
+# --- A6.1 · S14: rakip (oyuncuya karşı oynayan bot) ---------------------------------------------
+## Rakibin kimliği ve şu anki planı; HUD "SANA KARŞI" satırında gösterilir. -1: rakip yok.
+var rakip := -1
+var rakip_plan := ""
+## Oyuncunun sık yaptığı eylemler (dans, zipla, karpuz, araba, fisek): bot başkan bunlara kanun çıkarır.
+var aliskanlik := {}
+## Sen aday olunca karşına çıkan bot (başkan olmayan en güçlü bot).
+var karsi_aday := -1
+
+
+func aliskanlik_say(ne: String) -> void:
+	aliskanlik[ne] = int(aliskanlik.get(ne, 0)) + 1
+
+
+func en_sik_aliskanlik() -> String:
+	var best := ""
+	var n := 0
+	for k in aliskanlik:
+		if int(aliskanlik[k]) > n:
+			n = int(aliskanlik[k]); best = String(k)
+	return best
+
+
+func _oyuncu_hedef_mi() -> bool:
+	var me: Dictionary = actors[0]
+	return president != 0 and me["jail"] <= 0.0 and float(me["nufuz"]) >= 15.0
+
+
+## Rakibi seç ve planını yaz. Oyuncu başkansa: en güçlü bot darbe kurar. Bot başkan oyuncuyu
+## hedef alıyorsa: başkan. Değilse: en güçlü (polis olmayan) bot sokakta sabote eder / aday olur.
+func _rakip_dusun() -> void:
+	var me: Dictionary = actors[0]
+	karsi_aday = _en_guclu_bot()
+	if president != 0 and actors[president]["bot"] and _oyuncu_hedef_mi():
+		rakip = president
+		if op_cd > 0.0:
+			rakip_plan = "ŞAFAK OPERASYONU · %d SN" % int(ceil(op_cd))
+		elif float(me["para"]) >= 60.0 and kayyum_cd > 0.0:
+			rakip_plan = "PARANA KAYYUM · %d SN" % int(ceil(kayyum_cd))
+		else:
+			rakip_plan = "SENİ GÖZALTINA ALDIRACAK"
+		return
+	var best := karsi_aday
+	rakip = best
+	if best < 0:
+		rakip_plan = ""
+		return
+	var r: Dictionary = actors[best]
+	if president == 0:
+		rakip_plan = "DARBE: SARAYINA YÜRÜYOR" if coup_actor == best else "DARBE İÇİN NÜFUZ %d/%d" % [int(r["nufuz"]), int(COUP_AT)]
+	elif bool(me["candidate"]) or announced:
+		rakip_plan = "SEÇİMDE KARŞINA ADAY" if bool(r["candidate"]) else "SANA KARŞI ADAY OLACAK"
+	else:
+		rakip_plan = "SOKAKTA SENİ SABOTE EDİYOR"
+
+
+func _en_guclu_bot() -> int:
+	var best := -1
+	var bn := -1.0
+	for a in actors:
+		if not a["bot"] or a["id"] == president or a["kind"] == "polis" or a["jail"] > 0.0:
+			continue
+		if float(a["nufuz"]) > bn:
+			bn = float(a["nufuz"]); best = int(a["id"])
+	return best

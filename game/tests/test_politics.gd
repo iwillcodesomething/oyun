@@ -116,3 +116,47 @@ func test_rookie_first_term_fast_track() -> bool:
 			wins += 1
 	t.ok(wins >= 120, "çaylak seçimlerin çoğunu kazanır (%d/200)" % wins)
 	return true
+
+
+## A6.1 · S14: rakip bot oyuncuya karşı oynar.
+func test_rakip_oyuncuya_karsi() -> bool:
+	var p := _pol()
+	# Bot başkan + güçlü oyuncu → rakip başkan; operasyon önce oyuncuyu alır
+	p.actors[0]["nufuz"] = 30.0
+	p.op_cd = 0.0
+	p._bots_decide()
+	t.eq(p.rakip, p.president, "bot başkan oyuncunun rakibi")
+	t.ok(p.actors[0]["jail"] > 0.0, "şafak operasyonu oyuncuyu aldı")
+	t.ok(p.rakip_plan != "", "plan yazıldı")
+	# Kayyum: oyuncu zenginse
+	var p2 := _pol()
+	p2.actors[0]["nufuz"] = 30.0
+	p2.actors[0]["para"] = 200.0
+	p2.op_cd = 50.0
+	p2.kayyum_cd = 0.0
+	p2._bots_decide()
+	t.ok(p2.actors[0]["kayyum"] > 0.0, "zengin oyuncuya kayyum")
+	# Oyuncu aday → rakip karşı aday olur
+	var p3 := _pol()
+	p3.actors[0]["nufuz"] = 5.0
+	p3.announced = true
+	p3.actors[0]["candidate"] = true
+	p3.op_cd = 99.0
+	p3.kayyum_cd = 99.0
+	p3._bots_decide()
+	t.ok(p3.karsi_aday > 0 and p3.karsi_aday != p3.president, "karşı aday başkan olmayan bot")
+	t.ok(bool(p3.actors[p3.karsi_aday]["candidate"]), "sana karşı aday oldu")
+	# Oyuncu başkan → rakip darbe peşinde
+	var p4 := _pol()
+	p4.president = 0
+	p4._rakip_dusun()
+	t.ok(p4.rakip_plan.begins_with("DARBE"), "oyuncu başkanken rakip darbe kurar")
+	# Alışkanlığa karşı kanun
+	var m := SokakMeclis.new()
+	m.setup(p, 3)
+	for i in 5: p.aliskanlik_say("dans")
+	p.aliskanlik_say("zipla")
+	var k := m.oyuncuya_karsi_kanun()
+	t.eq(String(k.get("ne", "")), "dans", "en sık eylem yasaklanır")
+	t.ok(m.bagliyor(k, 0), "kanun oyuncuyu bağlar")
+	return true

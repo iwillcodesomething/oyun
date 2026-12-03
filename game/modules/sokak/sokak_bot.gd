@@ -3,10 +3,11 @@ extends CharacterBody3D
 ## Bot "oyuncu" (Absürdiye vatandaşı-siyasetçi). Kişiliği: isyancı, siyasetçi veya polis.
 ## Kararları SokakPolitics verir (aday olma, darbe); burada yalnızca beden ve sokak davranışı.
 
-enum S { ROAM, CHAOS, RALLY, POLICE, COUP, JAIL, DOWN }
+enum S { ROAM, CHAOS, RALLY, POLICE, COUP, JAIL, DOWN, HUNT }
 
 const MODELS := ["character-male-b", "character-male-c", "character-male-d", "character-male-e",
 	"character-female-a", "character-female-c", "character-female-e"]
+const TAUNTS := ["SEN KİMSİN YA?", "BU SOKAK BENİM!", "OYLARIN BENDE!", "BAŞKANLIK SANA FAZLA", "KAOS DA BENİM!", "ÇEKİL YOLUMDAN"]
 const SLOGANS := ["OY VER!", "KARPUZ BEDAVA!", "DANS ÖZGÜRDÜR!", "BEN DE BAŞKAN OLURUM", "ZIPLAMAK HAKTIR!", "YAŞASIN KAOS!"]
 const SPEED := 6.0
 const GRAVITY := 22.0
@@ -122,6 +123,12 @@ func _choose() -> void:
 	if pol.coup_actor == id:
 		state = S.COUP
 		say("SARAY BİZİM!", 2.5)
+		return
+	# A6.1 · S14: rakip bot sokakta oyuncunun peşine düşer (sabotaj)
+	if pol.rakip == id and not pol.is_president(id) and pol.president != 0 and mod.player != null \
+			and pol.actor(0)["jail"] <= 0.0 and not mod.in_house and randf() < 0.7:
+		state = S.HUNT
+		timer = 14.0
 		return
 	match kind:
 		"polis":
@@ -243,6 +250,31 @@ func _physics_process(delta: float) -> void:
 			else:
 				want = _toward(mod.karakol_pos + Vector3(-6, 0, -8)) * SPEED * 0.4
 				an = "walk"
+			if timer <= 0.0:
+				_choose()
+		S.HUNT:
+			var pl := mod.player
+			if pl == null or mod.in_house or pl.vehicle != null or mod.riding():
+				_choose()
+			else:
+				var d5 := pl.global_position - global_position
+				d5.y = 0
+				if d5.length() > 60.0:
+					# Uzaktaysa görüş dışından yakına gel (büyük şehir)
+					global_position = SokakCity.sidewalk_near(mod.rng, pl.global_position, 22.0, 35.0) + Vector3(0, 0.3, 0)
+				elif d5.length() < 1.5 and pl.stunned <= 0.0:
+					pl.knock(global_position, 7.5, 0.7)
+					say(TAUNTS[randi() % TAUNTS.size()], 2.0)
+					mod.rakip_vurdu(id)
+					if anim and anim.has_animation("attack-kick-right"):
+						_cur = "attack-kick-right"
+						anim.play("attack-kick-right", 0.1)
+					state = S.ROAM
+					target = global_position + Vector3(randf_range(-20, 20), 0, randf_range(-20, 20))
+					timer = 7.0
+				else:
+					want = d5.normalized() * SPEED * 1.05
+					an = "sprint"
 			if timer <= 0.0:
 				_choose()
 		S.COUP:

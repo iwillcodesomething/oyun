@@ -42,7 +42,7 @@ var rng := RandomNumberGenerator.new()
 var kanunlar: Array = []             # yürürlükteki: {kim, ne, sure, yaptirim, kalan, metin}
 var oylama := {}                     # {kanun, kalan, oylar: {id: true/false}}
 var son_teklif := {}                 # id → elapsed
-var _bot_t := 70.0
+var _bot_t := 50.0
 
 
 func setup(p: SokakPolitics, tohum: int) -> void:
@@ -153,8 +153,25 @@ func update(delta: float) -> Array:
 		_bot_t = rng.randf_range(60.0, 90.0)
 		var pr: Dictionary = pol.actors[pol.president]
 		if bool(pr["bot"]) and oylama.is_empty() and kanunlar.size() < EN_FAZLA_KANUN:
-			teklif(pol.president, rastgele_kanun())
+			var hedefli := oyuncuya_karsi_kanun()
+			teklif(pol.president, hedefli if not hedefli.is_empty() and rng.randf() < 0.7 else rastgele_kanun())
 	return olaylar
+
+
+## A6.1 · S14: oyuncunun en sık yaptığı şeyi, onu bağlayacak şekilde yasaklar.
+func oyuncuya_karsi_kanun() -> Dictionary:
+	var ne := pol.en_sik_aliskanlik()
+	if ne == "" or not NE.has(ne):
+		return {}
+	var me: Dictionary = pol.actors[0]
+	var kim := "herkes"
+	if float(me["nufuz"]) >= MV_NUFUZ and pol.president != 0:
+		kim = "muhalefet"
+	else:
+		for k in KIM:
+			if String(KIM[k].get("meslek", "")) != "" and String(KIM[k]["meslek"]) == String(me.get("is", "")):
+				kim = k
+	return yap(kim, ne, "3dk", "yasak")
 
 
 func rastgele_kanun() -> Dictionary:

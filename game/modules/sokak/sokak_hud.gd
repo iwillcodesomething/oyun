@@ -525,6 +525,7 @@ func _draw() -> void:
 		_h("YASA: " + String(pol.law["text"]).to_upper() + (" · +%d KANUN" % kn if kn > 0 else ""), Vector2(vs.x / 2, STRIP_H + 21), 17, PAPER, HORIZONTAL_ALIGNMENT_CENTER)
 	# Şeridin altı: canlı video, nüfuz/takipçi çipi, gündem, siyasi damga
 	_under_strip(vs, have_pol)
+	if have_pol: _rakip_satiri(vs)
 	# Açılış: gazetenin ilk sayısı
 	var el: float = mod._t   # modülün kendi saati: yalnızca oyunun ilk 4 saniyesi
 	if el < 4.0 and have_pol and not mod.tutorial_active():
@@ -643,8 +644,27 @@ func _masthead(vs: Vector2, have_pol: bool) -> void:
 	draw_line(Vector2(cx + 120, 12), Vector2(cx + 120, STRIP_H - 10), Color(INK, 0.25), 1.5)
 
 
+var _kart_alt := 0.0
+
+
+## A6.1 · S14: "SANA KARŞI: <rakip> · <plan>" (görev kartının altında, kırmızı şerit).
+func _rakip_satiri(vs: Vector2) -> void:
+	var pol := mod.politics
+	if pol == null or pol.rakip < 0 or pol.rakip_plan == "" or mod.tutorial_active():
+		return
+	var y := maxf(_kart_alt, _top() + 48) + 8
+	var maxw := vs.x - _mms(vs) - 48 - (60.0 if _landscape(vs) else 0.0)
+	var tx := "SANA KARŞI: %s · %s" % [String(pol.actor(pol.rakip)["name"]).to_upper(), pol.rakip_plan]
+	var fs := 19
+	if _w(F_HEAD, tx, fs) > maxw - 24: fs = int(fs * (maxw - 24) / _w(F_HEAD, tx, fs))
+	var w := minf(maxw, _w(F_HEAD, tx, fs) + 24)
+	draw_rect(Rect2(14, y, w, 32), Color(RED, 0.92))
+	_h(tx, Vector2(26, y + 23), fs, PAPER)
+
+
 ## Şeridin hemen altındaki küçük kupürler.
 func _under_strip(vs: Vector2, have_pol: bool) -> void:
+	_kart_alt = 0.0
 	var y := _top() + 10
 	var x := 14.0
 	if mod.live > 0:
@@ -698,6 +718,7 @@ func _under_strip(vs: Vector2, have_pol: bool) -> void:
 			for i in lines.size():
 				_b(lines[i], Vector2(28, cy + 58 + i * 25), 21, Color(INK, 0.8))
 			_hits.append([Rect2(14, cy, maxw, ch), func(): gorev_acik_t = 0.0 if gorev_acik_t > 0.0 else 6.0])
+			_kart_alt = cy + ch
 			cy += ch + 8
 		if not mod.job_task.is_empty():
 			var jm := String(mod.politics.actor(0)["is"])
