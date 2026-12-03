@@ -1,4 +1,6 @@
-# Yeni sohbet için devir prompt'u (2026-12-03) · AKTİF: Absürdiye A6.1 + B1 test bekliyor
+# Yeni sohbet için devir prompt'u (2026-12-03) · AKTİF: Absürdiye A6.2 test bekliyor (A6.1 + B1 dahil)
+
+> **Güncel (A6.2):** Kullanıcı B1'i test etmeden A6.2'ye geçti (D8). A6.2: bot kaos yönetmeni (D9) + ortak kaos online (D10). APK `build/absurdiye-a62-arm64.apk`, form `docs/test/A62-TEST.md` (B1 soruları dahil). Ağ testi 36/36.
 
 > **Durum (2026-12-03):** Proje yeniden açıldı; ana proje Absürdiye (game/). ODA ve ÖFKE prototipleri arşivde.
 > - Son sprint: A6.1 (sarsıntı/flaş kapalı, düşük grafik, ulaşım ×8 ve ~6 sn bekleme, rakip botlar) + B1 (yerel ağ online oda, `game/modules/sokak/sokak_net.gd`). ISTEKLER D1–D7.

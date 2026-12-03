@@ -10,8 +10,8 @@
 | D6 | B2: internet üzerinden oda (Supabase eşleştirme, kullanıcı hesabı gerekir) → B1 eğlenceli çıkarsa | ⏳ |
 | D7 | Bilgisayar yok: kullanıcı tek telefonda botlu mod + oda açma ekranını test eder | 📌 |
 | D8 | "devam et" → test beklemeden A6.2'ye geç (kullanıcı seçimi) | ✅ karar |
-| D9 | A6.2-A: botlar gerçek kaos çıkarır (araba devirir, fişek atar, birbiriyle itişir, miting basar, polis↔isyancı çatışması; oyuncunun yakınında 2–3 sn'de bir) | 🔨 onaylı |
-| D10 | A6.2-B: ortak kaos online: host tohumu paylaşır, hareketli eşya konumları (10/sn, ≤40) + devrilme/patlama/yıkım olayları herkese; istemcinin itme/fırlatması host'ta uygulanır. Trafik/kalabalık kapsam dışı | 🔨 onaylı |
+| D9 | A6.2-A: botlar gerçek kaos çıkarır (araba devirir, fişek atar, birbiriyle itişir, miting basar, polis↔isyancı çatışması; oyuncunun yakınında 2–3 sn'de bir) | ✅ test bekliyor · ölçüm: 47 sn'de 21 eylem (~2 sn'de bir) |
+| D10 | A6.2-B: ortak kaos online: host tohumu paylaşır, hareketli eşya konumları (10/sn, ≤40) + devrilme/patlama/yıkım olayları herkese; istemcinin itme/fırlatması host'ta uygulanır. Trafik/kalabalık kapsam dışı | ✅ test bekliyor · tohum yerine eşya kimliği + tam liste (dinamik eşyalar da kapsanır); ağ testi 36/36 |
 | D3 | Test imkânı: yalnızca kullanıcı, 1 telefon | 📌 online test için ikinci istemci gerekli |
 
 ## ODA isteği (2026-11-27): proje yeniden açıldı
