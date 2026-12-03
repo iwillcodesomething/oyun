@@ -106,7 +106,7 @@ func can_coup(id: int) -> bool:
 
 ## Nüfuz kazancı (kayyum altındaysa yarısı).
 func gain(id: int, amount: float) -> void:
-	if id < 0 or id >= actors.size():
+	if id < 0 or id >= actors.size() or (istemci.is_valid() and id != 0):
 		return
 	var a: Dictionary = actors[id]
 	var k := 0.5 if a["kayyum"] > 0.0 else 1.0
@@ -115,6 +115,8 @@ func gain(id: int, amount: float) -> void:
 
 
 func register_candidate(id: int) -> bool:
+	if _ilet("register_candidate", [id]):
+		return true
 	if not can_candidate(id):
 		return false
 	actors[id]["candidate"] = true
@@ -165,6 +167,7 @@ func _open_vote() -> void:
 	voting = true
 	vote_t = VOTE_WINDOW
 	player_vote = -1
+	oylar_insan.clear()
 	candidates = [president]
 	for a in actors:
 		if a["candidate"] and a["id"] != president and a["jail"] <= 0.0:
@@ -173,6 +176,10 @@ func _open_vote() -> void:
 
 
 func vote(id: int) -> bool:
+	if istemci.is_valid():
+		player_vote = id
+		_ilet("vote", [id])
+		return true
 	if not voting or actors[0]["jail"] > 0.0 or not candidates.has(id):
 		return false
 	player_vote = id
@@ -209,6 +216,8 @@ func tally() -> Array:
 		var choice := -1
 		if a["id"] == 0:
 			choice = player_vote
+		elif not a["bot"] and oylar_insan.has(a["id"]):
+			choice = int(oylar_insan[a["id"]])
 		elif candidates.has(a["id"]):
 			choice = a["id"]
 		else:
@@ -248,6 +257,8 @@ func _set_president(id: int, how: String) -> void:
 
 # --- Darbe ------------------------------------------------------------------------------------
 func start_coup(id: int) -> bool:
+	if _ilet("start_coup", [id]):
+		return true
 	if not can_coup(id):
 		return false
 	coup_actor = id
@@ -260,7 +271,7 @@ func start_coup(id: int) -> bool:
 
 ## Darbeci sarayda duruyorsa her karede çağrılır.
 func coup_tick(delta: float, in_palace: bool, crowd_mult := 1.0) -> void:
-	if coup_actor < 0:
+	if coup_actor < 0 or istemci.is_valid():
 		return
 	if in_palace:
 		coup_progress += delta * (1.0 + repression * 0.1) * crowd_mult
@@ -273,6 +284,8 @@ func coup_tick(delta: float, in_palace: bool, crowd_mult := 1.0) -> void:
 
 
 func fail_coup(reason: String) -> void:
+	if _ilet("fail_coup", [reason]):
+		return
 	if coup_actor < 0:
 		return
 	var id := coup_actor
@@ -286,6 +299,8 @@ func fail_coup(reason: String) -> void:
 
 # --- Başkan yetkileri -------------------------------------------------------------------------
 func set_law(by: int, idx: int) -> bool:
+	if _ilet("set_law", [by, idx]):
+		return true
 	if by != president or law_cd > 0.0 or idx < 0 or idx >= LAWS.size():
 		return false
 	law = LAWS[idx]
@@ -296,6 +311,8 @@ func set_law(by: int, idx: int) -> bool:
 
 
 func dawn_op(by: int, targets: Array) -> bool:
+	if _ilet("dawn_op", [by, targets]):
+		return true
 	if by != president or op_cd > 0.0 or targets.is_empty():
 		return false
 	var ids: Array = []
@@ -314,6 +331,8 @@ func dawn_op(by: int, targets: Array) -> bool:
 
 
 func kayyum(by: int, target: int) -> bool:
+	if _ilet("kayyum", [by, target]):
+		return true
 	if by != president or kayyum_cd > 0.0 or target == president:
 		return false
 	var a: Dictionary = actors[target]
@@ -445,3 +464,27 @@ func _en_guclu_bot() -> int:
 		if float(a["nufuz"]) > bn:
 			bn = float(a["nufuz"]); best = int(a["id"])
 	return best
+
+
+# --- B1 · Online oda -----------------------------------------------------------------------------
+## İstemcide atanır: değiştiren çağrılar (aday, oy, darbe, başkan yetkileri) host'a niyet olarak
+## gider; durum host'tan gelir. Boşsa (tek başına ya da host) her şey yerelde çalışır.
+var istemci: Callable
+## Host: insan koltuklarının sandık oyu (koltuk → aday).
+var oylar_insan := {}
+
+
+func _ilet(metod: String, args: Array) -> bool:
+	if not istemci.is_valid():
+		return false
+	istemci.call(metod, args)
+	return true
+
+
+func vote_as(seat: int, id: int) -> bool:
+	if seat == 0:
+		return vote(id)
+	if not voting or actors[seat]["jail"] > 0.0 or not candidates.has(id):
+		return false
+	oylar_insan[seat] = id
+	return true

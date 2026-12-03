@@ -28,6 +28,12 @@ var _cur := ""
 var _stuck := 0.0
 var _side := 0.0
 var _side_dir := Vector3.ZERO
+## B1: kukla = bu beden ağdan sürülür (insan oyuncu ya da istemcide host'un botu). Yapay zekâ çalışmaz.
+var kukla := false
+var kukla_poz := Vector3.ZERO
+var kukla_yon := 0.0
+var kukla_anim := "idle"
+var _kukla_ilk := true
 
 
 func setup(p_id: int, p_name: String, p_kind: String, p_mod: SokakModule) -> void:
@@ -171,6 +177,9 @@ func _pick_chaos() -> void:
 
 func _physics_process(delta: float) -> void:
 	if mod == null or mod.politics == null:
+		return
+	if kukla:
+		_kukla_kare(delta)
 		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -323,3 +332,40 @@ func _toward(p: Vector3) -> Vector3:
 	var d := p - global_position
 	d.y = 0
 	return d.normalized() if d.length() > 0.01 else Vector3.ZERO
+
+
+func kukla_yap(acik: bool) -> void:
+	kukla = acik
+	_kukla_ilk = true
+	velocity = Vector3.ZERO
+	if not acik:
+		state = S.ROAM
+		timer = 0.5
+		target = global_position
+
+
+func kukla_hedef(p: Vector3, yaw: float, an: String) -> void:
+	kukla_poz = p
+	kukla_yon = yaw
+	kukla_anim = an
+	if _kukla_ilk:
+		_kukla_ilk = false
+		global_position = p
+
+
+func _kukla_kare(delta: float) -> void:
+	var a := mod.politics.actor(id)
+	crown.visible = mod.politics.is_president(id)
+	var ad := String(a["name"]).to_upper()
+	if name_label.text != ad:
+		name_label.text = ad
+	name_label.modulate = Color(0.55, 1.0, 0.6) if not a["bot"] else (_kind_color() if a["kayyum"] <= 0.0 else Color(0.6, 0.6, 0.6))
+	# Büyük sıçrama (ışınlanma, hapis) → anında; yoksa yumuşak izle
+	if global_position.distance_to(kukla_poz) > 12.0:
+		global_position = kukla_poz
+	else:
+		global_position = global_position.lerp(kukla_poz, minf(1.0, delta * 12.0))
+	model.rotation.y = lerp_angle(model.rotation.y, kukla_yon, minf(1.0, delta * 12.0))
+	if anim and kukla_anim != _cur and anim.has_animation(kukla_anim):
+		_cur = kukla_anim
+		anim.play(kukla_anim, 0.15)

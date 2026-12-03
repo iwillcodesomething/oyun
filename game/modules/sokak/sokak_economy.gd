@@ -220,7 +220,7 @@ func update(delta: float) -> void:
 		_maas_t = MAAS_ARALIGI
 		for ac in pol.actors:
 			var m := String(ac["is"])
-			if m != "" and ac["jail"] <= 0.0:
+			if m != "" and ac["jail"] <= 0.0 and not ac.get("uzak", false):
 				kazan(int(ac["id"]), float(MESLEKLER[m]["maas"]) * maas_carpan)
 	vergi_t -= delta
 	if vergi_t <= 0.0:
@@ -232,7 +232,7 @@ func vergi_tahsil() -> Dictionary:
 	var me := {}
 	for ac in pol.actors:
 		var id := int(ac["id"])
-		if id == pol.president:
+		if id == pol.president or ac.get("uzak", false):
 			ac["gelir"] = 0.0
 			continue
 		var borc := float(ac["gelir"]) * vergi_orani

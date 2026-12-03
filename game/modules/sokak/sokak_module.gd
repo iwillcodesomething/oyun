@@ -199,6 +199,7 @@ static func fmt_views(n: int) -> String:
 # --- Dünya kurulumu -------------------------------------------------------------------------
 func _build() -> void:
 	_built = true
+	call_deferred("_net_komut_satiri")
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -670,8 +671,9 @@ func _physics_process(delta: float) -> void:
 	props = props.filter(func(p): return is_instance_valid(p))
 	npcs = npcs.filter(func(n): return is_instance_valid(n))
 	units = units.filter(func(u): return is_instance_valid(u))
-	# Politika: zaman, hapis, darbe
-	politics.update(delta)
+	# Politika: zaman, hapis, darbe (B1: istemcide durum host'tan gelir)
+	if not net_istemci():
+		politics.update(delta)
 	_politics_frame(delta)
 	_crowd_frame(delta)
 	# Dans: her zaman şov (izlenme); günün yasası dans ise ×2 ve ısı
@@ -1312,7 +1314,7 @@ func _bot_node(id: int) -> SokakBot:
 
 func _on_jailed(ids: Array, by_op: bool) -> void:
 	for id in ids:
-		if id == 0 and by_op and _followers_near(0, player.global_position, 7.0).size() >= 6:
+		if id == 0 and by_op and not net_istemci() and _followers_near(0, player.global_position, 7.0).size() >= 6:
 			# Halk engelledi: takipçilerden ikisi içeri girer, sen kurtulursun
 			politics.actor(0)["jail"] = 0.0
 			var near := _followers_near(0, player.global_position, 7.0)
@@ -3495,7 +3497,7 @@ func _meclis_setup() -> void:
 			_kanun_panosu(k)
 			if hud: hud.show_card("YENİ KANUN", String(k["metin"]) + "\nHerkesi bağlar. Çiğneyen aranır."))
 	meclis.oylama_basladi.connect(func(_k):
-		if hud and meclis.vekil_mi(0) and not (meclis.oylama["oylar"] as Dictionary).has(0):
+		if hud and meclis.vekil_mi(0) and not (meclis.oylama.get("oylar", {}) as Dictionary).has(0):
 			hud.toast("MECLİSTE OYLAMA · OYUNU VER", Color(0.6, 0.85, 1)))
 	# Bina: beyaz gövde, kırmızı kubbe, sütunlar, tabela
 	var b := BoxMesh.new(); b.size = Vector3(10, 5, 7)
@@ -3536,7 +3538,8 @@ func _meclis_frame(delta: float) -> void:
 	if politics.actors.size() == 0:
 		return
 	politics.actor(0)["ev"] = my_house() >= 0
-	meclis.update(delta)
+	if not net_istemci():
+		meclis.update(delta)
 	# Araba kullanmak: sürdükçe saniyede bir
 	if player.vehicle != null:
 		_arac_kanun_t -= delta
@@ -4021,10 +4024,10 @@ func grafik_ayarla(dusuk: bool, kaydet := true) -> void:
 		_grafik_secildi = true
 		_save_set("dusuk_grafik", dusuk)
 	if _sun: _sun.shadow_enabled = not dusuk
-	if is_inside_tree():
-		var vp := get_viewport()
+	if world and world.is_inside_tree():
+		var vp := world.get_viewport()
 		vp.scaling_3d_scale = 0.7 if dusuk else 1.0
-		vp.msaa_3d = Viewport.MSAA_DISABLED if dusuk else vp.msaa_3d
+		vp.msaa_3d = Viewport.MSAA_DISABLED if dusuk else Viewport.MSAA_2X
 	if transit: transit.trafik_siniri = SokakTransit.TRAFFIC_N / 2 if dusuk else SokakTransit.TRAFFIC_N
 
 
@@ -4058,3 +4061,50 @@ func _birak_takipci(n: int) -> void:
 		if np and np.leader == player:
 			np.unfollow()
 			n -= 1
+
+
+
+# =================================================================================================
+# B1 · Online oda (yerel ağ). Ağ katmanı: sokak_net.gd
+# =================================================================================================
+var net: SokakNet
+
+
+func net_istemci() -> bool:
+	return net != null and is_instance_valid(net) and net.durum == "istemci"
+
+
+func net_durum() -> String:
+	return net.durum if net != null and is_instance_valid(net) else ""
+
+
+func oda_ac() -> bool:
+	if net == null or not is_instance_valid(net):
+		net = SokakNet.kur(self)
+	return net.oda_ac()
+
+
+func oda_katil(kod: String) -> bool:
+	if net == null or not is_instance_valid(net):
+		net = SokakNet.kur(self)
+	return net.oda_katil(kod)
+
+
+func oda_ayril() -> void:
+	if net != null and is_instance_valid(net):
+		net.ayril()
+
+
+## Komut satırı (iki istemcili test): -- --oda-ac  |  -- --oda-katil <kod>
+func _net_komut_satiri() -> void:
+	var args := OS.get_cmdline_user_args()
+	if "--oda-ac" in args:
+		oda_ac()
+	elif "--oda-katil" in args:
+		var i := args.find("--oda-katil")
+		oda_katil(args[i + 1] if i + 1 < args.size() else "127.0.0.1")
+
+
+func _exit_tree() -> void:
+	if net != null and is_instance_valid(net):
+		net.queue_free()

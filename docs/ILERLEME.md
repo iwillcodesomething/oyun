@@ -219,10 +219,13 @@ Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1
 - [x] A6.1 ulaşım: ×8, bekleme ≤10 sn
 - [x] A6.1 performans: düşük grafik modu, chunk süre sınırı
 - [x] A6.1 rakip botlar + "SANA KARŞI" göstergesi
-- [ ] B1 ağ katmanı: ENet yerel ağ, oda kodu (yayın ile bulma), host otoritesi, bot doldurma
-- [ ] B1 senkron: oyuncu konumları, siyaset (seçim, darbe, operasyon, kayyum), meclis, olaylar
+- [x] B1 ağ katmanı: ENet yerel ağ, oda kodu (yayın ile bulma), host otoritesi, bot doldurma
+- [x] B1 senkron: oyuncu konumları, siyaset (seçim, darbe, operasyon, kayyum), meclis, olaylar
 - [ ] B1 arayüz: ODA AÇ / ODAYA KATIL ekranı
 - [ ] Doğrulama: iki istemci bot (konteyner), telefon görüntüleri, APK, test formu → DUR
   - Ölçüm (tests/olc_chunk.gd): chunk üretimi ≤1 ms (masaüstü). Takılmanın ana nedeni her vuruştaki duraklama (hit-stop) ve tam çözünürlükte gölgeli render. Duraklama/sarsıntı/flaş varsayılan kapalı; düşük grafik: gölge yok, %70 render, yarı kalabalık/trafik; oyuncu seçmediyse 4 sn <30 FPS → otomatik düşük.
   - Ulaşım: hat başına 14 araç, tramvay 36 / dolmuş 30 m/s, durak 2,5 sn → ortalama bekleme ~6 sn; binince otomatik ×8 (düğme: YAVAŞ), taksi 80 m/s gelir.
   - Rakip (S14): politika her 3 sn'de "rakip" seçer. Bot başkan + nüfuzun ≥15 → başkan rakibin: şafak operasyonu önce seni alır, 60 P üstü paran varsa sana kayyum, meclise en sık yaptığın eyleme karşı (seni bağlayan) kanun. Değilse en güçlü bot: sokakta peşine düşer, seni yere serer (−3 nüfuz ona, 2 takipçin dağılır); aday olunca karşına aday çıkar; başkansan darbe kurar. HUD: kırmızı "SANA KARŞI: <ad> · <plan>" şeridi. Test: test_rakip_oyuncuya_karsi.
+  - B1 ağ: `sokak_net.gd` (ENet, port 7110, en fazla 6 istemci). Oda kodu = host IP'sinin son iki hanesi (192.168.1.23 → 1023), yayın yok. Şehir tohumu sabit → her telefon şehri kendisi üretir; ağdan siyaset durumu (4/sn) + beden konumları (10/sn) + siyasi olaylar geçer. Koltuk takası: istemcide kendi koltuğu 0 → mevcut modül kodu değişmeden çalışır. İstemci niyetleri (aday, oy, darbe, yasa, operasyon, kayyum, meclis teklif/oy/bütçe) host'ta doğrulanır. Nüfuz/para/pop istemcide birikir, fark olarak host'a gider (uzlaştırma). Botlar boş koltukları doldurur; istemci ayrılınca koltuk bota döner.
+  - Doğrulama: `scripts/test-net.sh` → 1 host + 2 istemci, üç süreç: 24 kontrol geçti, 0 kaldı, hata satırı yok.
+  - B1 sınırı: eşyalar, trafik, NPC kalabalığı her telefonda yerel (senkron değil).

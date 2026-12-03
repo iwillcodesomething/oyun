@@ -100,6 +100,9 @@ func teklif_edebilir(id: int) -> bool:
 
 ## Teklif: meclise gider, 20 sn oylanır. Başkan da vekil de teklif edebilir.
 func teklif(id: int, k: Dictionary) -> bool:
+	if pol.istemci.is_valid():
+		pol.istemci.call("m_teklif", [id, k])
+		return true
 	if not teklif_edebilir(id):
 		return false
 	son_teklif[id] = pol.elapsed
@@ -111,6 +114,10 @@ func teklif(id: int, k: Dictionary) -> bool:
 
 
 func oy_ver(id: int, evet: bool) -> bool:
+	if pol.istemci.is_valid():
+		if not oylama.is_empty(): oylama["oylar"][id] = evet
+		pol.istemci.call("m_oy_ver", [id, evet])
+		return true
 	if oylama.is_empty() or not vekil_mi(id) or (oylama["oylar"] as Dictionary).has(id):
 		return false
 	oylama["oylar"][id] = evet
@@ -226,6 +233,9 @@ var butce := {"polis": 34, "belediye": 33, "tv": 33}
 
 
 func butce_ayarla(by: int, kalem: String, fark: int) -> bool:
+	if pol.istemci.is_valid():
+		pol.istemci.call("m_butce_ayarla", [by, kalem, fark])
+		return true
 	if by != pol.president or not butce.has(kalem):
 		return false
 	var yeni := clampi(int(butce[kalem]) + fark, 0, 100)
