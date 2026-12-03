@@ -1,5 +1,24 @@
 # Kullanıcı istekleri takip listesi
 
+## 🧊 ÖZELLİK DONDURMA (MODERATÖR EMRİ #2, 2026-12-03'ten itibaren yürürlükte)
+Yalnızca A7-G (görsel yeniden doğuş + yıkım çekirdeği) yapılır. Aşağıdakiler DONDURULDU:
+| Kalem | Durum |
+|---|---|
+| B2 · internet üzerinden oda (Supabase/Firebase, R15, D6) | ❌ iptal (harici API/sunucu yok) |
+| A7 · sonraki içerik aşaması | 🧊 donduruldu |
+| C · sonraki büyük aşama | 🧊 donduruldu |
+| Mevcut sistemlere ekleme (siyaset, meclis, ekonomi, ulaşım, şöhret, ev, görev zinciri, bot kaosu, online B1) | 🧊 donduruldu; B1 olduğu gibi kalır |
+| Yeni sistem / yeni panel / yeni görev zinciri | ⛔ yasak |
+| asset-gen (API kullanır) | ⛔ yasak |
+| Kenney kutu modeli, düz renkli doku, dokusuz yol | ⛔ yasak |
+
+**Yeni istek kuralı:** Dondurma süresince gelen her yeni istek aşağıdaki tabloya "dondurma sonrası" olarak yazılır ve moderatöre sorulur; "evet" deyip kapsam büyütülmez.
+
+### Dondurma sonrası istekler
+| # | İstek | Durum |
+|---|---|---|
+| — | (henüz yok) | |
+
 ## MODERATÖR EMRİ #2 · Özellik dondurma + görsel yeniden doğuş (2026-12-03)
 Kullanıcı (A6.2): "Hâlâ çok sıkıcı. Grafikler hiç gerçekçi değil, dandik görünüyor." (5. kez eğlence 1–2)
 | # | Karar / istek | Durum |

@@ -1,3 +1,41 @@
+# ⚠️ AKTİF EMİR — MODERATÖR EMRİ #2 · ÖZELLİK DONDURMA + GÖRSEL YENİDEN DOĞUŞ (2026-12-03)
+
+> Bu emir yürürlükte. Her işe başlamadan önce oku; bu dosyadaki diğer her şeyin önündedir.
+
+**KULLANICI GERİ BİLDİRİMİ (A6.2):** "Hâlâ çok sıkıcı. Grafikler hiç gerçekçi değil, dandik görünüyor."
+Bu, 5. kez eğlence 1–2 demek. Sorun eksik özellik değil; çekirdek his ve görsel kalite.
+
+**KARARLAR (tartışmaya kapalı):**
+1. **ÖZELLİK DONDURMA:** B2, A7, C ve yeni sistemlerin hepsi durduruldu. Mevcut sistemlere ekleme yapılmayacak.
+2. **HARİCİ API/SUNUCU YOK:** Firebase/Supabase planı (R15) iptal. asset-gen (API kullanır) yasak. Online yalnızca mevcut yerel ağ (B1) olarak kalır.
+3. **ÇEKİRDEK = YIKIM:** Testlerde en yüksek puanı tankla bina yıkma aldı (4–5). Oyunun merkezi gerçekçi parçalanan yıkım. Siyaset (yasa bandı, başkan) yalnızca arka plan ve mizah olarak kalır.
+4. **ALAN KÜÇÜLÜR:** 2×2 km şehir yerine elle kurulmuş TEK MEYDAN (yaklaşık 120×120 m). Yoğun, detaylı, her köşesinde kırılacak bir şey olacak.
+
+**GÖREV — A7-G: Görsel yeniden doğuş + yıkım çekirdeği (tek aşama)**
+Görsel hedef: "yarı gerçekçi" (PBR dokular, gerçek ışık/gölge). Fotogerçekçilik hedeflenmeyecek.
+- Renderer: gl_compatibility → Mobile (Vulkan). OpenGL yedeği açık kalsın. S25+'ta FPS ölç.
+- Işık: gölgeli DirectionalLight, WorldEnvironment + Poly Haven HDRI gökyüzü, ACES/AgX tonemap, hafif glow. Meydan statik olduğu için LightmapGI ile baked ışık.
+- Asset: Kenney kutu modelleri kaldırılacak. Poly Haven + ambientCG (CC0) PBR dokular ve modeller: taş kaldırım, sıva, cam, metal, ahşap.
+- Karakterler: kutu insan yok. CC0 ve daha gerçekçi oranlı bir model seç; bulamazsan dur ve 2–3 seçeneği ekran görüntüsüyle sun. Lisanslar CREDITS.md'ye.
+- Yıkım: binalar, tezgâhlar ve araçlar önceden parçalanmış (fracture) modellerle gerçek parçalara ayrılsın. Toz, cam kırığı, kıvılcım parçacıkları ve gerçek CC0 sesler. Sarsıntı ve flaş varsayılan kapalı kalsın.
+- HUD: ekranda en fazla 3 kalıcı öğe (joystick, ana eylem, skor). Gerisi MENÜ'ye taşınsın.
+- İlk 10 saniye: oyuncu ilk dokunuşta bir şeyi gösterişli biçimde yıkmalı. Rehber ve görev zinciri bu tura girmeyecek.
+
+**GÖRSEL KAPI (zorunlu, APK'dan ÖNCE):**
+- 1080×2340'ta 4 ekran görüntüsü: aynı açıdan önce/sonra ×2 + yıkım anı ×2.
+- Görüntüleri gönder ve DUR. Kullanıcı "görsel onay" demeden APK üretme.
+
+**TESLİM (görsel onaydan sonra):**
+- Tek APK (ARM64_ONLY=1), tek test formu, yalnızca 2 soru: (1) Grafik hâlâ dandik mi? (2) İlk turdan sonra bir tur daha oynamak istedin mi?
+- Commit + push (çalışma branch'i ve main), ISTEKLER/ILERLEME güncel. DUR.
+
+**YASAK:**
+- Yeni sistem, yeni panel, yeni görev zinciri eklemek.
+- Kullanıcı isteğine "evet" deyip kapsamı büyütmek. Yeni istek gelirse ISTEKLER'e "dondurma sonrası" olarak yaz ve moderatöre sor.
+- Kenney kutu modeli, düz renkli doku, dokusuz yol.
+
+---
+
 > **DURUM (2026-12-03): A7-G DURAKLATILDI — kullanıcı "ben diyene kadar devam etme" dedi.** Kaldığın yer: docs/ILERLEME.md en alttaki "DURAKLATILDI" bölümü. Zincir hatırlatıcı silindi; kullanıcı "devam" demeden kod yazma.
 
 > **HATIRLATICI KURALI (kullanıcı, 2026-12-03):** Devam hatırlatıcısı (send_later) her tetiklendiğinde çalışmaya başlamadan ÖNCE 5 saat 15 dk sonrası için aynı hatırlatıcıyı yeniden kur (zincir; limit bitse de iş sürer). İş tamamen bitip DUR noktasına gelindiğinde zinciri sil.
