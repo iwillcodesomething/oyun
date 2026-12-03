@@ -3,7 +3,9 @@
 ## Absürdiye'ye dönüş (2026-12-03)
 | # | İstek | Durum |
 |---|---|---|
-| D1 | "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme" → ODA/ÖFKE bırakıldı, Absürdiye (A6) yeniden ana proje | 🔨 yön onayı |
+| D1 | "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme" → ODA/ÖFKE bırakıldı, Absürdiye (A6) yeniden ana proje | ✅ |
+| D2 | Sıradaki: B (online oda) + A6.1 (A6 bulgularını düzelt) birlikte | 🔨 kapsam onayı |
+| D3 | Test imkânı: yalnızca kullanıcı, 1 telefon | 📌 online test için ikinci istemci gerekli |
 
 ## ODA isteği (2026-11-27): proje yeniden açıldı
 | # | İstek | Durum |
