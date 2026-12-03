@@ -1,5 +1,10 @@
 # Kullanıcı istekleri takip listesi
 
+## Absürdiye'ye dönüş (2026-12-03)
+| # | İstek | Durum |
+|---|---|---|
+| D1 | "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme" → ODA/ÖFKE bırakıldı, Absürdiye (A6) yeniden ana proje | 🔨 yön onayı |
+
 ## ODA isteği (2026-11-27): proje yeniden açıldı
 | # | İstek | Durum |
 |---|---|---|

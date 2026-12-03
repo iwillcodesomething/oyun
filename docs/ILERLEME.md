@@ -209,3 +209,6 @@ Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda
 ## ODA prototipi (2026-11-27) · teslim, test bekliyor
 - [x] 10 parçalı eklemli insan, kopan uzuv, kan; parmakla tut-sürükle-at; pres, testere, öğütücü, elektrik, ateş çukuru, çivili duvar, top; CC0 darbe/ateş sesleri + sentez
 - [x] Telefon doğrulaması (1080x2340), APK build/oda-arm64.apk (28 MB), docs/test/ODA-TEST.md → DUR
+
+## Absürdiye'ye dönüş (2026-12-03)
+- Kullanıcı: "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme". ODA testi yapılmadı; prototipler (prototypes/ofke, prototypes/oda) arşivde kalır. Sıradaki adım kullanıcı onayında.
