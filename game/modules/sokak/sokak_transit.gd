@@ -9,10 +9,12 @@ signal arrived(text: String)
 const TRAFFIC_N := 12
 const CAR_SPEED := 9.0
 const CAR_MODELS := ["sedan", "suv", "van", "delivery", "taxi", "sedan", "garbage-truck"]
-const TRAM_SPEED := 26.0
-const DOLMUS_SPEED := 20.0
+const TRAM_SPEED := 36.0      # A6.1 · S8: hızlı (bekleme ortalama ~6 sn)
+const DOLMUS_SPEED := 30.0
 const TAXI_SPEED := 26.0
-const DWELL := 4.0
+const DWELL := 2.5
+const HAT_ARAC := 14          # A6.1 · S8: hat başına araç (aralık ~11–12 sn)
+const BINIS_HIZ := 8.0       # A6.1 · S8: binince otomatik ×8
 const FARE := {"tramvay": 5, "dolmus": 3}
 
 const TRAM_STOPS := [[-860.0, "KUZEY KIYI"], [-580.0, "GÖKDELENLER"], [-300.0, "BORSA"], [-100.0, "SARAY KAPISI"],
@@ -28,6 +30,7 @@ var lines := {}            # "tramvay"/"dolmus" → {path, cum, len, stops:[{s, 
 var ride := {}             # {"kind": "tramvay"/"dolmus"/"taksi", "line": .., "veh": i}
 var taxi := {}             # {node, phase: "gel"/"bekle"/"git", path, cum, s, dest, wait}
 var _spawn_t := 0.0
+var trafik_siniri := TRAFFIC_N
 var ride_hiz := 1.0        # A6 · Q5: HIZLAN (yalnız binilen araç, 4×)
 var devriye := 1             # A6 · M5: bütçeden gelen devriye arabası sayısı
 
@@ -91,10 +94,10 @@ func _make_line(id: String, vertical: bool) -> void:
 		_shelter(pos + side, String(d[1]), id, vertical)
 		_shelter(pos - side, String(d[1]), id, vertical)
 	var line := {"path": pts, "cum": cum, "len": cum[cum.size() - 1], "stops": stops, "vehicles": []}
-	for i in 6:   # A6 · Q5: 6 araç → ortalama bekleme ~20 sn
+	for i in HAT_ARAC:
 		var node := _tram_node() if id == "tramvay" else _dolmus_node()
 		add_child(node)
-		line["vehicles"].append({"node": node, "s": line["len"] * i / 6.0, "dwell": 0.0, "at": -1})
+		line["vehicles"].append({"node": node, "s": line["len"] * i / float(HAT_ARAC), "dwell": 0.0, "at": -1})
 	lines[id] = line
 	_place_line_vehicles(id)
 
@@ -260,7 +263,7 @@ func _traffic(delta: float) -> void:
 				c["crash_t"] = 2.5
 				crash.emit(n.global_position)
 	_spawn_t -= delta
-	if _spawn_t <= 0.0 and cars.size() < TRAFFIC_N and SokakCity.on_island(pp):
+	if _spawn_t <= 0.0 and cars.size() < trafik_siniri and SokakCity.on_island(pp):
 		_spawn_t = 0.4
 		_spawn_car()
 
@@ -317,8 +320,9 @@ func _line_frame(id: String, delta: float) -> void:
 	for vi in L["vehicles"].size():
 		var v: Dictionary = L["vehicles"][vi]
 		var node: Node3D = v["node"]
+		var hz := ride_hiz if not ride.is_empty() and ride["kind"] == id and int(ride["veh"]) == vi else 1.0
 		if v["dwell"] > 0.0:
-			v["dwell"] -= delta
+			v["dwell"] -= delta * hz
 			if v["dwell"] <= 0.0:
 				v["at"] = -1
 			continue
@@ -328,7 +332,6 @@ func _line_frame(id: String, delta: float) -> void:
 		if near and _blocked_ahead(node.global_position, dir, 10.0, node):
 			continue
 		var s0: float = v["s"]
-		var hz := ride_hiz if not ride.is_empty() and ride["kind"] == id and int(ride["veh"]) == vi else 1.0
 		var s1: float = s0 + spd * hz * delta
 		# durak kontrolü
 		for si in L["stops"].size():
@@ -386,6 +389,7 @@ func eta(id: String, si: int) -> float:
 
 func board(b: Dictionary) -> void:
 	ride = {"kind": b["line"], "veh": b["veh"]}
+	ride_hiz = BINIS_HIZ
 
 
 ## Hatta ya da takside inilebilir mi?
@@ -498,7 +502,7 @@ func _taxi_frame(delta: float) -> void:
 					taxi = {}
 				return
 			var cum: PackedFloat32Array = taxi["cum"]
-			var spd := TAXI_SPEED * (ride_hiz if taxi["phase"] == "git" else 1.0) if taxi["phase"] == "git" else 30.0
+			var spd := TAXI_SPEED * (ride_hiz if taxi["phase"] == "git" else 1.0) if taxi["phase"] == "git" else 80.0
 			taxi["s"] = float(taxi["s"]) + spd * delta
 			var smp := sample(path, cum, taxi["s"])
 			var dir: Vector3 = smp[1]
@@ -514,6 +518,7 @@ func _taxi_frame(delta: float) -> void:
 			taxi["wait"] = float(taxi["wait"]) - delta
 			if ride.is_empty() and n.global_position.distance_to(player.global_position) < 9.0:
 				ride = {"kind": "taksi", "veh": 0}
+				ride_hiz = BINIS_HIZ
 				var path2 := SokakCity.route(n.global_position, taxi["dest"])
 				taxi["phase"] = "git"
 				taxi["path"] = path2

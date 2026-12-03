@@ -142,7 +142,7 @@ func _buttons() -> Dictionary:
 		gy = mr0.position.y + 30
 		gx = mr0.position.x - 40
 	if mod != null and mod.riding():
-		b["hizlan"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "×4" if mod.transit.ride_hiz <= 1.0 else "NORMAL", "icon": "arrowUp", "on": true, "warn": mod.transit.ride_hiz > 1.0}
+		b["hizlan"] = {"c": Vector2(vs.x - 320, vs.y - 105), "r": 70.0, "label": "×8" if mod.transit.ride_hiz <= 1.0 else "YAVAŞ", "icon": "arrowUp", "on": true, "warn": mod.transit.ride_hiz > 1.0}
 		return b
 	var in_car: bool = mod != null and mod.player != null and mod.player.vehicle != null
 	if in_car:
@@ -829,8 +829,10 @@ func _draw_card(vs: Vector2) -> void:
 
 func _draw_settings(vs: Vector2) -> void:
 	var pw := minf(vs.x - 50.0, 540.0)
-	var r := Rect2((vs.x - pw) / 2, vs.y * 0.24, pw, 340)
+	var r := Rect2((vs.x - pw) / 2, vs.y * 0.2, pw, 492)
 	_sheet(r, "AYARLAR")
+	_pill(Rect2(r.position.x + 26, r.position.y + 244, pw - 52, 64), "SARSINTI · FLAŞ: " + ("AÇIK" if mod.his_acik else "KAPALI"), "paper", true, func(): mod.his_degistir(), 24)
+	_pill(Rect2(r.position.x + 26, r.position.y + 320, pw - 52, 64), "GRAFİK: " + ("DÜŞÜK (AKICI)" if mod.dusuk_grafik else "YÜKSEK"), "paper", true, func(): mod.grafik_ayarla(not mod.dusuk_grafik), 24)
 	_pill(Rect2(r.position.x + 26, r.position.y + 92, pw - 52, 64), "KAMERA: " + ("BİRİNCİ ŞAHIS" if mod.pov else "ÜÇÜNCÜ ŞAHIS"), "paper", true, func(): mod.toggle_pov(), 24)
 	_pill(Rect2(r.position.x + 26, r.position.y + 168, pw - 52, 64), "REHBERİ YENİDEN BAŞLAT", "paper", true, func():
 		mod.tutorial_restart()

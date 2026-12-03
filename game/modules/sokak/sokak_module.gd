@@ -101,6 +101,13 @@ var bot: Callable
 
 var _trauma := 0.0
 var _t := 0.0
+## A6.1 · S6/S12: sarsıntı, duraklama ve flaş varsayılan KAPALI (AYARLAR'dan açılır).
+var his_acik := false
+## A6.1 · S9: düşük grafik (gölge yok, %70 render çözünürlüğü, yarı kalabalık). -1: otomatik.
+var dusuk_grafik := false
+var _grafik_secildi := false
+var _fps_kotu_t := 0.0
+var _sun: DirectionalLight3D
 var _audio: Array = []
 var _streams := {}
 var _music: AudioStreamPlayer
@@ -247,7 +254,10 @@ func _build() -> void:
 	world.add_child(cam)
 	cam.current = true
 	_place_camera(1.0)
-	for i in CITIZENS:
+	his_acik = bool(_save_get("his_acik", false))
+	_grafik_secildi = _save_get("dusuk_grafik", null) != null
+	grafik_ayarla(bool(_save_get("dusuk_grafik", false)), false)
+	for i in vatandas_sayisi():
 		_spawn_citizen()
 	politics.setup(seed_value if seed_value != 0 else 1)
 	rookie = int(_save_get("donem", 0)) == 0
@@ -326,6 +336,7 @@ func _env() -> void:
 	sun.directional_shadow_max_distance = 32.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	world.add_child(sun)
+	_sun = sun
 
 
 func _static_box(size: Vector3, pos: Vector3, yaw: float = 0.0) -> StaticBody3D:
@@ -717,7 +728,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not _built or cam == null:
 		return
-	_trauma = maxf(0.0, _trauma - delta * 1.4)
+	_trauma = maxf(0.0, _trauma - delta * 1.4) if his_acik else 0.0
+	_grafik_oto(delta)
 	_place_camera(delta)
 	_process_beam()
 	_process_obj_mark()
@@ -1483,7 +1495,7 @@ func _crowd_frame(delta: float) -> void:
 	if _respawn_t <= 0.0:
 		_respawn_t = 4.0
 		var cnt := npcs.filter(func(n): return (n as SokakNpc).role == "vatandas").size()
-		if cnt < CITIZENS:
+		if cnt < vatandas_sayisi():
 			_spawn_citizen(true)
 		# A5.1 · Y12: büyük şehirde kalabalık oyuncunun çevresinde kalır.
 		# Uzakta kalan (takipçi olmayan, yürüyen) vatandaş görüş dışından yakına taşınır.
@@ -2778,8 +2790,8 @@ var _yorum_t := 2.0
 
 func hizlan() -> void:
 	if riding():
-		transit.ride_hiz = 1.0 if transit.ride_hiz > 1.0 else 4.0
-		if hud: hud.toast("HIZLANDIN ×4" if transit.ride_hiz > 1.0 else "NORMAL HIZ", Color(1, 0.85, 0.3))
+		transit.ride_hiz = 1.0 if transit.ride_hiz > 1.0 else SokakTransit.BINIS_HIZ
+		if hud: hud.toast("HIZLANDIN ×8" if transit.ride_hiz > 1.0 else "NORMAL HIZ (MANZARA)", Color(1, 0.85, 0.3))
 
 
 func riding() -> bool:
@@ -3629,12 +3641,12 @@ func feedback(tier: String, pos: Vector3, col := Color(1, 0.9, 0.6)) -> void:
 			_trauma = minf(1.0, _trauma + 0.85)
 			hit_stop(0.12)
 			_burst(pos, col, 32, 8.0, 0.45)
-			if hud: hud.flash_kisa(Color(1, 0.95, 0.8))
+			if hud and his_acik: hud.flash_kisa(Color(1, 0.95, 0.8))
 
 
 ## Üst üste binen duraklamalarda yalnızca en yeni çağrı geri alır; önceki zaman ölçeğine döner.
 func hit_stop(duration: float, slow := 0.08) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or not his_acik:
 		return
 	_hs_id += 1
 	var my := _hs_id
@@ -3985,3 +3997,41 @@ func harita_noktalari() -> Array:
 		if semt_isi[id]["durum"] == "acik":
 			out.append(SEMT_ISLERI[id]["pos"])
 	return out
+
+
+# =================================================================================================
+# A6.1 · His ve grafik ayarları (S6, S9, S12)
+# =================================================================================================
+func vatandas_sayisi() -> int:
+	return CITIZENS / 2 if dusuk_grafik else CITIZENS
+
+
+func his_degistir() -> void:
+	his_acik = not his_acik
+	_save_set("his_acik", his_acik)
+	if not his_acik:
+		_trauma = 0.0
+
+
+## Düşük grafik: gölge kapalı, 3B render %70 çözünürlük, kalabalık yarı.
+func grafik_ayarla(dusuk: bool, kaydet := true) -> void:
+	dusuk_grafik = dusuk
+	if kaydet:
+		_grafik_secildi = true
+		_save_set("dusuk_grafik", dusuk)
+	if _sun: _sun.shadow_enabled = not dusuk
+	if is_inside_tree():
+		var vp := get_viewport()
+		vp.scaling_3d_scale = 0.7 if dusuk else 1.0
+		vp.msaa_3d = Viewport.MSAA_DISABLED if dusuk else vp.msaa_3d
+	if transit: transit.trafik_siniri = SokakTransit.TRAFFIC_N / 2 if dusuk else SokakTransit.TRAFFIC_N
+
+
+## Oyuncu seçmediyse: 4 sn boyunca 30 FPS altı → düşük grafiğe kendiliğinden geç (bir kez).
+func _grafik_oto(delta: float) -> void:
+	if _grafik_secildi or dusuk_grafik or delta <= 0.0 or delta > 0.5:
+		return
+	_fps_kotu_t = _fps_kotu_t + delta if delta > 1.0 / 30.0 else maxf(0.0, _fps_kotu_t - delta * 2.0)
+	if _fps_kotu_t > 4.0:
+		grafik_ayarla(true, false)
+		if hud: hud.toast("DÜŞÜK GRAFİĞE GEÇİLDİ (AYARLAR)", Color(0.6, 0.85, 1))

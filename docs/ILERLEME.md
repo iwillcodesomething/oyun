@@ -215,11 +215,13 @@ Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda
 
 ## Aktif iş: A6.1 + B1 (2026-12-03, onaylı, TEK SEFERDE)
 Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1-TEST.md + ISTEKLER → DUR.
-- [ ] A6.1 his: sarsıntı/flaş varsayılan kapalı, ayarlardan açılır
-- [ ] A6.1 ulaşım: ×8, bekleme ≤10 sn
-- [ ] A6.1 performans: düşük grafik modu, chunk süre sınırı
+- [x] A6.1 his: sarsıntı/flaş varsayılan kapalı, ayarlardan açılır
+- [x] A6.1 ulaşım: ×8, bekleme ≤10 sn
+- [x] A6.1 performans: düşük grafik modu, chunk süre sınırı
 - [ ] A6.1 rakip botlar + "SANA KARŞI" göstergesi
 - [ ] B1 ağ katmanı: ENet yerel ağ, oda kodu (yayın ile bulma), host otoritesi, bot doldurma
 - [ ] B1 senkron: oyuncu konumları, siyaset (seçim, darbe, operasyon, kayyum), meclis, olaylar
 - [ ] B1 arayüz: ODA AÇ / ODAYA KATIL ekranı
 - [ ] Doğrulama: iki istemci bot (konteyner), telefon görüntüleri, APK, test formu → DUR
+  - Ölçüm (tests/olc_chunk.gd): chunk üretimi ≤1 ms (masaüstü). Takılmanın ana nedeni her vuruştaki duraklama (hit-stop) ve tam çözünürlükte gölgeli render. Duraklama/sarsıntı/flaş varsayılan kapalı; düşük grafik: gölge yok, %70 render, yarı kalabalık/trafik; oyuncu seçmediyse 4 sn <30 FPS → otomatik düşük.
+  - Ulaşım: hat başına 14 araç, tramvay 36 / dolmuş 30 m/s, durak 2,5 sn → ortalama bekleme ~6 sn; binince otomatik ×8 (düğme: YAVAŞ), taksi 80 m/s gelir.
