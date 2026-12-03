@@ -526,6 +526,7 @@ func _draw() -> void:
 	# Şeridin altı: canlı video, nüfuz/takipçi çipi, gündem, siyasi damga
 	_under_strip(vs, have_pol)
 	if have_pol: _rakip_satiri(vs)
+	_online_cip(vs)
 	# Açılış: gazetenin ilk sayısı
 	var el: float = mod._t   # modülün kendi saati: yalnızca oyunun ilk 4 saniyesi
 	if el < 4.0 and have_pol and not mod.tutorial_active():
@@ -603,7 +604,8 @@ func _draw() -> void:
 	_b("FPS %d" % Engine.get_frames_per_second(), Vector2(18, vs.y - 12), 15, Color(1, 1, 1, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 4)
 	if _flash_t > 0.0:
 		var fa := clampf(_flash_t / 0.6, 0.0, 1.0)
-		draw_rect(Rect2(Vector2(-200, -200), vs + Vector2(400, 400)), Color(_flash_c, 0.5 * fa))
+		if mod.his_acik:
+			draw_rect(Rect2(Vector2(-200, -200), vs + Vector2(400, 400)), Color(_flash_c, 0.5 * fa))
 		var fw := _w(F_HEAD, _flash_text, 48) + 50
 		draw_rect(Rect2(vs.x / 2 - fw / 2, vs.y * 0.42, fw, 70), Color(INK, fa))
 		_h(_flash_text, Vector2(vs.x / 2, vs.y * 0.42 + 55), 48, Color(PAPER, fa), HORIZONTAL_ALIGNMENT_CENTER)
@@ -617,6 +619,7 @@ func _draw() -> void:
 		"kurum": _draw_kurum(vs)
 		"harita": _draw_harita(vs)
 		"menu": _draw_menu(vs)
+		"oda": _draw_oda(vs)
 		"meclis": _draw_meclis(vs)
 	draw_set_transform(Vector2.ZERO)
 
@@ -660,6 +663,84 @@ func _rakip_satiri(vs: Vector2) -> void:
 	var w := minf(maxw, _w(F_HEAD, tx, fs) + 24)
 	draw_rect(Rect2(14, y, w, 32), Color(RED, 0.92))
 	_h(tx, Vector2(26, y + 23), fs, PAPER)
+
+
+## B1 · Online oda paneli: aç, kodla katıl (tuş takımı), oyuncular, ayrıl.
+var oda_giris := false
+var oda_kod := ""
+
+
+func _draw_oda(vs: Vector2) -> void:
+	var pw := minf(vs.x - 40.0, 560.0)
+	var px := (vs.x - pw) / 2
+	var d := mod.net_durum()
+	var h := 600.0 if oda_giris else 470.0
+	var r := Rect2(px, minf(_top() + 30, vs.y - h - 20), pw, h)
+	_sheet(r, "ONLINE ODA")
+	var y := r.position.y + 96
+	var bw := (pw - 58) / 2.0
+	if oda_giris and d in ["", "hata"]:
+		_b("ARKADAŞININ EKRANINDAKİ ODA KODU", Vector2(px + pw / 2, y), 18, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+		_h(oda_kod if oda_kod != "" else "····", Vector2(px + pw / 2, y + 62), 56, RED if oda_kod != "" else Color(INK, 0.3), HORIZONTAL_ALIGNMENT_CENTER)
+		y += 86
+		var kw := (pw - 48 - 2 * 10) / 3.0
+		var tuslar := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "SİL", "0", "."]
+		for i in tuslar.size():
+			var tx: String = tuslar[i]
+			var rr := Rect2(px + 24 + (i % 3) * (kw + 10), y + (i / 3) * 62, kw, 54)
+			_pill(rr, tx, "paper", true, func():
+				if tx == "SİL": oda_kod = oda_kod.left(maxi(0, oda_kod.length() - 1))
+				elif oda_kod.length() < 15: oda_kod += tx, 28)
+		y += 4 * 62 + 6
+		_pill(Rect2(px + 24, y, bw, 58), "GERİ", "ink", true, func(): oda_giris = false, 22)
+		_pill(Rect2(px + 34 + bw, y, bw, 58), "BAĞLAN", "red", oda_kod.length() >= 3, func():
+			mod.oda_katil(oda_kod)
+			oda_giris = false, 24)
+		return
+	match d:
+		"", "hata":
+			if d == "hata":
+				_b(mod.net.son_hata, Vector2(px + pw / 2, y), 19, RED, HORIZONTAL_ALIGNMENT_CENTER)
+			_b("AYNI WI-FI'DAKİ ARKADAŞLARINLA AYNI ŞEHİR", Vector2(px + pw / 2, y + 34), 18, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+			_b("BOŞ KOLTUKLARI BOTLAR DOLDURUR", Vector2(px + pw / 2, y + 62), 18, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+			y += 90
+			_pill(Rect2(px + 24, y, pw - 48, 72), "ODA AÇ", "red", true, func(): mod.oda_ac(), 30)
+			y += 84
+			_pill(Rect2(px + 24, y, pw - 48, 72), "ODAYA KATIL (KOD)", "paper", true, func():
+				oda_giris = true
+				oda_kod = "", 26)
+		"baglaniyor":
+			_h("BAĞLANIYOR" + ".".repeat(int(_t * 2.0) % 4), Vector2(px + pw / 2, y + 60), 36, INK, HORIZONTAL_ALIGNMENT_CENTER)
+			_b("KOD " + mod.net.kod, Vector2(px + pw / 2, y + 100), 20, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+			y += 170
+			_pill(Rect2(px + 24, y, pw - 48, 64), "İPTAL", "ink", true, func(): mod.oda_ayril(), 24)
+		"host", "istemci":
+			_b("ODA KODU" if d == "host" else "ODADASIN · KOD", Vector2(px + pw / 2, y), 18, Color(INK, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
+			_h(mod.net.kod, Vector2(px + pw / 2, y + 66), 64, RED, HORIZONTAL_ALIGNMENT_CENTER)
+			y += 96
+			if d == "host":
+				_b("ARKADAŞIN: MENÜ → ONLINE ODA → ODAYA KATIL", Vector2(px + pw / 2, y), 17, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+			y += 30
+			var ol: Array = mod.net.oyuncular()
+			_b("OYUNCULAR (%d) · KALANI BOT" % ol.size(), Vector2(px + 24, y), 17, RED)
+			for o in ol:
+				y += 28
+				_b("● " + String(o), Vector2(px + 24, y), 19, GREEN)
+			_pill(Rect2(px + 24, r.end.y - 84, bw, 60), "ODAYI KAPAT" if d == "host" else "AYRIL", "red", true, func(): mod.oda_ayril(), 22)
+	_pill(Rect2(px + 34 + bw, r.end.y - 84, bw, 60), "KAPAT", "ink", true, func(): panel = "", 22)
+
+
+## Online iken küçük yeşil çip: kaç kişi, kod.
+func _online_cip(vs: Vector2) -> void:
+	var d := mod.net_durum()
+	if not d in ["host", "istemci"]:
+		return
+	var tx := "ONLINE · %d KİŞİ · KOD %s" % [mod.net.oyuncular().size(), mod.net.kod]
+	var w := _w(F_BODY, tx, 16) + 20
+	var y := vs.y - 44.0
+	var x := (vs.x - w) / 2.0
+	draw_rect(Rect2(x, y, w, 26), Color(GREEN, 0.9))
+	_b(tx, Vector2(x + 10, y + 19), 16, PAPER)
 
 
 ## Şeridin hemen altındaki küçük kupürler.
@@ -1438,7 +1519,7 @@ func _draw_menu(vs: Vector2) -> void:
 	var pw := minf(vs.x - 40.0, 560.0)
 	var px := (vs.x - pw) / 2
 	var n := mod.trends.size()
-	var h := 330.0 + n * 34.0
+	var h := 398.0 + n * 34.0
 	var r := Rect2(px, minf(_top() + 40, vs.y - h - 20), pw, h)
 	_sheet(r, "MENÜ")
 	var y := r.position.y + 100
@@ -1458,7 +1539,12 @@ func _draw_menu(vs: Vector2) -> void:
 		mod.toggle_build(), 22)
 	y += 68
 	_pill(Rect2(px + 24, y, bw, 56), "AYARLAR", "paper", true, func(): panel = "settings", 22)
-	_pill(Rect2(px + 34 + bw, y, bw, 56), "KAPAT", "ink", true, func(): panel = "", 22)
+	var on := mod.net_durum() in ["host", "istemci"]
+	_pill(Rect2(px + 34 + bw, y, bw, 56), "ONLINE ODA" + (" ●" if on else ""), "green" if on else "red", true, func():
+		panel = "oda"
+		oda_giris = false, 22)
+	y += 68
+	_pill(Rect2(px + 24, y, pw - 48, 56), "KAPAT", "ink", true, func(): panel = "", 22)
 
 
 # =================================================================================================

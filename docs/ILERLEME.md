@@ -221,7 +221,7 @@ Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1
 - [x] A6.1 rakip botlar + "SANA KARŞI" göstergesi
 - [x] B1 ağ katmanı: ENet yerel ağ, oda kodu (yayın ile bulma), host otoritesi, bot doldurma
 - [x] B1 senkron: oyuncu konumları, siyaset (seçim, darbe, operasyon, kayyum), meclis, olaylar
-- [ ] B1 arayüz: ODA AÇ / ODAYA KATIL ekranı
+- [x] B1 arayüz: ODA AÇ / ODAYA KATIL ekranı
 - [ ] Doğrulama: iki istemci bot (konteyner), telefon görüntüleri, APK, test formu → DUR
   - Ölçüm (tests/olc_chunk.gd): chunk üretimi ≤1 ms (masaüstü). Takılmanın ana nedeni her vuruştaki duraklama (hit-stop) ve tam çözünürlükte gölgeli render. Duraklama/sarsıntı/flaş varsayılan kapalı; düşük grafik: gölge yok, %70 render, yarı kalabalık/trafik; oyuncu seçmediyse 4 sn <30 FPS → otomatik düşük.
   - Ulaşım: hat başına 14 araç, tramvay 36 / dolmuş 30 m/s, durak 2,5 sn → ortalama bekleme ~6 sn; binince otomatik ×8 (düğme: YAVAŞ), taksi 80 m/s gelir.
@@ -229,3 +229,5 @@ Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1
   - B1 ağ: `sokak_net.gd` (ENet, port 7110, en fazla 6 istemci). Oda kodu = host IP'sinin son iki hanesi (192.168.1.23 → 1023), yayın yok. Şehir tohumu sabit → her telefon şehri kendisi üretir; ağdan siyaset durumu (4/sn) + beden konumları (10/sn) + siyasi olaylar geçer. Koltuk takası: istemcide kendi koltuğu 0 → mevcut modül kodu değişmeden çalışır. İstemci niyetleri (aday, oy, darbe, yasa, operasyon, kayyum, meclis teklif/oy/bütçe) host'ta doğrulanır. Nüfuz/para/pop istemcide birikir, fark olarak host'a gider (uzlaştırma). Botlar boş koltukları doldurur; istemci ayrılınca koltuk bota döner.
   - Doğrulama: `scripts/test-net.sh` → 1 host + 2 istemci, üç süreç: 24 kontrol geçti, 0 kaldı, hata satırı yok.
   - B1 sınırı: eşyalar, trafik, NPC kalabalığı her telefonda yerel (senkron değil).
+  - B1 arayüz: MENÜ → ONLINE ODA (ODA AÇ · ODAYA KATIL tuş takımı · oyuncu listesi · ODAYI KAPAT/AYRIL); oyunda alt ortada yeşil "ONLINE · n KİŞİ · KOD" çipi. Android izinleri: INTERNET, ağ durumu, Wi-Fi durumu.
+  - Telefon doğrulaması (1080x2340, dpi 505, tests/shot_b1.gd): GEÇTİ. Bekleme ortalama 6,0 sn / en çok 7,3 sn (16 durak); sarsıntı varsayılan kapalı; rakip seçildi. Tam ekran renk flaşı da FLAŞ ayarına bağlandı. Görüntüler: docs/test/b1/.
