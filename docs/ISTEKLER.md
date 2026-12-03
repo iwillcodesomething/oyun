@@ -4,7 +4,11 @@
 | # | İstek | Durum |
 |---|---|---|
 | D1 | "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme" → ODA/ÖFKE bırakıldı, Absürdiye (A6) yeniden ana proje | ✅ |
-| D2 | Sıradaki: B (online oda) + A6.1 (A6 bulgularını düzelt) birlikte | 🔨 kapsam onayı |
+| D2 | Sıradaki: B (online oda) + A6.1 (A6 bulgularını düzelt) birlikte | 🔨 onaylı |
+| D4 | A6.1: sarsıntı/flaş varsayılan kapalı (S6, S12); ulaşım ×8 hızlanma + bekleme ≤10 sn (S8); düşük grafik modu + chunk süre sınırı (S9); botlar rakip (aday, darbe, şafak operasyonu ve kayyum oyuncuya, ona karşı kanun; "SANA KARŞI" göstergesi) (S14) | 🔨 |
+| D5 | B1: yerel ağ (aynı Wi‑Fi) online oda, oda kodu, boş koltuğa bot; seçim/darbe/operasyon/kayyum senkron; doğrulama konteynerde iki istemci bot | 🔨 |
+| D6 | B2: internet üzerinden oda (Supabase eşleştirme, kullanıcı hesabı gerekir) → B1 eğlenceli çıkarsa | ⏳ |
+| D7 | Bilgisayar yok: kullanıcı tek telefonda botlu mod + oda açma ekranını test eder | 📌 |
 | D3 | Test imkânı: yalnızca kullanıcı, 1 telefon | 📌 online test için ikinci istemci gerekli |
 
 ## ODA isteği (2026-11-27): proje yeniden açıldı

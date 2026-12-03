@@ -212,3 +212,14 @@ Brief: `prototypes/ofke/BRIEF.md`. Ayrı klasör; ana oyun import etmez. Sonunda
 
 ## Absürdiye'ye dönüş (2026-12-03)
 - Kullanıcı: "acı değil de ilk şeye dönelim, cb darbe vs gibi olan son sürüme". ODA testi yapılmadı; prototipler (prototypes/ofke, prototypes/oda) arşivde kalır. Sıradaki adım kullanıcı onayında.
+
+## Aktif iş: A6.1 + B1 (2026-12-03, onaylı, TEK SEFERDE)
+Kapsam: ISTEKLER D4, D5. Sonunda tek APK (absurdiye-b1-arm64.apk) + docs/test/B1-TEST.md + ISTEKLER → DUR.
+- [ ] A6.1 his: sarsıntı/flaş varsayılan kapalı, ayarlardan açılır
+- [ ] A6.1 ulaşım: ×8, bekleme ≤10 sn
+- [ ] A6.1 performans: düşük grafik modu, chunk süre sınırı
+- [ ] A6.1 rakip botlar + "SANA KARŞI" göstergesi
+- [ ] B1 ağ katmanı: ENet yerel ağ, oda kodu (yayın ile bulma), host otoritesi, bot doldurma
+- [ ] B1 senkron: oyuncu konumları, siyaset (seçim, darbe, operasyon, kayyum), meclis, olaylar
+- [ ] B1 arayüz: ODA AÇ / ODAYA KATIL ekranı
+- [ ] Doğrulama: iki istemci bot (konteyner), telefon görüntüleri, APK, test formu → DUR
