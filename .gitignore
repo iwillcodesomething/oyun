@@ -1,6 +1,7 @@
 # Godot
 game/.godot/
 game/**/*.import
+!game/assets/cc0/tex/**/*.import
 *.uid.tmp
 # Derleme çıktıları
 build/

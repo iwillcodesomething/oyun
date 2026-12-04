@@ -61,39 +61,81 @@ static func glb(yol: String) -> PackedScene:
 	return _sahne[yol]
 
 
-## Önceden parçalanmış model: {"parcalar": [{mesh, xf, sekil, merkez, kutle}], "butun": ArrayMesh, "aabb": AABB}
-## Parça köşeleri ana nesne uzayındadır (Blender'da use_recenter=False).
-static func parcali(yol: String) -> Dictionary:
-	if _lib.has(yol):
-		return _lib[yol]
+## Önceden parçalanmış model: {"parcalar": [{mesh, sekil, merkez, kutle}], "butun": ArrayMesh, "aabb", "dis_mat"}
+## Parça köşeleri ana nesne uzayındadır (Blender'da use_recenter=False); düğüm dönüşümü ve ölçek
+## köşelere işlenir (RigidBody ölçeklenemez). Parça yüzeyi "ic" adlı malzemeyse kırık iç yüzdür.
+static func parcali(yol: String, olcek := 1.0) -> Dictionary:
+	var key := "%s|%s" % [yol, olcek]
+	if _lib.has(key):
+		return _lib[key]
 	var kok: Node = (load(yol) as PackedScene).instantiate()
 	var out := {"parcalar": [], "aabb": AABB()}
 	var st_dis := SurfaceTool.new()
 	var st_ic := SurfaceTool.new()
 	var dis_mat: Material = null
 	var ilk := true
+	var S := Transform3D(Basis.from_scale(Vector3.ONE * olcek), Vector3.ZERO)
 	for n in kok.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		var xf := _goreli(mi, kok)
+		var xf := S * _goreli(mi, kok)
 		var m := mi.mesh
-		var ab := xf * m.get_aabb()
-		out["aabb"] = ab if ilk else (out["aabb"] as AABB).merge(ab)
-		ilk = false
+		var pm := ArrayMesh.new()
 		for s in m.get_surface_count():
 			var sm := m.surface_get_material(s)
 			var ic := sm != null and sm.resource_name == "ic"
 			(st_ic if ic else st_dis).append_from(m, s, xf)
 			if not ic and dis_mat == null:
 				dis_mat = sm
-		out["parcalar"].append({"mesh": m, "xf": xf, "sekil": m.create_convex_shape(true, true),
-			"merkez": xf * m.get_aabb().get_center(), "kutle": maxf(0.5, m.get_aabb().get_volume() * 1800.0)})
+			var st := SurfaceTool.new()
+			st.append_from(m, s, xf)
+			st.set_material(sm)
+			pm = st.commit(pm)
+		var ab := pm.get_aabb()
+		out["aabb"] = ab if ilk else (out["aabb"] as AABB).merge(ab)
+		ilk = false
+		out["parcalar"].append({"mesh": pm, "sekil": pm.create_convex_shape(true, true),
+			"merkez": ab.get_center(), "kutle": clampf(ab.get_volume() * 900.0, 2.0, 400.0)})
+	out["parcalar"].sort_custom(func(a, b): return a["kutle"] > b["kutle"])
 	var butun := st_dis.commit()
+	if dis_mat: butun.surface_set_material(0, dis_mat)
 	butun = st_ic.commit(butun)
 	out["butun"] = butun
 	out["dis_mat"] = dis_mat
 	kok.free()
-	_lib[yol] = out
+	_lib[key] = out
 	return out
+
+
+## Poly Haven sahnesinden yalnızca adı listedeki mesh'leri alır (birden çok varyant içeren dosyalar),
+## yatayda ortalar. Döner: {"dugum": Node3D, "aabb": AABB}. ad_listesi boşsa hepsi.
+static func secili(model: String, ad_listesi: Array = [], olcek := 1.0) -> Dictionary:
+	var kok: Node = sahne(model).instantiate()
+	var dugum := Node3D.new()
+	var ab := AABB()
+	var ilk := true
+	var parcalar: Array = []
+	for n in kok.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not ad_listesi.is_empty() and not ad_listesi.has(String(mi.name)):
+			continue
+		var xf := Transform3D(Basis.from_scale(Vector3.ONE * olcek), Vector3.ZERO) * _goreli(mi, kok)
+		var a := xf * mi.get_aabb()
+		ab = a if ilk else ab.merge(a)
+		ilk = false
+		parcalar.append([mi.mesh, xf, mi])
+	var ofs := Vector3(-ab.get_center().x, -ab.position.y, -ab.get_center().z)
+	for p in parcalar:
+		var yeni := MeshInstance3D.new()
+		yeni.mesh = p[0]
+		yeni.transform = Transform3D(Basis.IDENTITY, ofs) * (p[1] as Transform3D)
+		var eski := p[2] as MeshInstance3D
+		for s in eski.get_surface_override_material_count():
+			if eski.get_surface_override_material(s):
+				yeni.set_surface_override_material(s, eski.get_surface_override_material(s))
+		dugum.add_child(yeni)
+	kok.free()
+	ab.position += ofs
+	return {"dugum": dugum, "aabb": ab}
 
 
 static func _goreli(n: Node3D, kok: Node) -> Transform3D:

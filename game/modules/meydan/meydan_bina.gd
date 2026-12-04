@@ -29,6 +29,11 @@ var _cati: MeshInstance3D
 var _arka: MeshInstance3D
 var _bekleyen: Array = []      # [zaman, hucre_idx, guc]
 var _t := 0.0
+var tohum_k := 0
+var ekler: Array = []          # cepheye asılı levha/pankart: çöküşte düşer
+var _kornis: MeshInstance3D
+var _arka_cs: CollisionShape3D
+var _ust_cs: CollisionShape3D
 
 
 func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku: String, tohum: int) -> void:
@@ -41,6 +46,7 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 	duvar_doku = doku
 	var r := RandomNumberGenerator.new()
 	r.seed = tohum
+	tohum_k = tohum
 	_govde = StaticBody3D.new()
 	_govde.set_meta("bina", self)
 	add_child(_govde)
@@ -140,9 +146,9 @@ func _cizimleri_kur() -> void:
 	for i in hucre.size():
 		var h2: Dictionary = hucre[i]
 		if h2["tip"] == "kepenk":
-			var k: Node3D = MeydanVarlik.sahne("rollershutter_door").instantiate()
+			var k: Node3D = MeydanVarlik.secili("rollershutter_door", ["rollershutter_door" if (h2["sut"] + tohum_k) % 2 == 0 else "rollershutter_door_graffiti"])["dugum"]
 			add_child(k)
-			k.transform = (h2["xf"] as Transform3D) * Transform3D(Basis.IDENTITY.scaled(Vector3(0.55, 0.62, 0.6)), Vector3(0, -0.75, KALINLIK / 2.0 + 0.02))
+			k.transform = (h2["xf"] as Transform3D) * Transform3D(Basis.IDENTITY.scaled(Vector3(1.25, 0.6, 0.5)), Vector3(0, -0.75, KALINLIK / 2.0 + 0.04))
 			h2["kepenk"] = k
 
 
@@ -165,6 +171,7 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	cs.shape = bx
 	cs.position = Vector3(0, satir * P - 0.125, 0)
 	_govde.add_child(cs)
+	_ust_cs = cs
 	_arka = MeshInstance3D.new()
 	var ab := BoxMesh.new()
 	ab.size = Vector3(W, satir * P, KALINLIK)
@@ -178,6 +185,7 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	acs.shape = abx
 	acs.position = _arka.position
 	_govde.add_child(acs)
+	_arka_cs = acs
 	_cati = MeshInstance3D.new()
 	var cb := PrismMesh.new()
 	cb.size = Vector3(W + 0.6, 2.2, D + 0.6)
@@ -193,6 +201,7 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	kr.material_override = MeydanVarlik.mat("plastered_stone_wall", 0.6, true, Color(0.92, 0.9, 0.85))
 	kr.position = Vector3(0, satir * P + 0.1, D / 2.0)
 	add_child(kr)
+	_kornis = kr
 
 
 ## Dünya noktasında patlama: yarıçaptaki paneller kırılır. Döner: kazanılan puan.
@@ -283,6 +292,12 @@ func cok() -> int:
 		var m := d as MeshInstance3D
 		mod.dosemeyi_dusur(m, 0.15 + m.position.y * 0.03)
 	mod.dosemeyi_dusur(_cati, 0.2 + _cati.position.y * 0.035)
+	mod.dosemeyi_dusur(_kornis, 0.25 + _kornis.position.y * 0.03)
+	for e in ekler:
+		mod.dosemeyi_dusur(e, 0.1 + randf() * 0.3)
+	mod.duvari_cokert(_arka, 0.5, kat * SIRA_KAT * P + 1.0)
+	_arka_cs.set_deferred("disabled", true)
+	_ust_cs.set_deferred("disabled", true)
 	mod.toz_bulutu(global_position + Vector3(0, 1.0, genis * 0.25), genis * P)
 	mod.ses("cokus", global_position, 6.0)
 	mod.mansette(ad)

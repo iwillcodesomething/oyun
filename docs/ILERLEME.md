@@ -272,3 +272,9 @@ Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.
 4. Doku içe aktarma: `assets/cc0/tex/**/*.jpg.import` → mipmaps açık, `*_nor_gl_*` için compress/normal_map=1.
 5. LightmapGI pişirme denemesi (editör + lavapipe; başarısızsa dürüstçe bildir).
 6. Görsel kapı: `tests/shot_meydan.gd` ile 1080×2340'ta 4 görüntü (aynı açıdan önce/sonra ×2 + yıkım anı ×2) → gönder → DUR. "görsel onay" gelmeden APK yok.
+
+### DURAKLATILDI #2 (2026-12-04, kullanıcı: "ben devam diyene kadar dur")
+Hatırlatıcı zinciri silindi; "devam" gelmeden iş sürmeyecek. Görsel kapı görüntüleri henüz çekilmedi.
+- Yapılan: dal main'e eşitlendi; ortam kuruldu (Godot 4.7.2, lavapipe, blender). `scripts/cc0_import_ayar.py` (tex/ dokuları: VRAM sıkıştırma, mipmap, normal map; .import dosyaları git'te). `meydan_varlik.gd` parcali() ölçek/dönüşümü köşelere işler, secili() tek varyant seçer. `meydan_bina.gd` çöküşte levha/korniş düşer, arka duvar çöker. YENİ `meydan_module.gd`: HDRI gök, AgX, glow, sis; 11 bina, heykel, 9 araba, 5 tezgâh (propan zinciri), sokak eşyaları, 16 NPC, tank + otomatik nişan, patlama efektleri ve sesler, parça bütçesi, ilk atışta bina çöker, 150 sn tur. `main.gd` doğrudan meydan; `project.godot` Mobile + fallback_to_opengl3. `tests/shot_meydan.gd` (6 görüntü) yazıldı; ilk çalıştırma durdurma emriyle kesildi.
+- LightmapGI uygulanmadı: sahne çalışma anında kuruluyor ve yıkılıyor, pişmiş gölge çöken binadan sonra yerde kalır. Dinamik gölge + HDRI ortam ışığı.
+- Devamda: `xvfb-run -a -s "-screen 0 1080x2340x24" godot --path game --rendering-driver vulkan --rendering-method mobile --fixed-fps 60 --resolution 1080x2340 --script res://tests/shot_meydan.gd -- docs/test/a7g` (arka planda; yavaş) → hataları düzelt → `scripts/test.sh` → görüntüleri gönder → DUR.

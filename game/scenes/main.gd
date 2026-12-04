@@ -2,6 +2,7 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
+	"meydan": "Meydan · yıkım çekirdeği (A7-G)",
 	"sokak": "Kural Dışı 3D · his prototipi",
 	"kural": "Kural Dışı · his prototipi",
 	"climb": "Aday 1 · Tırmanış",
@@ -38,9 +39,9 @@ var _last_near: Dictionary = {}
 
 func _ready() -> void:
 	startup_ms = Time.get_ticks_msec()
-	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "sokak"))
+	module_id = String(ProjectSettings.get_setting(MODULE_SETTING, "meydan"))
 	if not MODULES.has(module_id):
-		module_id = "sokak"
+		module_id = "meydan"
 	get_tree().set_quit_on_go_back(false)
 	bg = ColorRect.new()
 	bg.color = Color(0.07, 0.07, 0.08)
@@ -78,6 +79,10 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.visible = bool(Save.setting("debug_overlay", false))
 	_refresh_menu()
+	if module_id == "meydan":
+		# A7-G (G11): menü yok, açılışta doğrudan meydan.
+		call_deferred("_start", "free")
+		return
 	_show_meta()
 	var off: Dictionary = Meta.last_offline
 	if int(off.get("seconds", 0)) >= 60:
@@ -160,6 +165,7 @@ func _make_module(id: String) -> RoundModule:
 		"orbit": return OrbitModule.new()
 		"kural": return KuralModule.new()
 		"sokak": return SokakModule.new()
+		"meydan": return MeydanModule.new()
 		_: return ClimbModule.new()
 
 
@@ -255,6 +261,9 @@ func _share_result() -> void:
 
 
 func _show_menu() -> void:
+	if module_id == "meydan":
+		_start("free")
+		return
 	_stop_round()
 	meta_screen.visible = false
 	menu.visible = true
@@ -262,6 +271,9 @@ func _show_menu() -> void:
 
 
 func _show_meta() -> void:
+	if module_id == "meydan":
+		_start("free")
+		return
 	_stop_round()
 	menu.visible = false
 	meta_screen.visible = true
@@ -270,6 +282,12 @@ func _show_meta() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if module_id == "meydan":
+			if current_module and current_module.has_method("geri") and not end_screen.visible:
+				current_module.geri()
+			else:
+				get_tree().quit()
+			return
 		if meta_screen.visible:
 			get_tree().quit()
 		else:
