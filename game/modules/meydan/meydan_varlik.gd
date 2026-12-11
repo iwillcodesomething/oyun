@@ -118,8 +118,8 @@ static func duman() -> Texture2D:
 	for y in n:
 		for x in n:
 			var d := Vector2(x - n / 2.0, y - n / 2.0).length() / (n / 2.0)
-			var a := clampf(1.0 - d, 0.0, 1.0)
-			a = a * a * (0.55 + 0.45 * (fn.get_noise_2d(x, y) * 0.5 + 0.5))
+			var a := clampf((1.0 - d) * 1.7, 0.0, 1.0)
+			a = pow(a, 1.4) * (0.6 + 0.4 * (fn.get_noise_2d(x, y) * 0.5 + 0.5))
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	_duman = ImageTexture.create_from_image(img)
 	return _duman

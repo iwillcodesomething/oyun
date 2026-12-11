@@ -271,22 +271,103 @@ func _bul(yan: int, sut: int, sira: int) -> int:
 	return taban + sut * satir + sira
 
 
-## Bina çöker: kalan paneller aşağıdan yukarı sırayla parçalanır, döşemeler ve çatı düşer, toz bulutu.
+## Bina çöker: kalan paneller 2×2'lik büyük bloklar halinde fiziğe geçer (parça bütçesini korur),
+## alttan yukarı sırayla bırakılır; döşemeler, çatı, arka duvar ve tabelalar düşer, toz bulutu kalkar.
 func cok() -> int:
 	if cokuk:
 		return 0
 	cokuk = true
+	_bekleyen.clear()
+	var gruplar := {}
+	var adet := 0
+	var camlar: Array = []
 	for i in hucre.size():
-		if hucre[i]["canli"] and not hucre[i].get("bekliyor", false):
-			_bekleyen.append([_t + 0.12 + 0.09 * int(hucre[i]["sira"]) + randf() * 0.05, i, 1.2])
+		var h: Dictionary = hucre[i]
+		if not h["canli"]:
+			continue
+		h["canli"] = false
+		adet += 1
+		var mmi: MultiMeshInstance3D = _mm[h["mmk"]]
+		mmi.multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		if h.has("cam"):
+			_cam_mm.multimesh.set_instance_transform(int(h["cam"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+			camlar.append(i)
+		var key := "%d_%d_%d" % [h["yan"], int(h["sut"]) / 2, int(h["sira"]) / 2]
+		if not gruplar.has(key): gruplar[key] = []
+		gruplar[key].append(i)
+	for c in _govde.get_children():
+		(c as CollisionShape3D).set_deferred("disabled", true)
+	var on := global_transform * Vector3(0, 2.0, derin * P / 2.0 + 4.0)
+	for key in gruplar:
+		_blok_dusur(gruplar[key], on)
+	camlar.shuffle()
+	for j in mini(8, camlar.size()):
+		var dx: Transform3D = global_transform * (hucre[camlar[j]]["xf"] as Transform3D)
+		mod.cam_kir(dx.origin + dx.basis.z * 0.3)
 	for d in _doseme:
 		var m := d as MeshInstance3D
-		mod.dosemeyi_dusur(m, 0.15 + m.position.y * 0.03)
-	mod.dosemeyi_dusur(_cati, 0.2 + _cati.position.y * 0.035)
-	mod.toz_bulutu(global_position + Vector3(0, 1.0, genis * 0.25), genis * P)
+		mod.dosemeyi_dusur(m, 0.25 + m.position.y * 0.03)
+	mod.dosemeyi_dusur(_cati, 0.3 + _cati.position.y * 0.035)
+	mod.dosemeyi_dusur(_arka, 0.35)
+	for c in get_children():
+		if c is Label3D or (c is MeshInstance3D and c.mesh is QuadMesh):
+			mod.dosemeyi_dusur(c, 0.2 + randf() * 0.2)
+	var W := genis * P
+	for k in 3:
+		mod.toz_bulutu(global_transform * Vector3(-W * 0.3 + k * W * 0.3, 1.0, derin * P / 2.0 + 1.5), W * 0.5)
 	mod.ses("cokus", global_position, 6.0)
 	mod.mansette(ad)
-	return COKUS_PUAN
+	return COKUS_PUAN + adet * 2000
+
+
+## 2×2 panelden oluşan bir blok: tek RigidBody3D, panel başına bir mesh, tek kutu çarpışma.
+func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
+	var b0: Basis = (hucre[idx[0]]["xf"] as Transform3D).basis
+	var merkez := Vector3.ZERO
+	for i in idx:
+		merkez += (hucre[i]["xf"] as Transform3D).origin
+	merkez /= float(idx.size())
+	var rb := RigidBody3D.new()
+	rb.collision_layer = 4
+	rb.collision_mask = 1 | 4
+	var en_min := Vector2(1e9, 1e9)
+	var en_max := Vector2(-1e9, -1e9)
+	var sira_min := 99
+	for i in idx:
+		var h: Dictionary = hucre[i]
+		var yerel: Vector3 = b0.inverse() * ((h["xf"] as Transform3D).origin - merkez)
+		var mi := MeshInstance3D.new()
+		mi.mesh = (_mm[h["mmk"]] as MultiMeshInstance3D).multimesh.mesh
+		mi.position = yerel
+		rb.add_child(mi)
+		en_min = en_min.min(Vector2(yerel.x, yerel.y))
+		en_max = en_max.max(Vector2(yerel.x, yerel.y))
+		sira_min = mini(sira_min, int(h["sira"]))
+		if h.has("kepenk") and is_instance_valid(h["kepenk"]):
+			mod.serbest_birak(h["kepenk"], kaynak, 3.0, 40.0)
+			h.erase("kepenk")
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	# Köşelerde ön/yan paneller üst üste biner: genişlik kalınlık kadar daraltılır.
+	bx.size = Vector3(en_max.x - en_min.x + P - 2.0 * KALINLIK - 0.05, en_max.y - en_min.y + P - 0.04, KALINLIK)
+	cs.shape = bx
+	cs.position = Vector3((en_min.x + en_max.x) / 2.0, (en_min.y + en_max.y) / 2.0, 0)
+	rb.add_child(cs)
+	rb.mass = 180.0 * idx.size()
+	rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	rb.freeze = true
+	mod.world.add_child(rb)
+	rb.global_transform = Transform3D(global_basis * b0, global_transform * merkez)
+	var dis: Vector3 = rb.global_basis.z
+	var gecikme := 0.05 + sira_min * 0.035 + randf() * 0.06
+	var yakin := clampf(1.0 - rb.global_position.distance_to(kaynak) / 18.0, 0.0, 1.0)
+	mod.get_tree().create_timer(gecikme, false).timeout.connect(func():
+		if not is_instance_valid(rb):
+			return
+		rb.freeze = false
+		rb.linear_velocity = dis * randf_range(0.8, 2.6 + 6.0 * yakin) + Vector3(0, -1.5 + 3.0 * yakin, 0)
+		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 1.6)
+	mod.parca_ekle(rb)
 
 
 func _process(delta: float) -> void:

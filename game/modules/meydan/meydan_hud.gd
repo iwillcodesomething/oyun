@@ -152,11 +152,26 @@ func _draw() -> void:
 		_yazi(F_HEAD, "DOKUN!", ac + Vector2(0, -105 - 6 * sin(_t * 7.0)), 30, KAGIT, HORIZONTAL_ALIGNMENT_CENTER, 8)
 	# Geçici manşet
 	if _manset_t > 0.0:
+		# İki satır: büyük başlık + küçük alt satır (" · " ile ayrılır); ekrana sığacak kadar küçülür.
 		var a := clampf(_manset_t / 0.4, 0.0, 1.0)
-		var w := F_HEAD.get_string_size(_manset, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40
-		var mr := Rect2(vs.x / 2 - w / 2, r.end.y + 16, w, 44)
-		draw_rect(mr, Color(MUREKKEP, 0.88 * a))
-		_yazi(F_HEAD, _manset, Vector2(vs.x / 2, mr.position.y + 32), 24, Color(KAGIT, a))
+		var parca := _manset.split(" · ", true, 1)
+		var bas: String = parca[0]
+		var alt: String = parca[1] if parca.size() > 1 else ""
+		var en := vs.x - 48.0
+		var s1 := 30
+		while s1 > 16 and F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x > en - 32:
+			s1 -= 1
+		var s2 := 20
+		while s2 > 12 and F_BODY.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x > en - 32:
+			s2 -= 1
+		var w := maxf(F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x, F_BODY.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x) + 32
+		var h := s1 + 22 + (s2 + 8 if alt != "" else 0)
+		var mr := Rect2(vs.x / 2 - w / 2, r.end.y + 16, w, h)
+		draw_rect(mr, Color(MUREKKEP, 0.9 * a))
+		draw_rect(Rect2(mr.position, Vector2(6, h)), Color(KIRMIZI, a))
+		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
+		if alt != "":
+			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))
 	if menu_acik:
 		_menu(vs)
 
