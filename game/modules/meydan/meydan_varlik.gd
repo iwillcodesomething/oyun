@@ -39,10 +39,11 @@ static func cam_mat() -> StandardMaterial3D:
 	if _mat.has("cam"):
 		return _mat["cam"]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.32, 0.42, 0.48, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.9
-	m.roughness = 0.05
+	# Opak cam: arkası boş iç mekân yerine gökyüzünü yansıtır (alfa cam koyu delik gibi görünüyordu).
+	m.albedo_color = Color(1, 1, 1)
+	m.vertex_color_use_as_albedo = true   # MultiMesh örnek rengi: perde/gölge tonu
+	m.metallic = 0.35
+	m.roughness = 0.12
 	m.metallic_specular = 1.0
 	_mat["cam"] = m
 	return m

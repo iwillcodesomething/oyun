@@ -35,33 +35,8 @@ func _process(delta: float) -> bool:
 	_t = Engine.get_physics_frames() / 60.0   # benzetim zamanı (yavaş yazılım çiziciden bağımsız)
 	if frame == 10:
 		_kamera_kapi()
-	if mod == "gunes" and frame >= 12:
-		# Gökyüzündeki güneş, DirectionalLight'ın geldiği yönde görünmeli (sky_rotation doğrulaması).
-		var adaylar := [Vector3(0.448, 0, -0.894), Vector3(-0.448, 0, 0.894), Vector3(-0.448, 0, -0.894)]
-		var i := (frame - 12) / 8
-		if i >= adaylar.size():
-			return true
-		if (frame - 12) % 8 == 0:
-			var d: Vector3 = adaylar[i] * cos(deg_to_rad(37.0)) + Vector3(0, sin(deg_to_rad(37.0)), 0)
-			m.kamera_sabitle(Vector3(0, 40, 0), Vector3(0, 40, 0) + d * 10.0)
-			m.cam.fov = 60.0
-		if (frame - 12) % 8 == 6:
-			_cek("gunes_%d.png" % i)
-		return false
-	if mod == "bak_test" and frame == 11:
-		m._sun.light_energy = 5.0
-		m._env.ambient_light_energy = 0.3
-		var deg := OS.get_environment("DEG")
-		if "adj" in deg: m._env.adjustment_enabled = false
-		if "fog" in deg: m._env.fog_enabled = false
-		if "glow" in deg: m._env.glow_enabled = false
-		if "ton" in deg: m._env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-		if "refl" in deg: m._env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		print("sun ", m._sun.global_basis.z, " visible ", m._sun.is_visible_in_tree(), " shadow ", m._sun.shadow_enabled)
-	if mod == "bak_golgesiz" and frame == 11:
-		m._sun.shadow_enabled = false
-	if mod.begins_with("bak"):
-		if frame == int(OS.get_environment("KARE")) if OS.get_environment("KARE") != "" else frame == 40:
+	if mod == "bak":
+		if frame == 40:
 			_cek("bak.png")
 			return true
 		return false

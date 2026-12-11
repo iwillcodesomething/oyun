@@ -244,11 +244,26 @@ Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/
 ## Aktif iş: A7-G görsel yeniden doğuş + yıkım çekirdeği (MODERATÖR EMRİ #2, 2026-12-03)
 Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaternius, OpenGameArt eklendi; lavapipe (Vulkan yazılım) kuruldu → Mobile renderer görüntüsü ve LightmapGI pişirme konteynerde.
 - [x] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
-- [ ] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık, LightmapGI
-- [ ] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
-- [ ] HUD ≤3 öğe + MENÜ
-- [ ] Mobile renderer + OpenGL yedeği
-- [ ] GÖRSEL KAPI: 4 görüntü → DUR
+- [x] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık (LightmapGI uygun değil, aşağıda)
+- [x] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
+- [x] HUD ≤3 öğe + MENÜ
+- [x] Mobile renderer + OpenGL yedeği
+- [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
+
+### DEVAM (2026-12-11, kullanıcı: "oyun reposunu incele ve neredeyse tüm hedefleri tamamlayana kadar durma")
+Dal: `claude/oyun-roadmap` (taslak PR; ana dala birleştirme kullanıcı onayıyla).
+- `meydan_module.gd` (RoundModule, 150 sn tur): SubViewport dünya; PanoramaSky palermo HDRI, ACES, softlight glow, hafif sis; PSSM gölgeli güneş HDRI güneşine hizalı (yükseklik 37°, sapma -26,6°); asfalt yol, kaldırım, taş meydan, bordür, rögar; 4 sıra × 14 bina (BELEDİYE, OTEL, BANKA, PASAJ, KIRAATHANE, ECZANE, PALAS, POSTANE, HAL, OTOPARK, TERZİ, MUHTARLIK); kurucu başkan heykeli; 6 pazar tezgâhı; 9 araba; sokak eşyası; 15 NPC; tank.
+- İlk atış: mermi yalnız binalara çarpar, büyük patlama (6 m) + BELEDİYE `cok()`; 2×2 panellik bloklar alttan yukarı sırayla düşer (parça bütçesine takılmaz), döşeme/çatı/korniş/tabelalar düşer, 3 toz bulutu, manşet. Ölçüm: ilk atışta ₺1.874.000 hasar, 1 çöküş.
+- Cephe: pencere çerçevesi + denizlik (tek MultiMesh), opak cam (örnek başına ton: perde/gölge), tabela panosu saçak önünde.
+- Doku içe aktarma: mipmap açık, `_nor_` dosyaları normal map; `.import` dosyaları depoda (.gitignore istisnası).
+- main.gd: "meydan" modülü; meydan seçiliyse menüsüz doğrudan tur. project.godot: `module="meydan"`, renderer mobile + `fallback_to_opengl3=true`.
+- build-apk.sh: varsayılan APK `prototip-meydan.apk` (Mobile); Kural Dışı 3D artık `--sokak` ile.
+- Testler: `tests/test_meydan.gd` (süre, özet, para biçimi, manşet biçimi) → 531 doğrulama, 0 hata.
+- Görsel kapı: `tests/shot_meydan.gd -- <klasör> kapi` → 1-once, 2-an-1, 3-an-2, 4-sonra (1 ve 4 aynı açı).
+- Dürüst notlar:
+  - Konteynerdeki yazılım Vulkan'ı (lavapipe) Mobile renderer'da güneş ışığını tamamen düşürüyor (sis/glow/ayar/tonemap/yansıma birlikte kapatılınca geliyor; en küçük Mobile sahnede doğru). Bu sürücü kusuru; görsel kapı görüntüleri aynı sahneyle Forward+ ile alındı. Telefonda Mobile çalışır; S25+'ta ışık ve FPS gerçek cihazda doğrulanmalı.
+  - LightmapGI uygulanmadı: pişmiş gölgeler yıkımdan sonra havada kalır, MultiMesh paneller pişirilemez, pişirme editör + GPU ister. Yerine gerçek zamanlı gölgeli güneş + gökyüzü ambiyansı.
+  - APK araç zinciri: dl.google.com bu ortamda kapalı (Android SDK platform/build-tools inmiyor); gradle derlemesi için SDK gerekli. Onaydan sonra APK için ya ağ kuralına dl.google.com eklenmeli ya da APK SDK'lı bir makinede `ARM64_ONLY=1 scripts/build-apk.sh` ile üretilmeli.
 
 ### DURAKLATILDI (2026-12-03, kullanıcı: "şimdilik nerede kaldığını not et toparla, ben diyene kadar devam etme")
 Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.

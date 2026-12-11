@@ -22,11 +22,13 @@ var duvar_doku := "painted_plaster_wall"
 var hucre: Array = []          # {yan, sut, sira, tip, var, xf(yerel), canli, mm, cs}
 var _mm := {}                  # "tip_var" → MultiMeshInstance3D
 var _cam_mm: MultiMeshInstance3D
+var _cerceve_mm: MultiMeshInstance3D   # pencere çerçevesi + denizlik (cam ile aynı sıra)
 var _govde: StaticBody3D
 var cokuk := false
 var _doseme: Array = []
 var _cati: MeshInstance3D
 var _arka: MeshInstance3D
+var _korn: MeshInstance3D
 var _bekleyen: Array = []      # [zaman, hucre_idx, guc]
 var _t := 0.0
 
@@ -125,18 +127,37 @@ func _cizimleri_kur() -> void:
 		if hucre[i]["tip"] == "pencere": cam_idx.append(i)
 	var cm := MultiMesh.new()
 	cm.transform_format = MultiMesh.TRANSFORM_3D
+	cm.use_colors = true
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.8, 0.9)
 	qm.material = MeydanVarlik.cam_mat()
 	cm.mesh = qm
 	cm.instance_count = cam_idx.size()
+	var fm := MultiMesh.new()
+	fm.transform_format = MultiMesh.TRANSFORM_3D
+	fm.mesh = _cerceve_mesh()
+	fm.instance_count = cam_idx.size()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ad) + genis * 31 + kat
 	for j in cam_idx.size():
 		var h: Dictionary = hucre[cam_idx[j]]
-		cm.set_instance_transform(j, (h["xf"] as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0.02)))
+		var xf: Transform3D = (h["xf"] as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0.02))
+		cm.set_instance_transform(j, xf)
+		fm.set_instance_transform(j, xf)
+		# camın tonu pencereden pencereye değişir: perde, gölge, açık kanat
+		var v := r.randf()
+		var c := Color(0.4, 0.48, 0.56)
+		if v < 0.25: c = Color(0.22, 0.26, 0.3)
+		elif v < 0.42: c = Color(0.74, 0.66, 0.52)
+		elif v < 0.52: c = Color(0.86, 0.84, 0.78)
+		cm.set_instance_color(j, c)
 		h["cam"] = j
 	_cam_mm = MultiMeshInstance3D.new()
 	_cam_mm.multimesh = cm
 	add_child(_cam_mm)
+	_cerceve_mm = MultiMeshInstance3D.new()
+	_cerceve_mm.multimesh = fm
+	add_child(_cerceve_mm)
 	for i in hucre.size():
 		var h2: Dictionary = hucre[i]
 		if h2["tip"] == "kepenk":
@@ -144,6 +165,40 @@ func _cizimleri_kur() -> void:
 			add_child(k)
 			k.transform = (h2["xf"] as Transform3D) * Transform3D(Basis.IDENTITY.scaled(Vector3(0.55, 0.62, 0.6)), Vector3(0, -0.75, KALINLIK / 2.0 + 0.02))
 			h2["kepenk"] = k
+
+
+func _cam_gizle(j: int) -> void:
+	var sifir := Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
+	_cam_mm.multimesh.set_instance_transform(j, sifir)
+	_cerceve_mm.multimesh.set_instance_transform(j, sifir)
+
+
+## Pencere çerçevesi (4 kayıt) + dışa taşan denizlik: tek mesh, MultiMesh ile çoğaltılır.
+static var _cerceve: ArrayMesh
+static func _cerceve_mesh() -> ArrayMesh:
+	if _cerceve != null:
+		return _cerceve
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var parca := [
+		[Vector3(0.94, 0.07, 0.07), Vector3(0, 0.485, 0.01)],     # üst kayıt
+		[Vector3(0.94, 0.07, 0.07), Vector3(0, -0.485, 0.01)],    # alt kayıt
+		[Vector3(0.07, 1.04, 0.07), Vector3(-0.435, 0, 0.01)],    # sol
+		[Vector3(0.07, 1.04, 0.07), Vector3(0.435, 0, 0.01)],     # sağ
+		[Vector3(0.04, 0.9, 0.05), Vector3(0, 0, 0.01)],          # orta kayıt
+		[Vector3(1.12, 0.07, 0.3), Vector3(0, -0.56, 0.12)],      # denizlik
+	]
+	for p in parca:
+		var b := BoxMesh.new()
+		b.size = p[0]
+		st.append_from(b, 0, Transform3D(Basis.IDENTITY, p[1]))
+	st.generate_normals()
+	_cerceve = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.9, 0.88, 0.84)
+	m.roughness = 0.55
+	_cerceve.surface_set_material(0, m)
+	return _cerceve
 
 
 func _ic_kur(W: float, D: float, satir: int) -> void:
@@ -193,6 +248,7 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	kr.material_override = MeydanVarlik.mat("plastered_stone_wall", 0.6, true, Color(0.92, 0.9, 0.85))
 	kr.position = Vector3(0, satir * P + 0.1, D / 2.0)
 	add_child(kr)
+	_korn = kr
 
 
 ## Dünya noktasında patlama: yarıçaptaki paneller kırılır. Döner: kazanılan puan.
@@ -223,7 +279,7 @@ func _kir(i: int, kaynak: Vector3, guc: float) -> int:
 	var dunya: Transform3D = global_transform * (h["xf"] as Transform3D)
 	var puan := PANEL_PUAN
 	if h.has("cam"):
-		_cam_mm.multimesh.set_instance_transform(int(h["cam"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		_cam_gizle(int(h["cam"]))
 		mod.cam_kir(dunya.origin + dunya.basis.z * 0.2)
 		puan += PENCERE_PUAN
 	if h.has("kepenk") and is_instance_valid(h["kepenk"]):
@@ -290,7 +346,7 @@ func cok() -> int:
 		var mmi: MultiMeshInstance3D = _mm[h["mmk"]]
 		mmi.multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 		if h.has("cam"):
-			_cam_mm.multimesh.set_instance_transform(int(h["cam"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+			_cam_gizle(int(h["cam"]))
 			camlar.append(i)
 		var key := "%d_%d_%d" % [h["yan"], int(h["sut"]) / 2, int(h["sira"]) / 2]
 		if not gruplar.has(key): gruplar[key] = []
@@ -309,6 +365,7 @@ func cok() -> int:
 		mod.dosemeyi_dusur(m, 0.25 + m.position.y * 0.03)
 	mod.dosemeyi_dusur(_cati, 0.3 + _cati.position.y * 0.035)
 	mod.dosemeyi_dusur(_arka, 0.35)
+	mod.dosemeyi_dusur(_korn, 0.3)
 	for c in get_children():
 		if c is Label3D or (c is MeshInstance3D and c.mesh is QuadMesh):
 			mod.dosemeyi_dusur(c, 0.2 + randf() * 0.2)

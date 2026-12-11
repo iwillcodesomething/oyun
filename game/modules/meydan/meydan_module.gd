@@ -243,7 +243,7 @@ func _ortam() -> void:
 	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 0.88
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
@@ -253,11 +253,11 @@ func _ortam() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.0035
-	env.fog_aerial_perspective = 0.7
+	env.fog_density = 0.0016
+	env.fog_aerial_perspective = 0.5
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.04
 	_env = env
 	var we := WorldEnvironment.new()
@@ -411,12 +411,23 @@ func _tabela(b: MeydanBina, ad: String) -> void:
 	l.font = MeydanHud.F_HEAD
 	l.font_size = 96
 	l.pixel_size = 0.012
-	l.modulate = Color(0.14, 0.12, 0.1)
+	l.modulate = Color(0.97, 0.94, 0.86)
 	l.outline_size = 0
 	l.shaded = true
 	l.double_sided = false
-	l.position = Vector3(0, b.kat * MeydanBina.P * MeydanBina.SIRA_KAT - 0.55, b.derin * MeydanBina.P / 2.0 + 0.27)
+	# Çatı saçağının önünde duran tabela panosu: yazı pencere sırasıyla çakışmaz.
+	l.position = Vector3(0, b.kat * MeydanBina.P * MeydanBina.SIRA_KAT + 0.55, b.derin * MeydanBina.P / 2.0 + 0.42)
 	b.add_child(l)
+	var pano := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(minf(b.genis * MeydanBina.P * 0.8, ad.length() * 0.95 + 1.2), 1.15, 0.12)
+	pano.mesh = bm
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.32, 0.09, 0.08) if ad == "BELEDİYE" else Color(0.1, 0.16, 0.24)
+	pm.roughness = 0.5
+	pano.material_override = pm
+	pano.position = Vector3(0, 0, -0.08)
+	l.add_child(pano)
 	b.set_meta("tabela", l)
 
 
@@ -1025,7 +1036,7 @@ func toz_bulutu(p: Vector3, boyut: float) -> void:
 	cp.one_shot = true
 	cp.explosiveness = 0.7
 	cp.amount = 22 if dusuk_grafik else 40
-	cp.lifetime = 7.0
+	cp.lifetime = 5.0
 	cp.mesh = _parcacik_quad(Color(0.72, 0.66, 0.58, 0.8), false)
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(boyut * 0.5, 1.5, boyut * 0.4)
