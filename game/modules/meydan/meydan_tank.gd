@@ -1,11 +1,10 @@
 class_name MeydanTank
 extends CharacterBody3D
-## A7-G · Oyuncunun tankı (OpenGameArt Panzer III, CC0; amblemsiz, boyalı metal PBR).
+## A7-G · Oyuncunun tankı (kodla kurulan model: MeydanTankModel; boyalı metal PBR).
 ## Joystick yönüne döner ve ilerler; taret hedefe kendiliğinden döner; ATEŞ mermi atar.
 
 const HIZ := 9.0
 const DONUS := 2.2              # rad/sn
-const OLCEK := 2.9              # model 2 m → ~5,8 m
 const DOLUM := 0.55             # atış arası (sn)
 const MERMI_HIZ := 90.0
 
@@ -22,20 +21,15 @@ var _geri_tepme := 0.0
 
 func kur(p_mod: Node) -> void:
 	mod = p_mod
-	var model: Node3D = MeydanVarlik.glb(MeydanVarlik.FRAC + "tank.glb").instantiate()
-	model.scale = Vector3.ONE * OLCEK
+	var model := MeydanTankModel.kur()
 	add_child(model)
-	var boya := MeydanVarlik.mat("green_metal_rust", 0.9, true, Color(0.72, 0.74, 0.62))
-	for n in model.find_children("*", "MeshInstance3D", true, false):
-		(n as MeshInstance3D).material_override = boya
-	# Plane_000: taret (küçük), Plane_004: gövde
-	taret = model.get_node_or_null("Plane_000")
+	taret = model.get_node("Taret")
 	govde = model
 	namlu_ucu = Node3D.new()
 	add_child(namlu_ucu)
 	var cs := CollisionShape3D.new()
 	var bx := BoxShape3D.new()
-	bx.size = Vector3(3.0, 2.0, 5.6)
+	bx.size = Vector3(3.6, 2.0, 6.7)
 	cs.shape = bx
 	cs.position = Vector3(0, 1.0, 0)
 	add_child(cs)
@@ -85,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		_taret_yaw = rotate_toward(_taret_yaw, hedef_yaw, 3.5 * delta)
 		taret.rotation.y = _taret_yaw
 	var tyon := (global_transform.basis * Basis(Vector3.UP, _taret_yaw)) * Vector3(0, 0, -1)
-	namlu_ucu.global_position = global_position + Vector3(0, 2.15, 0) + tyon * 4.2
+	namlu_ucu.global_position = global_position + Vector3(0, MeydanTankModel.NAMLU_Y, 0) + tyon * MeydanTankModel.NAMLU_UZUN
 	if govde:
 		govde.position = Vector3(0, 0, _geri_tepme * 0.25)
 
@@ -101,6 +95,6 @@ func ates() -> bool:
 	_dolum = DOLUM
 	_geri_tepme = 1.0
 	var bas := namlu_ucu.global_position
-	var yon := (nisan - bas).normalized() if nisan != Vector3.INF else (namlu_ucu.global_position - (global_position + Vector3(0, 2.15, 0))).normalized()
+	var yon := (nisan - bas).normalized() if nisan != Vector3.INF else (namlu_ucu.global_position - (global_position + Vector3(0, MeydanTankModel.NAMLU_Y, 0))).normalized()
 	mod.mermi_at(bas, yon * MERMI_HIZ, self)
 	return true

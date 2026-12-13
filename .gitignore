@@ -13,3 +13,6 @@ android/notify-lib/build/
 android/notify-lib/.gradle/
 game/android/
 *.jks
+# A7-G: CC0 doku içe aktarma ayarları sürümlenir (mipmap + VRAM sıkıştırma + normal map bayrağı)
+!game/assets/cc0/tex/**/*.import
+!game/assets/cc0/models/**/*.import

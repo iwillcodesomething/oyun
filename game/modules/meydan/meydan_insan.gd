@@ -5,8 +5,10 @@ extends Node3D
 
 const YURU := 1.4
 const KOS := 5.5
-const RENKLER := [Color(0.55, 0.22, 0.2), Color(0.2, 0.3, 0.5), Color(0.75, 0.7, 0.6), Color(0.25, 0.35, 0.25),
-	Color(0.45, 0.4, 0.5), Color(0.8, 0.55, 0.3), Color(0.3, 0.3, 0.32)]
+## Gündelik kıyafet tonları (lacivert, siyah, gri, kot, bej, haki) ve ten renkleri.
+const RENKLER := [Color(0.1, 0.12, 0.2), Color(0.08, 0.08, 0.09), Color(0.32, 0.33, 0.35), Color(0.2, 0.28, 0.42),
+	Color(0.55, 0.48, 0.38), Color(0.3, 0.32, 0.22), Color(0.42, 0.14, 0.13), Color(0.7, 0.7, 0.68)]
+const TENLER := [Color(0.86, 0.68, 0.55), Color(0.76, 0.57, 0.43), Color(0.62, 0.45, 0.33), Color(0.9, 0.75, 0.64)]
 
 var mod: Node
 var anim: AnimationPlayer
@@ -29,14 +31,15 @@ func kur(p_mod: Node, tohum: int) -> void:
 		if anim and anim.has_animation(a):
 			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	var renk: Color = RENKLER[rng.randi() % RENKLER.size()]
+	var ten: Color = TENLER[rng.randi() % TENLER.size()]
 	for n in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var sm := mi.mesh.surface_get_material(s)
 			if sm is BaseMaterial3D:
 				var k := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
-				k.albedo_color = renk if s == 0 else renk.lightened(0.35)
-				k.roughness = 0.75
+				k.albedo_color = renk if s == 0 else ten
+				k.roughness = 0.8
 				mi.set_surface_override_material(s, k)
 	_yeni_hedef()
 

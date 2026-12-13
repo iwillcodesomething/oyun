@@ -47,18 +47,32 @@ func manset(t: String) -> void:
 
 func _joy_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(110, vs.y - 150)
+	return Vector2(96, vs.y - 116)
 
 
 func _ates_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(vs.x - 105, vs.y - 150)
+	return Vector2(vs.x - 86, vs.y - 120)
 
 
 func _skor_r() -> Rect2:
 	var vs := _vs()
-	var safe := 34.0
-	return Rect2(vs.x / 2 - 150, safe, 300, 70)
+	var safe := 30.0
+	return Rect2(16, safe, vs.x - 32, 58)
+
+
+static var _kutu_cache := {}
+func _kutu(r: Rect2, renk: Color, yaricap := 14.0, kenar := Color(0, 0, 0, 0), kalin := 0) -> void:
+	var key := "%s|%s|%s|%s" % [renk.to_html(), yaricap, kenar.to_html(), kalin]
+	if not _kutu_cache.has(key):
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = renk
+		sb.set_corner_radius_all(int(yaricap))
+		sb.border_color = kenar
+		sb.set_border_width_all(kalin)
+		sb.anti_aliasing = true
+		_kutu_cache[key] = sb
+	draw_style_box(_kutu_cache[key], r)
 
 
 func _input(event: InputEvent) -> void:
@@ -77,7 +91,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if _skor_r().has_point(p):
 				menu_acik = true
-			elif p.distance_to(_ates_c()) < 95.0:
+			elif p.distance_to(_ates_c()) < 80.0:
 				_ates_id = e.index
 				mod.ates_bas()
 			elif p.x < _vs().x * 0.55 and p.y > _vs().y * 0.45:
@@ -97,6 +111,12 @@ func _input(event: InputEvent) -> void:
 			var v := (d.position / olcek - _joy_merkez) / 70.0
 			joy = v.limit_length(1.0)
 			get_viewport().set_input_as_handled()
+
+
+## Hafif gölgeli yazı: oyun görüntüsünün üstünde kutusuz okunur.
+func _golgeli(f: Font, t: String, p: Vector2, sz: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	_yazi(f, t, p + Vector2(1.5, 1.5), sz, Color(0, 0, 0, 0.55 * c.a), hiza)
+	_yazi(f, t, p, sz, c, hiza)
 
 
 func _yazi(f: Font, t: String, p: Vector2, s: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, kontur := 0) -> void:
@@ -125,38 +145,61 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek, olcek))
 	_hits.clear()
 	var vs := _vs()
-	# 1) Skor (dokun → MENÜ)
+	# 1) Skor (dokun → MENÜ): kutusuz, gölgeli beyaz yazı; sol üstte hasar, sağ üstte süre ve menü.
 	var r := _skor_r()
-	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(r, Color(KAGIT, 0.93))
-	draw_rect(Rect2(r.position, Vector2(8, r.size.y)), KIRMIZI)
-	_yazi(F_BODY, "HASAR ₺", Vector2(r.position.x + 22, r.position.y + 24), 17, Color(MUREKKEP, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, para(int(mod.puan)), Vector2(r.position.x + 22, r.position.y + 60), 34, MUREKKEP, HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, mod.sure_metni(), Vector2(r.end.x - 14, r.position.y + 32), 22, KIRMIZI, HORIZONTAL_ALIGNMENT_RIGHT)
-	_yazi(F_BODY, "≡ MENÜ", Vector2(r.end.x - 14, r.position.y + 58), 15, Color(MUREKKEP, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
-	# 2) Joystick
+	var golge := Color(0, 0, 0, 0.55)
+	_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+	_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	var sr := Rect2(r.end.x - 118, r.position.y + 12, 70, 30)
+	_kutu(sr, Color(0, 0, 0, 0.35), 15.0)
+	_yazi(F_HEAD, mod.sure_metni(), Vector2(sr.get_center().x, sr.position.y + 23), 19, Color(1, 1, 1, 0.95))
+	for k in 3:
+		draw_rect(Rect2(r.end.x - 30 + 1, r.position.y + 19 + k * 6 + 1, 18, 2.5), golge)
+		draw_rect(Rect2(r.end.x - 30, r.position.y + 19 + k * 6, 18, 2.5), Color(1, 1, 1, 0.9))
+	# 2) Joystick: ince yarı saydam halka, küçük topuz
 	var jc := _joy_c() if _joy_id < 0 else _joy_merkez
-	draw_circle(jc, 70.0, Color(1, 1, 1, 0.14))
-	draw_arc(jc, 70.0, 0, TAU, 48, Color(1, 1, 1, 0.5), 3.0)
-	draw_circle(jc + joy * 60.0, 30.0, Color(1, 1, 1, 0.55))
-	# 3) ATEŞ (ilk atıştan önce nabız + "DOKUN")
+	draw_circle(jc, 52.0, Color(0, 0, 0, 0.16))
+	draw_arc(jc, 52.0, 0, TAU, 56, Color(1, 1, 1, 0.35), 1.5, true)
+	draw_circle(jc + joy * 40.0, 20.0, Color(1, 1, 1, 0.42))
+	# 3) ATEŞ: yarı saydam koyu daire, beyaz halka ve ince nişangâh; dolum sırasında soluk.
 	var ac := _ates_c()
 	var ilk: bool = mod.atis_sayisi == 0
-	var nb := 1.0 + (0.08 * sin(_t * 7.0) if ilk else 0.0)
+	var nb := 1.0 + (0.05 * sin(_t * 6.0) if ilk else 0.0)
 	var hazir: bool = mod.tank != null and mod.tank.hazir()
-	draw_circle(ac + Vector2(3, 5), 82.0 * nb, Color(0, 0, 0, 0.35))
-	draw_circle(ac, 82.0 * nb, KIRMIZI if hazir else KIRMIZI.darkened(0.45))
-	draw_arc(ac, 82.0 * nb, 0, TAU, 48, MUREKKEP, 4.0)
-	_yazi(F_HEAD, "ATEŞ", ac + Vector2(0, 14), 40, KAGIT, HORIZONTAL_ALIGNMENT_CENTER, 6)
+	var ry := 50.0 * nb
+	var al := 1.0 if hazir else 0.45
+	draw_circle(ac, ry, Color(0.08, 0.08, 0.09, 0.42))
+	draw_arc(ac, ry, 0, TAU, 64, Color(1, 1, 1, 0.75 * al), 2.0, true)
+	draw_arc(ac, ry * 0.36, 0, TAU, 40, Color(1, 1, 1, 0.95 * al), 2.0, true)
+	draw_circle(ac, 2.5, Color(1, 1, 1, 0.95 * al))
+	for k in 4:
+		var d := Vector2.from_angle(k * PI / 2.0)
+		draw_line(ac + d * ry * 0.5, ac + d * ry * 0.78, Color(1, 1, 1, 0.95 * al), 2.0, true)
+	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 15, Color(1, 1, 1, 0.85))
 	if ilk:
-		_yazi(F_HEAD, "DOKUN!", ac + Vector2(0, -105 - 6 * sin(_t * 7.0)), 30, KAGIT, HORIZONTAL_ALIGNMENT_CENTER, 8)
+		_golgeli(F_BODY, "DOKUN", ac + Vector2(0, -ry - 14 - 4 * sin(_t * 6.0)), 20, Color(1, 1, 1))
 	# Geçici manşet
 	if _manset_t > 0.0:
+		# İki satır: büyük başlık + küçük alt satır (" · " ile ayrılır); ekrana sığacak kadar küçülür.
 		var a := clampf(_manset_t / 0.4, 0.0, 1.0)
-		var w := F_HEAD.get_string_size(_manset, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40
-		var mr := Rect2(vs.x / 2 - w / 2, r.end.y + 16, w, 44)
-		draw_rect(mr, Color(MUREKKEP, 0.88 * a))
-		_yazi(F_HEAD, _manset, Vector2(vs.x / 2, mr.position.y + 32), 24, Color(KAGIT, a))
+		var parca := _manset.split(" · ", true, 1)
+		var bas: String = parca[0]
+		var alt: String = parca[1] if parca.size() > 1 else ""
+		var en := vs.x - 48.0
+		var s1 := 30
+		while s1 > 16 and F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x > en - 32:
+			s1 -= 1
+		var s2 := 20
+		while s2 > 12 and F_BODY.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x > en - 32:
+			s2 -= 1
+		var w := maxf(F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x, F_BODY.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x) + 32
+		var h := s1 + 22 + (s2 + 8 if alt != "" else 0)
+		var mr := Rect2(vs.x / 2 - w / 2, r.end.y + 16, w, h)
+		_kutu(mr, Color(0.05, 0.05, 0.06, 0.78 * a), 12.0)
+		draw_rect(Rect2(mr.position + Vector2(0, 10), Vector2(4, h - 20)), Color(0.95, 0.35, 0.2, a))
+		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
+		if alt != "":
+			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))
 	if menu_acik:
 		_menu(vs)
 

@@ -244,11 +244,70 @@ Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/
 ## Aktif iş: A7-G görsel yeniden doğuş + yıkım çekirdeği (MODERATÖR EMRİ #2, 2026-12-03)
 Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaternius, OpenGameArt eklendi; lavapipe (Vulkan yazılım) kuruldu → Mobile renderer görüntüsü ve LightmapGI pişirme konteynerde.
 - [x] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
-- [ ] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık, LightmapGI
-- [ ] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
-- [ ] HUD ≤3 öğe + MENÜ
-- [ ] Mobile renderer + OpenGL yedeği
-- [ ] GÖRSEL KAPI: 4 görüntü → DUR
+- [x] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık (LightmapGI uygun değil, aşağıda)
+- [x] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
+- [x] HUD ≤3 öğe + MENÜ
+- [x] Mobile renderer + OpenGL yedeği
+- [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
+
+### GÖRSEL GERİ BİLDİRİM 4 (2026-12-14, kullanıcı: altı alanın hepsi yine)
+- Kamera: yüksek takip açısı (19 m geri, 10 m yukarı, FOV 70). Tank ekranın altında küçük, meydan ve binalar ekranın çoğunda. Arkada duvar varsa kamera duvarın önünde durur (ışın denetimi). Tank başlangıcı z=13.
+- Yıkım: toz sayısı, boyutu, ömrü ve yoğunluğu azaltıldı; çöküş ve enkaz yığını görünür kalıyor. Havada parçalanacak blok bütçe yüzünden önceden silinince `_blok_parcala` hata veriyordu (tipli parametre); düzeltildi, parçalanma artık her blokta çalışıyor.
+- Işık: güneş 3.2, ortam 0.55, sis 0.0013, kontrast 1.1, doygunluk 1.08, ufuk pusu daha mavi.
+- Binalar: arka sokak bloklarına çatı korkuluğu, su deposu/asansör kulesi, anten; üç cephe türü (eski apartman, dar üçlü pencere, şerit pencereli büro), perdeli/açık renk camlar.
+- Meydan: büyük taş plak zemin, arnavut kaldırımı şerit ızgarası (tek doku tekrarı yok); 12 çınar ağacı (gövde çarpışmalı, gürültü dokulu taç).
+- Kalan sınırlar: ağaç taçları biraz çizgi film gibi, arka bloklar sade, tank köşeli; indirilmiş varlık olmadığı için gerçekçilik tavanı aynı.
+- Görüntüler: docs/test/meydan/ (puan 4.184.000, 3 çöküş, 394 parça). Testler 531/0. "görsel onay" yeniden bekleniyor.
+
+### GÖRSEL GERİ BİLDİRİM 3 (2026-12-14, kullanıcı: altı alanın hepsi → tarz seçimi "Daha gerçekçi")
+
+- **Işık/gök:** gün batımı bırakıldı. Gök `meydan_gok.gdshader`: ışık ve yansımalar Palermo HDRI'sinden (cubemap geçişi), görünen arka planda HDRI ufkundaki dev binalar yerine puslu mavi şehir ufku. Güneş HDRI güneşiyle aynı yönde (-37°, yaw -26,6), nötr beyaza yakın. ACES, doygunluk/kontrast doğal (1,0/1,04), mavi-gri şehir pusu.
+- **Arka sokaklar:** `_siluet()`: meydanın dört yanında iki katman yıkılmayan blok (18–50 m), prosedürel pencere dokusu (6×3 m karo), gölge düşürmez.
+- **Cepheler:** renk paleti krem, kirli beyaz, açık gri beton, soluk sarı, somon, toprak; pencereler gerçek cam gibi (koyu, düşük pürüzlülük, gök yansıması; %22 perde, %12 stor). Taş zemin dokusu gerçek ölçeğe (0,35 → 0,6).
+- **Yıkım:** ön cephe bloklarının bir kısmı (bina başına en çok 14) düşerken 0,1–0,32 s sonra önceden kırılmış panel parçalarına ayrılır (`_blok_parcala`); düşen parçalar kirli/koyu sıva (`kirli_mat`). Toz gri-kahve beton rengi, daha az yoğun; toz dalgası 3,4 s.
+- **Kamera:** tank oyunlarındaki gibi tam arkadan (16 m geri, 5,6 m yukarı, FOV 62); tank alt ortada.
+- **Tank:** boya zeytin yeşili (green_metal_rust tonu).
+- **Arayüz:** kutusuz gölgeli skor (sol üst), küçük süre hapı ve menü (sağ üst), ince joystick, yarı saydam koyu daire + beyaz halka ATEŞ (dolumda soluk), küçük "DOKUN".
+- **İnsanlar:** gündelik kıyafet tonları + ten rengi (manken görünümü azaldı).
+- **Görüntüler:** docs/test/meydan/ (r3 çekimi; puan 4.184.000, 3 çöküş, 350 parça). Forward+ ile çekildi (lavapipe Mobile güneş kusuru).
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen sınırlar:** parçalanmayan bloklar havada hâlâ levha gibi okunabiliyor; arka sokak blokları yakından sade; tank modeli prosedürel ve köşeli. İndirilebilir doku/model olmadığı için gerçekçilik buradan sınırlı.
+
+### GÖRSEL GERİ BİLDİRİM 2 (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar hâlâ yapay, yıkım küçük, kamera, ışık/renk, tank ve arayüz)
+
+- **Binalar:** kat sayıları çeşitlendi (3–8 kat); ahşap panjurlar (bina başına renk), klima dış üniteleri, köşe taşları; binaların yarısında teras çatı (korkuluk, güneş enerjili su ısıtıcıları), kiremit çatılarda baca; tüm çatılarda çanak anten ve TV anteni; Belediye'ye saat kulesi (ışıklı kadranlar). Her binada 3 kir decali (prosedürel 128×256 doku: dip kiri, saçak isi, yağmur izleri).
+- **Yıkım:** Belediye çöker, aynı sıradaki komşuları 0,85 s + k·0,6 s aralıkla zincirleme çöker (`_komsu_yik`). Bloklar kaydırmalı gruplanıyor (kare levha yerine düzensiz parçalar), yukarıdan aşağı "pancake" düşüş, çatı erken düşer. Yere yayılan yönlü toz dalgası, enkaz yığını 4,6 m tepe + 36 inşaat demiri. PARCA_TOPLAM 600.
+- **Kamera:** tankın arkasından çapraz alçak açı (geri 15 m, sağa 4 m, 4 m yukarı, FOV 58); binalar ekranı dolduruyor. geri 18 m kamerayı güney sıranın içine soktuğu için 15 m'de kaldı.
+- **Işık:** HDRI bırakıldı; ProceduralSky ile gün batımı (turuncu ufuk, mor-mavi tepe), alçak güneş (-11°, sıcak turuncu), uzun gölgeler, sıcak sis, hafif glow.
+- **Tank:** `meydan_tank_model.gd` (class MeydanTankModel) tamamen prosedürel modern tank: paletler (MultiMesh zincir), 6 yol tekerleği/taraf, avara, zincir dişlisi, çamurluk, etek, kule kaması, termal kılıflı namlu, komutan kubbesi, makineli tüfek, sis havanları. Eski frac/tank.glb artık kullanılmıyor.
+- **Arayüz:** üst bar tek yuvarlatılmış yarı saydam kutu (HASAR ₺ + sayaç + süre + menü); ince halka joystick; kırmızı daire nişangâhlı ATEŞ düğmesi, ilk atıştan önce "DOKUN!". Kalıcı öğe sayısı 3.
+- **Görüntüler:** docs/test/meydan/ (k14 çekimi; puan 4.184.000, 3 çöküş). Not: lavapipe yazılım Vulkan'ı Mobile renderer'da güneşi düşürdüğü için kapı görüntüleri Forward+ ile çekildi; telefonda Mobile renderer kullanılacak.
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen zayıflık:** düşen dilimler havadayken yer yer düz levha gibi okunabiliyor; toz çoğunu örtüyor.
+
+### GÖRSEL GERİ BİLDİRİM (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar daha gerçekçi, yıkım daha büyük, kamera açısı ve ışık/renk değişsin)
+- **Binalar:** katta tek pencere sırası (12 katlı kule görüntüsü gitti), kat bantları, taş kaide, ön cephede rastgele balkonlar (paslı korkuluk), dükkân kepenklerinde renkli tenteler, camlarda perde/karanlık oda tonları. Yıkılan panelin süsleri de gizlenir.
+- **Yıkım:** ilk atış yarıçapı 6 → 7,5 m. Belediye çökünce 1,2 sn sonra yerden enkaz yığını yükselir (3,4 m tepe, öne taşan). Çöken binanın iki yanındaki OTEL ve BANKA'nın bitişik köşeleri `kose_cok` ile 2×2 bloklar halinde çöker (parçalara bölünmez, parça bütçesini doldurmaz). İlk atış puanı 2.144.000 → 4.394.000.
+- **Parça bütçesi:** uyanık parça sınırı aşılınca havadaki parça artık dondurulmaz (havada asılı kalıyordu), silinir; yerdeki dondurulur.
+- **Kamera:** tankın arkasından alçak açı (10,5 m geri, 4,6 m yukarı, FOV 72).
+- **Işık/renk:** sıcak öğleden sonra güneşi (2,5 enerji, 1.0/0.89/0.74), yumuşak sıcak sis, kontrast 1,16, doygunluk 1,18, pozlama 0,86.
+- Testler: 531 geçti, 0 başarısız. Yeni kapı görüntüleri docs/test/meydan/ (0-yan-yana.jpg dahil). Aynı lavapipe notu geçerli: görüntüler Forward+ ile çekildi, telefonda Mobile renderer kullanılır.
+- Durum: **görsel kapıda yeniden DURDU, "görsel onay" bekleniyor.**
+
+### DEVAM (2026-12-11, kullanıcı: "oyun reposunu incele ve neredeyse tüm hedefleri tamamlayana kadar durma")
+Dal: `claude/oyun-roadmap` (taslak PR; ana dala birleştirme kullanıcı onayıyla).
+- `meydan_module.gd` (RoundModule, 150 sn tur): SubViewport dünya; PanoramaSky palermo HDRI, ACES, softlight glow, hafif sis; PSSM gölgeli güneş HDRI güneşine hizalı (yükseklik 37°, sapma -26,6°); asfalt yol, kaldırım, taş meydan, bordür, rögar; 4 sıra × 14 bina (BELEDİYE, OTEL, BANKA, PASAJ, KIRAATHANE, ECZANE, PALAS, POSTANE, HAL, OTOPARK, TERZİ, MUHTARLIK); kurucu başkan heykeli; 6 pazar tezgâhı; 9 araba; sokak eşyası; 15 NPC; tank.
+- İlk atış: mermi yalnız binalara çarpar, büyük patlama (6 m) + BELEDİYE `cok()`; 2×2 panellik bloklar alttan yukarı sırayla düşer (parça bütçesine takılmaz), döşeme/çatı/korniş/tabelalar düşer, 3 toz bulutu, manşet. Ölçüm: ilk atışta ₺1.874.000 hasar, 1 çöküş.
+- Cephe: pencere çerçevesi + denizlik (tek MultiMesh), opak cam (örnek başına ton: perde/gölge), tabela panosu saçak önünde.
+- Doku içe aktarma: mipmap açık, `_nor_` dosyaları normal map; `.import` dosyaları depoda (.gitignore istisnası).
+- main.gd: "meydan" modülü; meydan seçiliyse menüsüz doğrudan tur. project.godot: `module="meydan"`, renderer mobile + `fallback_to_opengl3=true`.
+- build-apk.sh: varsayılan APK `prototip-meydan.apk` (Mobile); Kural Dışı 3D artık `--sokak` ile.
+- Testler: `tests/test_meydan.gd` (süre, özet, para biçimi, manşet biçimi) → 531 doğrulama, 0 hata.
+- Görsel kapı: `tests/shot_meydan.gd -- <klasör> kapi` → 1-once, 2-an-1, 3-an-2, 4-sonra (1 ve 4 aynı açı).
+- Dürüst notlar:
+  - Konteynerdeki yazılım Vulkan'ı (lavapipe) Mobile renderer'da güneş ışığını tamamen düşürüyor (sis/glow/ayar/tonemap/yansıma birlikte kapatılınca geliyor; en küçük Mobile sahnede doğru). Bu sürücü kusuru; görsel kapı görüntüleri aynı sahneyle Forward+ ile alındı. Telefonda Mobile çalışır; S25+'ta ışık ve FPS gerçek cihazda doğrulanmalı.
+  - LightmapGI uygulanmadı: pişmiş gölgeler yıkımdan sonra havada kalır, MultiMesh paneller pişirilemez, pişirme editör + GPU ister. Yerine gerçek zamanlı gölgeli güneş + gökyüzü ambiyansı.
+  - APK araç zinciri: dl.google.com bu ortamda kapalı (Android SDK platform/build-tools inmiyor); gradle derlemesi için SDK gerekli. Onaydan sonra APK için ya ağ kuralına dl.google.com eklenmeli ya da APK SDK'lı bir makinede `ARM64_ONLY=1 scripts/build-apk.sh` ile üretilmeli.
 
 ### DURAKLATILDI (2026-12-03, kullanıcı: "şimdilik nerede kaldığını not et toparla, ben diyene kadar devam etme")
 Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.

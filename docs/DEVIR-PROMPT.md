@@ -36,7 +36,7 @@ Görsel hedef: "yarı gerçekçi" (PBR dokular, gerçek ışık/gölge). Fotoger
 
 ---
 
-> **DURUM (2026-12-03): A7-G DURAKLATILDI — kullanıcı "ben diyene kadar devam etme" dedi.** Kaldığın yer: docs/ILERLEME.md en alttaki "DURAKLATILDI" bölümü. Zincir hatırlatıcı silindi; kullanıcı "devam" demeden kod yazma.
+> **DURUM (2026-12-13): A7-G GÖRSEL KAPIDA DURDU — dördüncü geri bildirim (2026-12-14: yüksek kamera, az toz, ağaçlar, çatı ayrıntıları) uygulandı (ILERLEME "GÖRSEL GERİ BİLDİRİM 4"), "görsel onay" yeniden bekleniyor.** Kullanıcı 2026-12-11'de devam dedi ("neredeyse tüm hedefleri tamamlayana kadar durma"). Meydan modülü, ilk atış çöküşü, Mobile renderer, testler ve görsel kapı görüntüleri `claude/oyun-roadmap` dalında (taslak PR). Görüntüler: docs/test/meydan/. Ayrıntı ve dürüst notlar (lavapipe Mobile güneş kusuru, LightmapGI, APK araç zinciri): docs/ILERLEME.md "DEVAM (2026-12-11)". Onay gelince: `ARM64_ONLY=1 scripts/build-apk.sh` → build/prototip-meydan.apk + 2 soruluk form → DUR.
 
 > **HATIRLATICI KURALI (kullanıcı, 2026-12-03):** Devam hatırlatıcısı (send_later) her tetiklendiğinde çalışmaya başlamadan ÖNCE 5 saat 15 dk sonrası için aynı hatırlatıcıyı yeniden kur (zincir; limit bitse de iş sürer). İş tamamen bitip DUR noktasına gelindiğinde zinciri sil.
 

@@ -2,6 +2,7 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
+	"meydan": "Meydan · yıkım çekirdeği",
 	"sokak": "Kural Dışı 3D · his prototipi",
 	"kural": "Kural Dışı · his prototipi",
 	"climb": "Aday 1 · Tırmanış",
@@ -78,6 +79,10 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.visible = bool(Save.setting("debug_overlay", false))
 	_refresh_menu()
+	if module_id == "meydan":
+		# Emir #2: oyun menüsüz, doğrudan meydanda açılır (ilk dokunuş = ilk atış).
+		_start("free")
+		return
 	_show_meta()
 	var off: Dictionary = Meta.last_offline
 	if int(off.get("seconds", 0)) >= 60:
@@ -160,6 +165,7 @@ func _make_module(id: String) -> RoundModule:
 		"orbit": return OrbitModule.new()
 		"kural": return KuralModule.new()
 		"sokak": return SokakModule.new()
+		"meydan": return MeydanModule.new()
 		_: return ClimbModule.new()
 
 
