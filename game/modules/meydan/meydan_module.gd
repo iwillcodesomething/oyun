@@ -13,7 +13,7 @@ const PARCA_AKTIF := 200               # aynı anda fizikte uyanık en fazla par
 const PARCA_TOPLAM := 450              # sahnede en fazla parça (en eskiler silinir)
 const MERMI_YARICAP := 3.2
 const MERMI_GUC := 9.0
-const ILK_YARICAP := 6.0
+const ILK_YARICAP := 7.5
 const KATMAN_DUNYA := 1
 const KATMAN_TANK := 2
 const KATMAN_ESYA := 4
@@ -238,27 +238,29 @@ func _ortam() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.sky = sky
 	env.sky_rotation = Vector3(0, deg_to_rad(_SKY_YAW), 0)
+	env.background_energy_multiplier = 0.65   # arka plan gökyüzü soluk/beyaz görünmesin
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.42
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.86
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
+	env.glow_intensity = 0.45
 	env.glow_strength = 0.9
 	env.glow_bloom = 0.02
 	env.glow_hdr_threshold = 1.4
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.0016
+	env.fog_density = 0.0012
+	env.fog_light_color = Color(0.86, 0.8, 0.7)
 	env.fog_aerial_perspective = 0.5
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.04
+	env.adjustment_contrast = 1.16
+	env.adjustment_saturation = 1.18
 	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -266,8 +268,8 @@ func _ortam() -> void:
 	var sun := DirectionalLight3D.new()
 	# HDRI güneşi ~37° yükseklikte; yatay açı gökyüzü dönüşüyle (sky_rotation) eşlenir.
 	sun.rotation_degrees = Vector3(-37, _GUNES_YAW, 0)
-	sun.light_energy = 2.1
-	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 2.5
+	sun.light_color = Color(1.0, 0.89, 0.74)
 	sun.light_angular_distance = 0.6
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
@@ -684,7 +686,7 @@ func _process(delta: float) -> void:
 		var kalan: Array = []
 		for b in _bekleyen_patlama:
 			if _t >= float(b[0]):
-				patlama(b[1], float(b[2]), float(b[3]), false)
+				patlama(b[1], float(b[2]), float(b[3]), b.size() > 4 and bool(b[4]))
 			else:
 				kalan.append(b)
 		_bekleyen_patlama = kalan
@@ -734,9 +736,10 @@ func _kamera(delta: float) -> void:
 		return
 	_cam_yaw = lerp_angle(_cam_yaw, tank.rotation.y, minf(1.0, delta * 1.8))
 	var geri := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-	var hedef := tank.global_position + geri * 13.0 + Vector3(0, 9.5, 0)
+	# Alçak, sinematik takip: kamera tankın hemen arkasında ve üstünde, binalara hafif yukarı bakar.
+	var hedef := tank.global_position + geri * 10.5 + Vector3(0, 4.6, 0)
 	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * 5.0)) if delta < 1.0 else hedef
-	var bak := tank.global_position - geri * 15.0 + Vector3(0, 3.0, 0)
+	var bak := tank.global_position - geri * 22.0 + Vector3(0, 6.0, 0)
 	cam.look_at(bak, Vector3.UP)
 	if his_acik and _trauma > 0.0:
 		var s := _trauma * _trauma * 0.35
@@ -812,6 +815,14 @@ func _ilk_patlama(p: Vector3) -> void:
 	if belediye and not belediye.cokuk:
 		puan_ekle(belediye.cok(), Vector3.INF)
 		cokus_sayisi += 1
+		# Çöken binanın enkazı yanlara savrulur: iki komşu binanın bitişik köşeleri de yıkılır.
+		var W := belediye.genis * MeydanBina.P
+		var D := belediye.derin * MeydanBina.P
+		for k in 2:
+			var yan := -1.0 if k == 0 else 1.0
+			for kat_y in [4.5, 10.5]:
+				var nokta := belediye.global_transform * Vector3(yan * (W / 2.0 + 1.6), kat_y, D / 2.0 - 1.0)
+				_bekleyen_patlama.append([_t + 0.7 + k * 0.35 + kat_y * 0.03, nokta, 4.2, MERMI_GUC, kat_y < 5.0])
 
 
 ## Patlama: binalar, eşyalar, arabalar, heykel, parçalar ve insanlar etkilenir.

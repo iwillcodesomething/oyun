@@ -10,6 +10,7 @@ const FRAC := "res://assets/cc0/frac/"
 static var _mat := {}
 static var _lib := {}
 static var _sahne := {}
+static var _mesh := {}
 static var _duman: Texture2D
 
 
@@ -33,6 +34,59 @@ static func mat(ad: String, olcek := 1.0, triplanar := false, renk := Color.WHIT
 		m.uv1_scale = Vector3(olcek, olcek, 1.0)
 	_mat[key] = m
 	return m
+
+
+## Cephe süsü mesh'leri (MeydanBina._susleri_kur). Yerel: panel alt kenarı ortası, dış yüz z=0, dışa +z.
+static func sus_mesh(tur: String, duvar := Color.WHITE) -> ArrayMesh:
+	var key := "sus_%s_%s" % [tur, duvar.to_html()]
+	if _mesh.has(key):
+		return _mesh[key]
+	var am := ArrayMesh.new()
+	var tas := mat("plastered_stone_wall", 0.8, true, Color(0.9, 0.87, 0.8))
+	match tur:
+		"bant":
+			_kutular(am, [[Vector3(1.52, 0.2, 0.16), Vector3(0, 0.1, 0.08)], [Vector3(1.52, 0.07, 0.24), Vector3(0, 0.0, 0.12)]], tas)
+		"kaide":
+			_kutular(am, [[Vector3(1.52, 0.7, 0.07), Vector3(0, 0.35, 0.035)]], mat("plastered_stone_wall", 0.8, true, duvar.darkened(0.35)))
+		"balkon":
+			_kutular(am, [[Vector3(1.38, 0.13, 0.88), Vector3(0, 0.065, 0.44)], [Vector3(1.46, 0.05, 0.94), Vector3(0, 0.0, 0.47)]], tas)
+			var dm := mat("green_metal_rust", 1.0, true, Color(0.2, 0.2, 0.2))
+			var k := [[Vector3(1.38, 0.05, 0.05), Vector3(0, 1.02, 0.86)], [Vector3(1.38, 0.03, 0.03), Vector3(0, 0.22, 0.86)],
+				[Vector3(0.05, 0.05, 0.86), Vector3(-0.67, 1.02, 0.43)], [Vector3(0.05, 0.05, 0.86), Vector3(0.67, 1.02, 0.43)]]
+			for b in 12:
+				k.append([Vector3(0.022, 0.9, 0.022), Vector3(-0.64 + b * 0.116, 0.58, 0.86)])
+			for yan in [-0.67, 0.67]:
+				for b in 4:
+					k.append([Vector3(0.022, 0.9, 0.022), Vector3(yan, 0.58, 0.12 + b * 0.2)])
+			_kutular(am, k, dm)
+		"tente":
+			var tm: ORMMaterial3D = mat("fabric_pattern_05", 1.2, true).duplicate()
+			tm.vertex_color_use_as_albedo = true
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var b := BoxMesh.new()
+			b.size = Vector3(1.46, 0.04, 1.05)
+			st.append_from(b, 0, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(22)), Vector3(0, -0.2, 0.5)))
+			var e := BoxMesh.new()
+			e.size = Vector3(1.46, 0.22, 0.03)
+			st.append_from(e, 0, Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0.98)))
+			st.generate_normals()
+			st.commit(am)
+			am.surface_set_material(am.get_surface_count() - 1, tm)
+	_mesh[key] = am
+	return am
+
+
+static func _kutular(am: ArrayMesh, kutular: Array, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in kutular:
+		var b := BoxMesh.new()
+		b.size = k[0]
+		st.append_from(b, 0, Transform3D(Basis.IDENTITY, k[1]))
+	st.generate_normals()
+	st.commit(am)
+	am.surface_set_material(am.get_surface_count() - 1, m)
 
 
 static func cam_mat() -> StandardMaterial3D:

@@ -23,6 +23,7 @@ var hucre: Array = []          # {yan, sut, sira, tip, var, xf(yerel), canli, mm
 var _mm := {}                  # "tip_var" → MultiMeshInstance3D
 var _cam_mm: MultiMeshInstance3D
 var _cerceve_mm: MultiMeshInstance3D   # pencere çerçevesi + denizlik (cam ile aynı sıra)
+var _sus := {}                 # süs türü → MultiMeshInstance3D (kat bandı, balkon, tente, kaide)
 var _govde: StaticBody3D
 var cokuk := false
 var _doseme: Array = []
@@ -55,9 +56,8 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 		for sut in n:
 			for sira in satir:
 				var tip := "duvar"
+				# Kat başına tek pencere sırası (3 m kat, üst panel): cephe 1,5 m'lik kule ızgarası gibi okunmasın.
 				if sira >= 1 and sira % 2 == 1 and sut % 2 == (1 if yan == 0 else 0):
-					tip = "pencere"
-				elif sira >= 2 and sira % 2 == 0 and sut % 2 == 1 and yan == 0 and r.randf() < 0.6:
 					tip = "pencere"
 				if sira == 0 and yan == 0 and sut % 3 == 1:
 					tip = "kepenk"
@@ -165,6 +165,62 @@ func _cizimleri_kur() -> void:
 			add_child(k)
 			k.transform = (h2["xf"] as Transform3D) * Transform3D(Basis.IDENTITY.scaled(Vector3(0.55, 0.62, 0.6)), Vector3(0, -0.75, KALINLIK / 2.0 + 0.02))
 			h2["kepenk"] = k
+	_susleri_kur()
+
+
+## Cephe süsleri panele bağlıdır: panel kırılınca ya da bina çökünce onunla birlikte kaybolur.
+##   bant: kat çizgisinde taş silme · balkon: döşeme + demir korkuluk · tente: kepenk üstü kumaş · kaide: zemin taşı
+func _susleri_kur() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ad) * 7 + genis
+	var balkon_sut := {}
+	for sut in genis:
+		if sut % 2 == 1 and r.randf() < 0.45:
+			balkon_sut[sut] = true
+	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": []}
+	var renkler: Array = []
+	var dis := KALINLIK / 2.0
+	for i in hucre.size():
+		var h: Dictionary = hucre[i]
+		var xf: Transform3D = h["xf"]
+		var sira: int = h["sira"]
+		h["sus"] = []
+		if sira > 0 and sira % 2 == 0:
+			liste["bant"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
+		if sira == 0:
+			liste["kaide"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
+		if h["tip"] == "pencere" and h["yan"] == 0 and sira >= 3 and balkon_sut.has(h["sut"]):
+			liste["balkon"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
+		if h["tip"] == "kepenk":
+			liste["tente"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, P / 2.0 - 0.1, dis))])
+			renkler.append([Color(0.72, 0.16, 0.12), Color(0.16, 0.38, 0.22), Color(0.85, 0.62, 0.2), Color(0.18, 0.3, 0.55)][r.randi() % 4])
+	for tur in liste:
+		var l: Array = liste[tur]
+		if l.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = tur == "tente"
+		mm.mesh = MeydanVarlik.sus_mesh(tur, renk)
+		mm.instance_count = l.size()
+		for j in l.size():
+			mm.set_instance_transform(j, l[j][1])
+			if tur == "tente":
+				mm.set_instance_color(j, renkler[j])
+			(hucre[l[j][0]]["sus"] as Array).append([tur, j])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		add_child(mmi)
+		_sus[tur] = mmi
+
+
+func _sus_gizle(h: Dictionary) -> void:
+	if not h.has("sus"):
+		return
+	var sifir := Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO)
+	for e in h["sus"]:
+		(_sus[e[0]] as MultiMeshInstance3D).multimesh.set_instance_transform(int(e[1]), sifir)
+	h["sus"] = []
 
 
 func _cam_gizle(j: int) -> void:
@@ -278,6 +334,7 @@ func _kir(i: int, kaynak: Vector3, guc: float) -> int:
 	(h["cs"] as CollisionShape3D).set_deferred("disabled", true)
 	var dunya: Transform3D = global_transform * (h["xf"] as Transform3D)
 	var puan := PANEL_PUAN
+	_sus_gizle(h)
 	if h.has("cam"):
 		_cam_gizle(int(h["cam"]))
 		mod.cam_kir(dunya.origin + dunya.basis.z * 0.2)
@@ -345,6 +402,7 @@ func cok() -> int:
 		adet += 1
 		var mmi: MultiMeshInstance3D = _mm[h["mmk"]]
 		mmi.multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		_sus_gizle(h)
 		if h.has("cam"):
 			_cam_gizle(int(h["cam"]))
 			camlar.append(i)
@@ -374,7 +432,47 @@ func cok() -> int:
 		mod.toz_bulutu(global_transform * Vector3(-W * 0.3 + k * W * 0.3, 1.0, derin * P / 2.0 + 1.5), W * 0.5)
 	mod.ses("cokus", global_position, 6.0)
 	mod.mansette(ad)
+	if is_inside_tree():
+		get_tree().create_timer(1.2).timeout.connect(_enkaz_kur)
 	return COKUS_PUAN + adet * 2000
+
+
+## Çöküşten sonra bina tabanında kalan moloz yığını: toz bulutunun içinden yerden yükselir.
+## İki MultiMesh (dış sıva + iç tuğla) ve döşeme parçaları; ön tarafa doğru yola taşar.
+func _enkaz_kur() -> void:
+	var W := genis * P
+	var D := derin * P
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ad) + 991
+	var kok := Node3D.new()
+	kok.position = Vector3(0, -3.6, 0)
+	add_child(kok)
+	var malzeme := [dis_mat(), ic_mat(), MeydanVarlik.mat("concrete_floor_painted", 0.4, true)]
+	var sayi := [90, 110, 30]
+	for m in 3:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		bm.material = malzeme[m]
+		mm.mesh = bm
+		mm.instance_count = sayi[m]
+		for j in sayi[m]:
+			var x := r.randf_range(-W / 2.0 - 1.0, W / 2.0 + 1.0)
+			var z := r.randf_range(-D / 2.0 + 0.5, D / 2.0 + 3.5)
+			var nx := x / (W / 2.0 + 1.0)
+			var nz := (z - 0.8) / (D / 2.0 + 2.7)
+			var tepe := maxf(0.15, 3.4 * (1.0 - clampf(nx * nx + nz * nz, 0.0, 1.0)))
+			var boyut := Vector3(r.randf_range(0.4, 1.7), r.randf_range(0.15, 0.6), r.randf_range(0.4, 1.5))
+			if m == 2:
+				boyut = Vector3(r.randf_range(1.5, 3.2), 0.22, r.randf_range(1.2, 2.6))
+			var b := Basis.from_euler(Vector3(r.randf_range(-0.6, 0.6), r.randf() * TAU, r.randf_range(-0.6, 0.6)))
+			mm.set_instance_transform(j, Transform3D(b * Basis.from_scale(boyut), Vector3(x, r.randf() * tepe, z)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		kok.add_child(mmi)
+	var tw := create_tween()
+	tw.tween_property(kok, "position:y", 0.0, 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 ## 2×2 panelden oluşan bir blok: tek RigidBody3D, panel başına bir mesh, tek kutu çarpışma.
