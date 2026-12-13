@@ -30,6 +30,8 @@ var _doseme: Array = []
 var _cati: MeshInstance3D
 var _arka: MeshInstance3D
 var _korn: MeshInstance3D
+var _cati_ek: Node3D            # çatı üstü ayrıntılar (çöküşte çatıyla düşer)
+var _kirler: Array = []          # cephe kiri decal'ları (çöküşte silinir)
 var _bekleyen: Array = []      # [zaman, hucre_idx, guc]
 var _t := 0.0
 
@@ -177,8 +179,11 @@ func _susleri_kur() -> void:
 	for sut in genis:
 		if sut % 2 == 1 and r.randf() < 0.45:
 			balkon_sut[sut] = true
-	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": []}
+	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": [], "panjur": [], "klima": [], "kose": []}
 	var renkler: Array = []
+	var panjur_renk: Array = []
+	var pr: Color = [Color(0.27, 0.42, 0.3), Color(0.45, 0.29, 0.17), Color(0.32, 0.4, 0.48), Color(0.62, 0.55, 0.42)][r.randi() % 4]
+	var panjur_oran := r.randf_range(0.45, 0.8)
 	var dis := KALINLIK / 2.0
 	for i in hucre.size():
 		var h: Dictionary = hucre[i]
@@ -191,6 +196,18 @@ func _susleri_kur() -> void:
 			liste["kaide"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
 		if h["tip"] == "pencere" and h["yan"] == 0 and sira >= 3 and balkon_sut.has(h["sut"]):
 			liste["balkon"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
+		if h["tip"] == "pencere" and r.randf() < panjur_oran:
+			liste["panjur"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0 + 0.05, dis))])
+			panjur_renk.append(pr.lerp(Color(0.8, 0.78, 0.72), r.randf() * 0.25).darkened(r.randf() * 0.15))
+		if h["tip"] == "duvar" and sira >= 2 and r.randf() < 0.1:
+			liste["klima"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(r.randf_range(-0.2, 0.2), -P / 2.0 + 0.05, dis))])
+		var kose_x := 0.0
+		if h["yan"] == 0 and h["sut"] == 0: kose_x = -1.0
+		elif h["yan"] == 0 and h["sut"] == genis - 1: kose_x = 1.0
+		elif h["yan"] == 1 and h["sut"] == 0: kose_x = 1.0
+		elif h["yan"] == 2 and h["sut"] == derin - 1: kose_x = -1.0
+		if kose_x != 0.0:
+			liste["kose"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(kose_x * (P / 2.0 - 0.3), -P / 2.0, dis))])
 		if h["tip"] == "kepenk":
 			liste["tente"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, P / 2.0 - 0.1, dis))])
 			renkler.append([Color(0.72, 0.16, 0.12), Color(0.16, 0.38, 0.22), Color(0.85, 0.62, 0.2), Color(0.18, 0.3, 0.55)][r.randi() % 4])
@@ -200,13 +217,15 @@ func _susleri_kur() -> void:
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = tur == "tente"
-		mm.mesh = MeydanVarlik.sus_mesh(tur, renk)
+		mm.use_colors = tur == "tente" or tur == "panjur"
+		mm.mesh = MeydanVarlik.ayrinti_mesh(tur) if tur in ["panjur", "klima", "kose"] else MeydanVarlik.sus_mesh(tur, renk)
 		mm.instance_count = l.size()
 		for j in l.size():
 			mm.set_instance_transform(j, l[j][1])
 			if tur == "tente":
 				mm.set_instance_color(j, renkler[j])
+			elif tur == "panjur":
+				mm.set_instance_color(j, panjur_renk[j])
 			(hucre[l[j][0]]["sus"] as Array).append([tur, j])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -289,13 +308,29 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	acs.shape = abx
 	acs.position = _arka.position
 	_govde.add_child(acs)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(ad) + 5
+	var duz := ad != "BELEDİYE" and r.randf() < 0.5
 	_cati = MeshInstance3D.new()
-	var cb := PrismMesh.new()
-	cb.size = Vector3(W + 0.6, 2.2, D + 0.6)
-	_cati.mesh = cb
-	_cati.material_override = MeydanVarlik.mat("clay_roof_tiles", 0.5, true)
-	_cati.position = Vector3(0, satir * P + 1.1, 0)
+	if duz:
+		# Düz teras çatı: korkuluk duvarı, güneş enerjili su ısıtıcıları, çanak anten, TV anteni
+		var tb := BoxMesh.new()
+		tb.size = Vector3(W, 0.2, D)
+		_cati.mesh = tb
+		_cati.material_override = MeydanVarlik.mat("concrete_floor_painted", 0.35, true, Color(0.62, 0.6, 0.56))
+		_cati.position = Vector3(0, satir * P + 0.1, 0)
+	else:
+		var cb := PrismMesh.new()
+		cb.size = Vector3(W + 0.6, 2.2, D + 0.6)
+		_cati.mesh = cb
+		_cati.material_override = MeydanVarlik.mat("clay_roof_tiles", 0.5, true)
+		_cati.position = Vector3(0, satir * P + 1.1, 0)
 	add_child(_cati)
+	_cati_ek = Node3D.new()
+	_cati_ek.position = Vector3(0, satir * P, 0)
+	add_child(_cati_ek)
+	_cati_ayrinti(duz, W, D, r)
+	_kir_kur(W, D, satir)
 	# Saçak (ön cephe üstü taş korniş)
 	var kr := MeshInstance3D.new()
 	var kb := BoxMesh.new()
@@ -305,6 +340,141 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 	kr.position = Vector3(0, satir * P + 0.1, D / 2.0)
 	add_child(kr)
 	_korn = kr
+
+
+func _cati_ayrinti(duz: bool, W: float, D: float, r: RandomNumberGenerator) -> void:
+	var dis := dis_mat()
+	var beyaz := StandardMaterial3D.new()
+	beyaz.albedo_color = Color(0.85, 0.85, 0.82)
+	beyaz.roughness = 0.4
+	beyaz.metallic = 0.3
+	var panel := StandardMaterial3D.new()
+	panel.albedo_color = Color(0.08, 0.12, 0.2)
+	panel.metallic = 0.7
+	panel.roughness = 0.18
+	var demir := StandardMaterial3D.new()
+	demir.albedo_color = Color(0.22, 0.22, 0.22)
+	demir.metallic = 0.8
+	demir.roughness = 0.5
+	if duz:
+		for k in [[Vector3(W, 0.9, 0.2), Vector3(0, 0.45, D / 2.0 - 0.1)], [Vector3(W, 0.9, 0.2), Vector3(0, 0.45, -D / 2.0 + 0.1)],
+				[Vector3(0.2, 0.9, D), Vector3(-W / 2.0 + 0.1, 0.45, 0)], [Vector3(0.2, 0.9, D), Vector3(W / 2.0 - 0.1, 0.45, 0)]]:
+			_cati_kutu(k[0], k[1], dis)
+		_cati_kutu(Vector3(W + 0.3, 0.12, 0.35), Vector3(0, 0.95, D / 2.0 - 0.05), MeydanVarlik.mat("plastered_stone_wall", 0.6, true, Color(0.9, 0.86, 0.8)))
+		var n := 2 + r.randi() % 3
+		for i in n:
+			var x := -W / 2.0 + 1.6 + (W - 3.2) * (float(i) + 0.5) / n
+			var z := r.randf_range(-D / 2.0 + 1.6, D / 2.0 - 2.4)
+			var kok := Node3D.new()
+			kok.position = Vector3(x, 0.2, z)
+			kok.rotation.y = PI + r.randf_range(-0.2, 0.2)
+			_cati_ek.add_child(kok)
+			var pmi := _cati_kutu(Vector3(1.0, 0.06, 1.9), Vector3(0, 0.75, 0), panel, kok)
+			pmi.rotation.x = deg_to_rad(38)
+			var t := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.26; cm.bottom_radius = 0.26; cm.height = 1.15
+			t.mesh = cm
+			t.material_override = beyaz
+			t.rotation.z = PI / 2.0
+			t.position = Vector3(0, 1.45, -0.62)
+			kok.add_child(t)
+			_cati_kutu(Vector3(0.04, 1.4, 0.04), Vector3(-0.45, 0.7, -0.6), demir, kok)
+			_cati_kutu(Vector3(0.04, 1.4, 0.04), Vector3(0.45, 0.7, -0.6), demir, kok)
+	else:
+		for i in 1 + r.randi() % 2:
+			_cati_kutu(Vector3(0.6, 1.8, 0.6), Vector3(r.randf_range(-W / 2.0 + 1.0, W / 2.0 - 1.0), 1.6, r.randf_range(-D / 4.0, D / 4.0)),
+				MeydanVarlik.mat("brick_wall_001", 1.2, true))
+	# Çanak anten ve TV anteni
+	var ca := MeshInstance3D.new()
+	var cc := CylinderMesh.new()
+	cc.top_radius = 0.45; cc.bottom_radius = 0.2; cc.height = 0.18
+	ca.mesh = cc
+	ca.material_override = beyaz
+	ca.position = Vector3(r.randf_range(-W / 3.0, W / 3.0), (1.3 if duz else 2.0), D / 2.0 - 1.0)
+	ca.rotation = Vector3(deg_to_rad(-60), r.randf_range(-0.6, 0.6), 0)
+	_cati_ek.add_child(ca)
+	var ax := r.randf_range(-W / 3.0, W / 3.0)
+	_cati_kutu(Vector3(0.04, 2.6, 0.04), Vector3(ax, (1.3 if duz else 2.0) + 1.3, -0.5), demir)
+	for j in 3:
+		_cati_kutu(Vector3(0.9 - j * 0.2, 0.03, 0.03), Vector3(ax, (1.3 if duz else 2.0) + 2.1 + j * 0.25, -0.5), demir)
+	if ad == "BELEDİYE":
+		_saat_kulesi(W, D)
+
+
+func _cati_kutu(boyut: Vector3, konum: Vector3, m: Material, ebeveyn: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = boyut
+	mi.mesh = b
+	mi.material_override = m
+	mi.position = konum
+	(ebeveyn if ebeveyn != null else _cati_ek).add_child(mi)
+	return mi
+
+
+## Belediye saat kulesi: taş gövde, dört yüzde saat kadranı, piramit külah.
+func _saat_kulesi(W: float, D: float) -> void:
+	var tas := MeydanVarlik.mat("plastered_stone_wall", 0.7, true, Color(0.95, 0.92, 0.85))
+	var z := D / 2.0 - 2.2
+	_cati_kutu(Vector3(3.4, 6.0, 3.4), Vector3(0, 3.0, z), tas)
+	_cati_kutu(Vector3(3.8, 0.35, 3.8), Vector3(0, 6.1, z), tas)
+	_cati_kutu(Vector3(3.8, 0.5, 3.8), Vector3(0, 0.25, z), tas)
+	var kadran := StandardMaterial3D.new()
+	kadran.albedo_color = Color(0.96, 0.94, 0.86)
+	kadran.emission_enabled = true
+	kadran.emission = Color(1.0, 0.85, 0.6)
+	kadran.emission_energy_multiplier = 0.25
+	var ibre := StandardMaterial3D.new()
+	ibre.albedo_color = Color(0.08, 0.08, 0.08)
+	for k in 4:
+		var a := k * PI / 2.0
+		var kok := Node3D.new()
+		kok.position = Vector3(0, 4.3, z)
+		kok.rotation.y = a
+		_cati_ek.add_child(kok)
+		var d := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.05; cm.bottom_radius = 1.05; cm.height = 0.08; cm.radial_segments = 24
+		d.mesh = cm
+		d.material_override = kadran
+		d.rotation.x = PI / 2.0
+		d.position = Vector3(0, 0, 1.72)
+		kok.add_child(d)
+		_cati_kutu(Vector3(0.08, 0.75, 0.04), Vector3(0, 0.3, 1.78), ibre, kok)
+		var y2 := _cati_kutu(Vector3(0.07, 0.95, 0.04), Vector3(0.3, 0.12, 1.78), ibre, kok)
+		y2.rotation.z = deg_to_rad(-70)
+	var kulah := MeshInstance3D.new()
+	var km := CylinderMesh.new()
+	km.top_radius = 0.0; km.bottom_radius = 2.6; km.height = 3.2; km.radial_segments = 4
+	kulah.mesh = km
+	kulah.material_override = MeydanVarlik.mat("clay_roof_tiles", 0.6, true, Color(0.55, 0.4, 0.35))
+	kulah.rotation.y = PI / 4.0
+	kulah.position = Vector3(0, 7.9, z)
+	_cati_ek.add_child(kulah)
+
+
+## Cephe kiri: ön ve iki yan cepheye birer decal (altta toprak, saçak altında is, akıntı çizgileri).
+func _kir_kur(W: float, D: float, satir: int) -> void:
+	var H := satir * P
+	for yan in 3:
+		var dc := Decal.new()
+		dc.texture_albedo = MeydanVarlik.kir_doku()
+		dc.albedo_mix = 1.0
+		dc.normal_fade = 0.4
+		dc.upper_fade = 0.05
+		dc.lower_fade = 0.05
+		var en := W if yan == 0 else D
+		dc.size = Vector3(en + 0.2, 1.4, H + 0.6)
+		var dis_yon := Vector3(0, 0, 1) if yan == 0 else (Vector3(-1, 0, 0) if yan == 1 else Vector3(1, 0, 0))
+		var merkez := Vector3(0, H / 2.0 + 0.3, D / 2.0) if yan == 0 else Vector3(dis_yon.x * W / 2.0, H / 2.0 + 0.3, 0)
+		# Decal yerel -Y yönünde yansıtır: -Y duvara (içe) bakar, yerel Z dünyada aşağıyı gösterir.
+		var by := dis_yon
+		var bz := Vector3.DOWN
+		var bx := by.cross(bz)
+		dc.transform = Transform3D(Basis(bx, by, bz), merkez)
+		add_child(dc)
+		_kirler.append(dc)
 
 
 ## Dünya noktasında patlama: yarıçaptaki paneller kırılır. Döner: kazanılan puan.
@@ -386,7 +556,7 @@ func _bul(yan: int, sut: int, sira: int) -> int:
 
 ## Bina çöker: kalan paneller 2×2'lik büyük bloklar halinde fiziğe geçer (parça bütçesini korur),
 ## alttan yukarı sırayla bırakılır; döşemeler, çatı, arka duvar ve tabelalar düşer, toz bulutu kalkar.
-func cok() -> int:
+func cok(sessiz := false) -> int:
 	if cokuk:
 		return 0
 	cokuk = true
@@ -406,7 +576,9 @@ func cok() -> int:
 		if h.has("cam"):
 			_cam_gizle(int(h["cam"]))
 			camlar.append(i)
-		var key := "%d_%d_%d" % [h["yan"], int(h["sut"]) / 2, int(h["sira"]) / 2]
+		# Bloklar sütun çiftine göre yarım sıra kaydırılır: kenarlar düz ızgara değil, tuğla örgüsü gibi kırılır.
+		var kay := (int(h["sut"]) / 2) % 2
+		var key := "%d_%d_%d" % [h["yan"], int(h["sut"]) / 2, (int(h["sira"]) + kay) / 2]
 		if not gruplar.has(key): gruplar[key] = []
 		gruplar[key].append(i)
 	for c in _govde.get_children():
@@ -421,7 +593,11 @@ func cok() -> int:
 	for d in _doseme:
 		var m := d as MeshInstance3D
 		mod.dosemeyi_dusur(m, 0.25 + m.position.y * 0.03)
-	mod.dosemeyi_dusur(_cati, 0.3 + _cati.position.y * 0.035)
+	mod.dosemeyi_dusur(_cati, 0.12 + _cati.position.y * 0.012)
+	mod.dosemeyi_dusur(_cati_ek, 0.12 + _cati_ek.position.y * 0.012)
+	for dc in _kirler:
+		(dc as Node).queue_free()
+	_kirler.clear()
 	mod.dosemeyi_dusur(_arka, 0.35)
 	mod.dosemeyi_dusur(_korn, 0.3)
 	for c in get_children():
@@ -430,8 +606,15 @@ func cok() -> int:
 	var W := genis * P
 	for k in 3:
 		mod.toz_bulutu(global_transform * Vector3(-W * 0.3 + k * W * 0.3, 1.0, derin * P / 2.0 + 1.5), W * 0.5)
+	for k in 2:
+		mod.toz_bulutu(global_transform * Vector3(-W * 0.25 + k * W * 0.5, kat * P * SIRA_KAT * 0.5, derin * P / 2.0), W * 0.45, 2.6)
+	if is_inside_tree():
+		var dalga_yer := global_transform * Vector3(0, 0.6, derin * P / 2.0 + 1.0)
+		var dalga_yon := global_basis
+		get_tree().create_timer(0.6, false).timeout.connect(func(): mod.toz_dalgasi_yonlu(dalga_yer, W, dalga_yon))
 	mod.ses("cokus", global_position, 6.0)
-	mod.mansette(ad)
+	if not sessiz:
+		mod.mansette(ad)
 	if is_inside_tree():
 		get_tree().create_timer(1.2).timeout.connect(_enkaz_kur)
 	return COKUS_PUAN + adet * 2000
@@ -448,7 +631,7 @@ func _enkaz_kur() -> void:
 	kok.position = Vector3(0, -3.6, 0)
 	add_child(kok)
 	var malzeme := [dis_mat(), ic_mat(), MeydanVarlik.mat("concrete_floor_painted", 0.4, true)]
-	var sayi := [90, 110, 30]
+	var sayi := [130, 150, 40]
 	for m in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -462,7 +645,7 @@ func _enkaz_kur() -> void:
 			var z := r.randf_range(-D / 2.0 + 0.5, D / 2.0 + 3.5)
 			var nx := x / (W / 2.0 + 1.0)
 			var nz := (z - 0.8) / (D / 2.0 + 2.7)
-			var tepe := maxf(0.15, 3.4 * (1.0 - clampf(nx * nx + nz * nz, 0.0, 1.0)))
+			var tepe := maxf(0.15, 4.6 * (1.0 - clampf(nx * nx + nz * nz, 0.0, 1.0)))
 			var boyut := Vector3(r.randf_range(0.4, 1.7), r.randf_range(0.15, 0.6), r.randf_range(0.4, 1.5))
 			if m == 2:
 				boyut = Vector3(r.randf_range(1.5, 3.2), 0.22, r.randf_range(1.2, 2.6))
@@ -471,6 +654,29 @@ func _enkaz_kur() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		kok.add_child(mmi)
+	# Yığından fırlamış inşaat demirleri
+	var dm := MultiMesh.new()
+	dm.transform_format = MultiMesh.TRANSFORM_3D
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.025; cm.bottom_radius = 0.025; cm.height = 1.0; cm.radial_segments = 5; cm.rings = 1
+	var demir := StandardMaterial3D.new()
+	demir.albedo_color = Color(0.28, 0.17, 0.12)
+	demir.roughness = 0.8
+	demir.metallic = 0.5
+	cm.material = demir
+	dm.mesh = cm
+	dm.instance_count = 36
+	for j in 36:
+		var x := r.randf_range(-W / 2.0, W / 2.0)
+		var z := r.randf_range(-D / 2.0 + 1.0, D / 2.0 + 2.0)
+		var nx := x / (W / 2.0 + 1.0)
+		var nz := (z - 0.8) / (D / 2.0 + 2.7)
+		var tepe := maxf(0.3, 4.6 * (1.0 - clampf(nx * nx + nz * nz, 0.0, 1.0)))
+		var b := Basis.from_euler(Vector3(r.randf_range(-0.9, 0.9), r.randf() * TAU, r.randf_range(-0.9, 0.9)))
+		dm.set_instance_transform(j, Transform3D(b * Basis.from_scale(Vector3(1, r.randf_range(1.2, 2.8), 1)), Vector3(x, tepe * 0.8, z)))
+	var dmi := MultiMeshInstance3D.new()
+	dmi.multimesh = dm
+	kok.add_child(dmi)
 	var tw := create_tween()
 	tw.tween_property(kok, "position:y", 0.0, 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -557,8 +763,9 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 		if not is_instance_valid(rb):
 			return
 		rb.freeze = false
-		rb.linear_velocity = dis * randf_range(0.8, 2.6 + 6.0 * yakin) + Vector3(0, -1.5 + 3.0 * yakin, 0)
-		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 1.6)
+		# Kontrollü yıkım gibi: cephe büyük ölçüde dikine çöker, bloklar az döner ve tozun içine gömülür.
+		rb.linear_velocity = dis * randf_range(0.3, 1.2 + 5.0 * yakin) + Vector3(0, -5.5 + 4.0 * yakin, 0)
+		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7)
 	mod.parca_ekle(rb)
 
 

@@ -250,6 +250,18 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### GÖRSEL GERİ BİLDİRİM 2 (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar hâlâ yapay, yıkım küçük, kamera, ışık/renk, tank ve arayüz)
+
+- **Binalar:** kat sayıları çeşitlendi (3–8 kat); ahşap panjurlar (bina başına renk), klima dış üniteleri, köşe taşları; binaların yarısında teras çatı (korkuluk, güneş enerjili su ısıtıcıları), kiremit çatılarda baca; tüm çatılarda çanak anten ve TV anteni; Belediye'ye saat kulesi (ışıklı kadranlar). Her binada 3 kir decali (prosedürel 128×256 doku: dip kiri, saçak isi, yağmur izleri).
+- **Yıkım:** Belediye çöker, aynı sıradaki komşuları 0,85 s + k·0,6 s aralıkla zincirleme çöker (`_komsu_yik`). Bloklar kaydırmalı gruplanıyor (kare levha yerine düzensiz parçalar), yukarıdan aşağı "pancake" düşüş, çatı erken düşer. Yere yayılan yönlü toz dalgası, enkaz yığını 4,6 m tepe + 36 inşaat demiri. PARCA_TOPLAM 600.
+- **Kamera:** tankın arkasından çapraz alçak açı (geri 15 m, sağa 4 m, 4 m yukarı, FOV 58); binalar ekranı dolduruyor. geri 18 m kamerayı güney sıranın içine soktuğu için 15 m'de kaldı.
+- **Işık:** HDRI bırakıldı; ProceduralSky ile gün batımı (turuncu ufuk, mor-mavi tepe), alçak güneş (-11°, sıcak turuncu), uzun gölgeler, sıcak sis, hafif glow.
+- **Tank:** `meydan_tank_model.gd` (class MeydanTankModel) tamamen prosedürel modern tank: paletler (MultiMesh zincir), 6 yol tekerleği/taraf, avara, zincir dişlisi, çamurluk, etek, kule kaması, termal kılıflı namlu, komutan kubbesi, makineli tüfek, sis havanları. Eski frac/tank.glb artık kullanılmıyor.
+- **Arayüz:** üst bar tek yuvarlatılmış yarı saydam kutu (HASAR ₺ + sayaç + süre + menü); ince halka joystick; kırmızı daire nişangâhlı ATEŞ düğmesi, ilk atıştan önce "DOKUN!". Kalıcı öğe sayısı 3.
+- **Görüntüler:** docs/test/meydan/ (k14 çekimi; puan 4.184.000, 3 çöküş). Not: lavapipe yazılım Vulkan'ı Mobile renderer'da güneşi düşürdüğü için kapı görüntüleri Forward+ ile çekildi; telefonda Mobile renderer kullanılacak.
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen zayıflık:** düşen dilimler havadayken yer yer düz levha gibi okunabiliyor; toz çoğunu örtüyor.
+
 ### GÖRSEL GERİ BİLDİRİM (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar daha gerçekçi, yıkım daha büyük, kamera açısı ve ışık/renk değişsin)
 - **Binalar:** katta tek pencere sırası (12 katlı kule görüntüsü gitti), kat bantları, taş kaide, ön cephede rastgele balkonlar (paslı korkuluk), dükkân kepenklerinde renkli tenteler, camlarda perde/karanlık oda tonları. Yıkılan panelin süsleri de gizlenir.
 - **Yıkım:** ilk atış yarıçapı 6 → 7,5 m. Belediye çökünce 1,2 sn sonra yerden enkaz yığını yükselir (3,4 m tepe, öne taşan). Çöken binanın iki yanındaki OTEL ve BANKA'nın bitişik köşeleri `kose_cok` ile 2×2 bloklar halinde çöker (parçalara bölünmez, parça bütçesini doldurmaz). İlk atış puanı 2.144.000 → 4.394.000.

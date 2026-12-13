@@ -47,18 +47,32 @@ func manset(t: String) -> void:
 
 func _joy_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(110, vs.y - 150)
+	return Vector2(100, vs.y - 120)
 
 
 func _ates_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(vs.x - 105, vs.y - 150)
+	return Vector2(vs.x - 92, vs.y - 128)
 
 
 func _skor_r() -> Rect2:
 	var vs := _vs()
-	var safe := 34.0
-	return Rect2(vs.x / 2 - 150, safe, 300, 70)
+	var safe := 30.0
+	return Rect2(16, safe, vs.x - 32, 58)
+
+
+static var _kutu_cache := {}
+func _kutu(r: Rect2, renk: Color, yaricap := 14.0, kenar := Color(0, 0, 0, 0), kalin := 0) -> void:
+	var key := "%s|%s|%s|%s" % [renk.to_html(), yaricap, kenar.to_html(), kalin]
+	if not _kutu_cache.has(key):
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = renk
+		sb.set_corner_radius_all(int(yaricap))
+		sb.border_color = kenar
+		sb.set_border_width_all(kalin)
+		sb.anti_aliasing = true
+		_kutu_cache[key] = sb
+	draw_style_box(_kutu_cache[key], r)
 
 
 func _input(event: InputEvent) -> void:
@@ -77,7 +91,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if _skor_r().has_point(p):
 				menu_acik = true
-			elif p.distance_to(_ates_c()) < 95.0:
+			elif p.distance_to(_ates_c()) < 80.0:
 				_ates_id = e.index
 				mod.ates_bas()
 			elif p.x < _vs().x * 0.55 and p.y > _vs().y * 0.45:
@@ -125,31 +139,35 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek, olcek))
 	_hits.clear()
 	var vs := _vs()
-	# 1) Skor (dokun → MENÜ)
+	# 1) Skor şeridi (dokun → MENÜ): yarı saydam koyu, sol hasar, sağ süre
 	var r := _skor_r()
-	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.35))
-	draw_rect(r, Color(KAGIT, 0.93))
-	draw_rect(Rect2(r.position, Vector2(8, r.size.y)), KIRMIZI)
-	_yazi(F_BODY, "HASAR ₺", Vector2(r.position.x + 22, r.position.y + 24), 17, Color(MUREKKEP, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, para(int(mod.puan)), Vector2(r.position.x + 22, r.position.y + 60), 34, MUREKKEP, HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, mod.sure_metni(), Vector2(r.end.x - 14, r.position.y + 32), 22, KIRMIZI, HORIZONTAL_ALIGNMENT_RIGHT)
-	_yazi(F_BODY, "≡ MENÜ", Vector2(r.end.x - 14, r.position.y + 58), 15, Color(MUREKKEP, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
-	# 2) Joystick
+	_kutu(r, Color(0.05, 0.05, 0.06, 0.5), 16.0)
+	_yazi(F_BODY, "HASAR ₺", Vector2(r.position.x + 18, r.position.y + 23), 15, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
+	_yazi(F_HEAD, para(int(mod.puan)), Vector2(r.position.x + 18, r.position.y + 49), 27, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	_yazi(F_HEAD, mod.sure_metni(), Vector2(r.end.x - 52, r.position.y + 39), 24, Color(1.0, 0.82, 0.5), HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in 3:
+		draw_rect(Rect2(r.end.x - 36, r.position.y + 20 + k * 7, 18, 3), Color(1, 1, 1, 0.75))
+	# 2) Joystick: ince halka, küçük topuz
 	var jc := _joy_c() if _joy_id < 0 else _joy_merkez
-	draw_circle(jc, 70.0, Color(1, 1, 1, 0.14))
-	draw_arc(jc, 70.0, 0, TAU, 48, Color(1, 1, 1, 0.5), 3.0)
-	draw_circle(jc + joy * 60.0, 30.0, Color(1, 1, 1, 0.55))
-	# 3) ATEŞ (ilk atıştan önce nabız + "DOKUN")
+	draw_circle(jc, 58.0, Color(0, 0, 0, 0.18))
+	draw_arc(jc, 58.0, 0, TAU, 56, Color(1, 1, 1, 0.42), 2.0, true)
+	draw_circle(jc + joy * 46.0, 22.0, Color(1, 1, 1, 0.5))
+	# 3) ATEŞ: koyu halka içinde kırmızı düğme ve nişangâh (ilk atıştan önce nabız + "DOKUN")
 	var ac := _ates_c()
 	var ilk: bool = mod.atis_sayisi == 0
-	var nb := 1.0 + (0.08 * sin(_t * 7.0) if ilk else 0.0)
+	var nb := 1.0 + (0.07 * sin(_t * 7.0) if ilk else 0.0)
 	var hazir: bool = mod.tank != null and mod.tank.hazir()
-	draw_circle(ac + Vector2(3, 5), 82.0 * nb, Color(0, 0, 0, 0.35))
-	draw_circle(ac, 82.0 * nb, KIRMIZI if hazir else KIRMIZI.darkened(0.45))
-	draw_arc(ac, 82.0 * nb, 0, TAU, 48, MUREKKEP, 4.0)
-	_yazi(F_HEAD, "ATEŞ", ac + Vector2(0, 14), 40, KAGIT, HORIZONTAL_ALIGNMENT_CENTER, 6)
+	var ry := 60.0 * nb
+	draw_circle(ac, ry + 8.0, Color(0, 0, 0, 0.32))
+	draw_circle(ac, ry, Color(0.86, 0.16, 0.12) if hazir else Color(0.42, 0.14, 0.12))
+	draw_arc(ac, ry, 0, TAU, 56, Color(1, 1, 1, 0.55), 2.5, true)
+	draw_arc(ac, ry * 0.48, 0, TAU, 40, Color(1, 1, 1, 0.9), 3.0, true)
+	for k in 4:
+		var d := Vector2.from_angle(k * PI / 2.0)
+		draw_line(ac + d * ry * 0.3, ac + d * ry * 0.7, Color(1, 1, 1, 0.9), 3.0, true)
+	_yazi(F_BODY, "ATEŞ", ac + Vector2(0, ry + 26), 18, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 4)
 	if ilk:
-		_yazi(F_HEAD, "DOKUN!", ac + Vector2(0, -105 - 6 * sin(_t * 7.0)), 30, KAGIT, HORIZONTAL_ALIGNMENT_CENTER, 8)
+		_yazi(F_HEAD, "DOKUN!", ac + Vector2(0, -ry - 22 - 6 * sin(_t * 7.0)), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, 6)
 	# Geçici manşet
 	if _manset_t > 0.0:
 		# İki satır: büyük başlık + küçük alt satır (" · " ile ayrılır); ekrana sığacak kadar küçülür.
@@ -167,8 +185,8 @@ func _draw() -> void:
 		var w := maxf(F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x, F_BODY.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x) + 32
 		var h := s1 + 22 + (s2 + 8 if alt != "" else 0)
 		var mr := Rect2(vs.x / 2 - w / 2, r.end.y + 16, w, h)
-		draw_rect(mr, Color(MUREKKEP, 0.9 * a))
-		draw_rect(Rect2(mr.position, Vector2(6, h)), Color(KIRMIZI, a))
+		_kutu(mr, Color(0.05, 0.05, 0.06, 0.78 * a), 12.0)
+		draw_rect(Rect2(mr.position + Vector2(0, 10), Vector2(4, h - 20)), Color(0.95, 0.35, 0.2, a))
 		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
 		if alt != "":
 			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))

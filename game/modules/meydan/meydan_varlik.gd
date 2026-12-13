@@ -77,6 +77,76 @@ static func sus_mesh(tur: String, duvar := Color.WHITE) -> ArrayMesh:
 	return am
 
 
+## Panjur, klima ve köşe taşı: binayı "kodla kurulmuş" değil, yaşanmış gösteren ayrıntılar.
+static func ayrinti_mesh(tur: String) -> ArrayMesh:
+	var key := "ayr_" + tur
+	if _mesh.has(key):
+		return _mesh[key]
+	var am := ArrayMesh.new()
+	match tur:
+		"panjur":
+			# Pencerenin iki yanında açık ahşap kepenk: çerçeve + yatay pervazlar (örnek rengiyle boyanır)
+			var pm: ORMMaterial3D = mat("brown_planks_05", 1.6, true).duplicate()
+			pm.vertex_color_use_as_albedo = true
+			var k: Array = []
+			for yan in [-1.0, 1.0]:
+				var x: float = yan * 0.66
+				k.append([Vector3(0.36, 0.05, 0.05), Vector3(x, 1.27, 0.04)])
+				k.append([Vector3(0.36, 0.05, 0.05), Vector3(x, 0.33, 0.04)])
+				k.append([Vector3(0.05, 0.98, 0.05), Vector3(x - 0.155, 0.8, 0.04)])
+				k.append([Vector3(0.05, 0.98, 0.05), Vector3(x + 0.155, 0.8, 0.04)])
+				for i in 9:
+					k.append([Vector3(0.28, 0.07, 0.025), Vector3(x, 0.41 + i * 0.098, 0.035 + (i % 2) * 0.004)])
+			_kutular(am, k, pm)
+		"klima":
+			var km := StandardMaterial3D.new()
+			km.albedo_color = Color(0.86, 0.86, 0.84)
+			km.roughness = 0.5
+			_kutular(am, [[Vector3(0.8, 0.54, 0.3), Vector3(0, 0.62, 0.15)], [Vector3(0.05, 0.05, 0.36), Vector3(-0.32, 0.33, 0.18)],
+				[Vector3(0.05, 0.05, 0.36), Vector3(0.32, 0.33, 0.18)]], km)
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = Color(0.14, 0.14, 0.14)
+			gm.roughness = 0.7
+			_kutular(am, [[Vector3(0.44, 0.44, 0.02), Vector3(-0.12, 0.62, 0.305)], [Vector3(0.012, 0.6, 0.012), Vector3(0.34, 0.2, 0.24)]], gm)
+		"kose":
+			# Köşe taşı dizisi: geniş ve dar taşlar sırayla (merkez x=0, panel alt kenarı y=0)
+			var tm := mat("plastered_stone_wall", 0.9, true, Color(0.86, 0.8, 0.7))
+			_kutular(am, [[Vector3(0.62, 0.68, 0.1), Vector3(0, 0.36, 0.05)], [Vector3(0.4, 0.68, 0.1), Vector3(-0.11, 1.08, 0.05)]], tm)
+	_mesh[key] = am
+	return am
+
+
+## Cephe kiri: altta toprak sıçraması, saçak altında is, yağmur akıntısı çizgileri, lekeler.
+## Decal olarak cepheye yansıtılır; tek doku tüm binalarda paylaşılır.
+static var _kir: Texture2D
+static func kir_doku() -> Texture2D:
+	if _kir != null:
+		return _kir
+	var w := 128
+	var h := 256
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var n := FastNoiseLite.new()
+	n.seed = 11
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.05
+	var n2 := FastNoiseLite.new()
+	n2.seed = 23
+	n2.frequency = 0.03
+	n2.fractal_octaves = 4
+	for y in h:
+		var v := float(y) / (h - 1)
+		var alt := smoothstep(0.78, 1.0, v) * 0.62
+		var ust := (1.0 - smoothstep(0.0, 0.07, v)) * 0.4
+		for x in w:
+			var akinti := clampf((n.get_noise_2d(x * 3.2, y * 0.18) - 0.15) * 1.7, 0.0, 1.0) * 0.42 * (0.4 + 0.6 * v)
+			var leke := (n2.get_noise_2d(x * 1.0, y * 1.0) * 0.5 + 0.5) * 0.22
+			var a := clampf((alt + ust + akinti + leke - 0.06) * 1.3, 0.0, 0.82)
+			img.set_pixel(x, y, Color(0.17, 0.13, 0.1, a))
+	img.generate_mipmaps()
+	_kir = ImageTexture.create_from_image(img)
+	return _kir
+
+
 static func _kutular(am: ArrayMesh, kutular: Array, m: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
