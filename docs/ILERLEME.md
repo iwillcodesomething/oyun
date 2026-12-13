@@ -250,6 +250,20 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### GÖRSEL GERİ BİLDİRİM 3 (2026-12-14, kullanıcı: altı alanın hepsi → tarz seçimi "Daha gerçekçi")
+
+- **Işık/gök:** gün batımı bırakıldı. Gök `meydan_gok.gdshader`: ışık ve yansımalar Palermo HDRI'sinden (cubemap geçişi), görünen arka planda HDRI ufkundaki dev binalar yerine puslu mavi şehir ufku. Güneş HDRI güneşiyle aynı yönde (-37°, yaw -26,6), nötr beyaza yakın. ACES, doygunluk/kontrast doğal (1,0/1,04), mavi-gri şehir pusu.
+- **Arka sokaklar:** `_siluet()`: meydanın dört yanında iki katman yıkılmayan blok (18–50 m), prosedürel pencere dokusu (6×3 m karo), gölge düşürmez.
+- **Cepheler:** renk paleti krem, kirli beyaz, açık gri beton, soluk sarı, somon, toprak; pencereler gerçek cam gibi (koyu, düşük pürüzlülük, gök yansıması; %22 perde, %12 stor). Taş zemin dokusu gerçek ölçeğe (0,35 → 0,6).
+- **Yıkım:** ön cephe bloklarının bir kısmı (bina başına en çok 14) düşerken 0,1–0,32 s sonra önceden kırılmış panel parçalarına ayrılır (`_blok_parcala`); düşen parçalar kirli/koyu sıva (`kirli_mat`). Toz gri-kahve beton rengi, daha az yoğun; toz dalgası 3,4 s.
+- **Kamera:** tank oyunlarındaki gibi tam arkadan (16 m geri, 5,6 m yukarı, FOV 62); tank alt ortada.
+- **Tank:** boya zeytin yeşili (green_metal_rust tonu).
+- **Arayüz:** kutusuz gölgeli skor (sol üst), küçük süre hapı ve menü (sağ üst), ince joystick, yarı saydam koyu daire + beyaz halka ATEŞ (dolumda soluk), küçük "DOKUN".
+- **İnsanlar:** gündelik kıyafet tonları + ten rengi (manken görünümü azaldı).
+- **Görüntüler:** docs/test/meydan/ (r3 çekimi; puan 4.184.000, 3 çöküş, 350 parça). Forward+ ile çekildi (lavapipe Mobile güneş kusuru).
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen sınırlar:** parçalanmayan bloklar havada hâlâ levha gibi okunabiliyor; arka sokak blokları yakından sade; tank modeli prosedürel ve köşeli. İndirilebilir doku/model olmadığı için gerçekçilik buradan sınırlı.
+
 ### GÖRSEL GERİ BİLDİRİM 2 (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar hâlâ yapay, yıkım küçük, kamera, ışık/renk, tank ve arayüz)
 
 - **Binalar:** kat sayıları çeşitlendi (3–8 kat); ahşap panjurlar (bina başına renk), klima dış üniteleri, köşe taşları; binaların yarısında teras çatı (korkuluk, güneş enerjili su ısıtıcıları), kiremit çatılarda baca; tüm çatılarda çanak anten ve TV anteni; Belediye'ye saat kulesi (ışıklı kadranlar). Her binada 3 kir decali (prosedürel 128×256 doku: dip kiri, saçak isi, yağmur izleri).

@@ -166,8 +166,8 @@ static func cam_mat() -> StandardMaterial3D:
 	# Opak cam: arkası boş iç mekân yerine gökyüzünü yansıtır (alfa cam koyu delik gibi görünüyordu).
 	m.albedo_color = Color(1, 1, 1)
 	m.vertex_color_use_as_albedo = true   # MultiMesh örnek rengi: perde/gölge tonu
-	m.metallic = 0.35
-	m.roughness = 0.12
+	m.metallic = 0.0
+	m.roughness = 0.05
 	m.metallic_specular = 1.0
 	_mat["cam"] = m
 	return m

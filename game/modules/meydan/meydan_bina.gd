@@ -22,6 +22,8 @@ var duvar_doku := "painted_plaster_wall"
 var hucre: Array = []          # {yan, sut, sira, tip, var, xf(yerel), canli, mm, cs}
 var _mm := {}                  # "tip_var" → MultiMeshInstance3D
 var _cam_mm: MultiMeshInstance3D
+var _parcalanan := 0                   # çöküşte parçalarına ayrılan blok sayısı
+const PARCALANAN_BLOK := 14
 var _cerceve_mm: MultiMeshInstance3D   # pencere çerçevesi + denizlik (cam ile aynı sıra)
 var _sus := {}                 # süs türü → MultiMeshInstance3D (kat bandı, balkon, tente, kaide)
 var _govde: StaticBody3D
@@ -83,6 +85,11 @@ func _panel_lib(h: Dictionary) -> Dictionary:
 
 func dis_mat() -> Material:
 	return MeydanVarlik.mat(duvar_doku, 1.0 / P, true, renk)
+
+
+## Düşen ve kırılan parçaların dış yüzü: toz ve isle kirlenmiş, koyulaşmış sıva.
+func kirli_mat() -> Material:
+	return MeydanVarlik.mat(duvar_doku, 1.0 / P, true, renk.darkened(0.32))
 
 
 func ic_mat() -> Material:
@@ -148,10 +155,10 @@ func _cizimleri_kur() -> void:
 		fm.set_instance_transform(j, xf)
 		# camın tonu pencereden pencereye değişir: perde, gölge, açık kanat
 		var v := r.randf()
-		var c := Color(0.4, 0.48, 0.56)
-		if v < 0.25: c = Color(0.22, 0.26, 0.3)
-		elif v < 0.42: c = Color(0.74, 0.66, 0.52)
-		elif v < 0.52: c = Color(0.86, 0.84, 0.78)
+		# Gündüz dışarıdan bakınca pencere koyudur ve gökyüzünü yansıtır; arada perde ya da stor.
+		var c := Color(0.08, 0.1, 0.12).lerp(Color(0.16, 0.18, 0.2), r.randf())
+		if v < 0.22: c = Color(0.3, 0.25, 0.2).lerp(Color(0.42, 0.34, 0.27), r.randf())
+		elif v < 0.34: c = Color(0.46, 0.46, 0.44)
 		cm.set_instance_color(j, c)
 		h["cam"] = j
 	_cam_mm = MultiMeshInstance3D.new()
@@ -731,11 +738,18 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	var en_min := Vector2(1e9, 1e9)
 	var en_max := Vector2(-1e9, -1e9)
 	var sira_min := 99
+	var yereller: Array = []
+	var parcalanacak := false
+	if int(hucre[idx[0]]["yan"]) == 0 and _parcalanan < PARCALANAN_BLOK and randf() < 0.7:
+		parcalanacak = true
+		_parcalanan += 1
 	for i in idx:
 		var h: Dictionary = hucre[i]
 		var yerel: Vector3 = b0.inverse() * ((h["xf"] as Transform3D).origin - merkez)
+		yereller.append(yerel)
 		var mi := MeshInstance3D.new()
 		mi.mesh = (_mm[h["mmk"]] as MultiMeshInstance3D).multimesh.mesh
+		mi.set_surface_override_material(0, kirli_mat())   # yüzey 0 dış sıva, 1 iç tuğla
 		mi.position = yerel
 		rb.add_child(mi)
 		en_min = en_min.min(Vector2(yerel.x, yerel.y))
@@ -765,8 +779,23 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 		rb.freeze = false
 		# Kontrollü yıkım gibi: cephe büyük ölçüde dikine çöker, bloklar az döner ve tozun içine gömülür.
 		rb.linear_velocity = dis * randf_range(0.3, 1.2 + 5.0 * yakin) + Vector3(0, -5.5 + 4.0 * yakin, 0)
-		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7)
+		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7
+		# Ön cephe bloklarının bir kısmı düşerken düzensiz beton parçalarına ayrılır: düz levha gibi inmez.
+		if parcalanacak:
+			mod.get_tree().create_timer(randf_range(0.1, 0.32), false).timeout.connect(_blok_parcala.bind(rb, idx, yereller, kaynak)))
 	mod.parca_ekle(rb)
+
+
+## Düşmekte olan bloğu kendi panellerinin önceden kırılmış parçalarıyla değiştirir.
+func _blok_parcala(rb: RigidBody3D, idx: Array, yereller: Array, kaynak: Vector3) -> void:
+	if not is_instance_valid(rb):
+		return
+	var xf := rb.global_transform
+	var hiz := rb.linear_velocity
+	for k in idx.size():
+		var h: Dictionary = hucre[idx[k]]
+		mod.parca_dok(_panel_lib(h), xf * Transform3D(Basis.IDENTITY, yereller[k]), kirli_mat(), ic_mat(), xf.origin - hiz.normalized() * 2.0, 2.5)
+	rb.queue_free()
 
 
 func _process(delta: float) -> void:

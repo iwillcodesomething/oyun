@@ -35,7 +35,7 @@ static func kur() -> Node3D:
 
 
 static func _boya() -> Material:
-	var m: ORMMaterial3D = MeydanVarlik.mat("green_metal_rust", 0.55, true, Color(0.88, 0.8, 0.6)).duplicate()
+	var m: ORMMaterial3D = MeydanVarlik.mat("green_metal_rust", 0.55, true, Color(0.72, 0.7, 0.54)).duplicate()
 	m.metallic = 0.3
 	m.roughness = 0.6
 	return m

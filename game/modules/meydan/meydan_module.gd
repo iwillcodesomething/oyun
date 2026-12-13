@@ -186,6 +186,7 @@ func _dunya_kur() -> void:
 	_ortam()
 	_zemin()
 	_binalar()
+	_siluet()
 	_heykel()
 	_tezgahlar()
 	_arabalar()
@@ -203,7 +204,7 @@ func _dunya_kur() -> void:
 	tank.global_position = Vector3(-7, 0.05, 16)
 	tank.rotation.y = -0.139
 	cam = Camera3D.new()
-	cam.fov = 58.0
+	cam.fov = 62.0
 	cam.near = 0.2
 	cam.far = 260.0
 	world.add_child(cam)
@@ -231,59 +232,54 @@ func _ortam() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	# Gün batımı göğü: tepede derin mavi, ufukta turuncu; güneş diski DirectionalLight yönünden.
-	var ps := ProceduralSkyMaterial.new()
-	ps.sky_top_color = Color(0.2, 0.33, 0.6)
-	ps.sky_horizon_color = Color(1.0, 0.6, 0.36)
-	ps.sky_curve = 0.09
-	ps.sky_energy_multiplier = 1.25
-	ps.ground_horizon_color = Color(0.72, 0.46, 0.32)
-	ps.ground_bottom_color = Color(0.18, 0.14, 0.12)
-	ps.sun_angle_max = 18.0
-	ps.sun_curve = 0.08
-	ps.use_debanding = true
-	sky.sky_material = ps
-	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	# Gerçek fotoğraf gökyüzü (Palermo meydanı HDRI): ışık ve yansıma; ufuk puslu şehir (meydan_gok.gdshader).
+	var pm := ShaderMaterial.new()
+	pm.shader = preload("res://modules/meydan/meydan_gok.gdshader")
+	pm.set_shader_parameter("panorama", load("res://assets/cc0/hdri/palermo_square_2k.hdr"))
+	sky.sky_material = pm
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky = sky
+	env.sky_rotation = Vector3(0, deg_to_rad(_SKY_YAW), 0)
 	env.background_energy_multiplier = 1.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.85
-	env.ambient_light_color = Color(0.42, 0.46, 0.62)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_energy = 0.7
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# ACES ton eğrisi; doygunluk ve kontrast doğal bırakılır (abartılı oyun renkleri yok).
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
-	env.tonemap_white = 6.0
+	env.tonemap_exposure = 1.1
+	env.tonemap_white = 8.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_strength = 1.0
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = 0.25
+	env.glow_strength = 0.8
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.6
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	# Uzak binaları hafifçe soluklaştıran şehir havası (mavi-gri).
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.0035
-	env.fog_light_color = Color(0.82, 0.6, 0.46)
-	env.fog_sun_scatter = 0.35
-	env.fog_aerial_perspective = 0.35
-	env.fog_sky_affect = 0.15
+	env.fog_density = 0.0028
+	env.fog_light_color = Color(0.7, 0.76, 0.84)
+	env.fog_sun_scatter = 0.1
+	env.fog_aerial_perspective = 0.6
+	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.0
 	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	world.add_child(we)
 	var sun := DirectionalLight3D.new()
-	# Alçak güneş güneybatıdan: cepheler turuncu, gölgeler meydan boyunca uzar.
-	sun.rotation_degrees = Vector3(-11, _GUNES_YAW, 0)
-	sun.light_energy = 2.3
-	sun.light_color = Color(1.0, 0.66, 0.4)
-	sun.light_angular_distance = 0.8
+	# Öğleden sonra güneşi: HDRI'deki güneşle aynı yön (~37° yükseklik), nötr beyaza yakın ışık.
+	sun.rotation_degrees = Vector3(-37, _GUNES_YAW, 0)
+	sun.light_energy = 2.6
+	sun.light_color = Color(1.0, 0.95, 0.88)
+	sun.light_angular_distance = 0.5
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 1.2
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.0
+	sun.shadow_blur = 1.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 110.0
 	sun.directional_shadow_split_1 = 0.2
@@ -291,8 +287,10 @@ func _ortam() -> void:
 	_sun = sun
 
 
-## Güneşin yatay açısı (Godot y ekseni, derece): ışık güneybatıdan kuzeydoğuya düşer.
-const _GUNES_YAW := -38.0
+## HDRI'deki güneşin yatay açısı (Godot y ekseni, derece); gökyüzü döndürülmeden ışıkla eşleşir.
+const _GUNES_YAW := -26.6
+## Gökyüzü dönüşü (HDRI güneşi ışıkla eşleşsin diye 0).
+const _SKY_YAW := 0.0
 
 
 func _static_kutu(boyut: Vector3, konum: Vector3, mat: Material, yaw := 0.0, carpisma := true) -> MeshInstance3D:
@@ -341,7 +339,7 @@ func _zemin() -> void:
 		_duz(Vector2(2 * KALDIRIM + 40, 3.0 + 20), Vector3(0, 0.03, s * (YOL + 11.5)), kald)
 		_duz(Vector2(3.0 + 20, 2 * KALDIRIM + 40), Vector3(s * (YOL + 11.5), 0.031, 0), kald)
 	# Meydan (taş kaldırım), hafif yüksek
-	_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("cobblestone_floor_04", 0.35, true))
+	_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("cobblestone_floor_04", 0.6, true))
 	# Bordürler: meydan çevresi ve kaldırım kenarı
 	var bord := MeydanVarlik.mat("plastered_stone_wall", 0.8, true, Color(0.82, 0.8, 0.76))
 	for s in [-1.0, 1.0]:
@@ -370,8 +368,9 @@ func _duz(boyut: Vector2, konum: Vector3, mat: Material) -> void:
 ## Binalar: dört cephe sırası. Ön yüz meydana bakar.
 func _binalar() -> void:
 	var siva := ["painted_plaster_wall", "grey_plaster", "plastered_stone_wall"]
-	var renkler := [Color(0.93, 0.86, 0.72), Color(0.86, 0.72, 0.6), Color(0.95, 0.93, 0.88), Color(0.78, 0.82, 0.8),
-		Color(0.9, 0.78, 0.62), Color(0.84, 0.66, 0.58), Color(0.92, 0.9, 0.8)]
+	# Gerçek bir Türk şehir meydanı: krem, kirli beyaz, açık gri beton, soluk sarı, somon, toprak rengi.
+	var renkler := [Color(0.93, 0.86, 0.72), Color(0.74, 0.74, 0.72), Color(0.88, 0.64, 0.52), Color(0.95, 0.93, 0.88),
+		Color(0.93, 0.84, 0.6), Color(0.76, 0.8, 0.74), Color(0.78, 0.54, 0.42), Color(0.86, 0.84, 0.8)]
 	# [ad, genis, derin, kat] · sıralar soldan sağa (meydandan bakınca)
 	var kuzey := [["PASAJ", 6, 5, 4], ["OTEL", 8, 6, 8], ["BELEDİYE", 12, 7, 6], ["BANKA", 8, 6, 5], ["KIRAATHANE", 6, 5, 3]]
 	var dogu := [["ECZANE", 6, 5, 3], ["PALAS", 8, 6, 7], ["POSTANE", 7, 5, 4]]
@@ -412,6 +411,75 @@ func _binalar() -> void:
 				_pankart(bina)
 			binalar.append(bina)
 			i += 1
+
+
+## Arka sokakların binaları: meydanın dört yanında, yıkılmayan sade bloklar. Ufku gerçek bir şehir
+## gibi doldurur, sis onları uzaklaştırır. Gölge düşürmez (telefon için ucuz).
+func _siluet() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	var renkler := [Color(0.56, 0.52, 0.46), Color(0.48, 0.48, 0.47), Color(0.6, 0.48, 0.4), Color(0.52, 0.5, 0.45), Color(0.62, 0.56, 0.42), Color(0.42, 0.4, 0.38)]
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	for yon in 4:
+		var bas := Basis(Vector3.UP, yon * PI / 2.0)
+		for katman in 2:
+			var x := -115.0 + r.randf() * 6.0
+			while x < 115.0:
+				var W := r.randf_range(12.0, 24.0)
+				var H := r.randf_range(18.0, 30.0) + katman * r.randf_range(10.0, 20.0)
+				var Dp := r.randf_range(10.0, 16.0)
+				var z := 52.0 + katman * 24.0 + r.randf_range(0.0, 8.0)
+				var mi := MeshInstance3D.new()
+				mi.mesh = mesh
+				mi.material_override = _siluet_mat(renkler[r.randi() % renkler.size()])
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.transform = Transform3D(bas, Vector3.ZERO) * Transform3D(Basis.IDENTITY.scaled(Vector3(W, H, Dp)), Vector3(x + W / 2.0, H / 2.0, -(z + Dp / 2.0)))
+				world.add_child(mi)
+				x += W + r.randf_range(0.5, 5.0)
+
+
+var _siluet_mat_onbellek := {}
+var _pencere_doku: ImageTexture
+
+
+## Uzak bina cephesi: 3 m'lik kat ızgarasında koyu cam pencereler (dünya ölçeğinde triplanar).
+func _siluet_mat(renk: Color) -> StandardMaterial3D:
+	var key := renk.to_html()
+	if _siluet_mat_onbellek.has(key):
+		return _siluet_mat_onbellek[key]
+	if _pencere_doku == null:
+		# 128×64 px = 6 m × 3 m: kat döşemesi bandı, iki pencere (çerçeve, kayıt, denizlik), sıva lekesi.
+		var img := Image.create(128, 64, true, Image.FORMAT_RGB8)
+		var r := RandomNumberGenerator.new()
+		r.seed = 9
+		for y in 64:
+			for x in 128:
+				var c := Color(0.86, 0.86, 0.86).darkened(r.randf() * 0.07)
+				if y < 5:
+					c = Color(0.66, 0.66, 0.64)
+				for px: int in [14, 74]:
+					if x >= px and x < px + 30 and y >= 16 and y < 50:
+						var ic: bool = x >= px + 2 and x < px + 28 and y >= 18 and y < 48
+						c = Color(0.62, 0.62, 0.6)
+						if ic:
+							c = Color(0.03, 0.04, 0.05).lerp(Color(0.2, 0.23, 0.28), float(48 - y) / 30.0)
+							if x == px + 15 or y == 30: c = Color(0.6, 0.6, 0.58)
+					if x >= px - 2 and x < px + 32 and y >= 50 and y < 53:
+						c = Color(0.74, 0.74, 0.72)
+				img.set_pixel(x, y, c)
+		img.generate_mipmaps()
+		_pencere_doku = ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _pencere_doku
+	m.albedo_color = renk
+	m.roughness = 0.85
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(1.0 / 6.0, 1.0 / 3.0, 1.0 / 6.0)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_siluet_mat_onbellek[key] = m
+	return m
 
 
 func _tabela(b: MeydanBina, ad: String) -> void:
@@ -743,11 +811,10 @@ func _kamera(delta: float) -> void:
 		return
 	_cam_yaw = lerp_angle(_cam_yaw, tank.rotation.y, minf(1.0, delta * 1.8))
 	var geri := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-	var sag := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
-	# Çapraz alçak açı: kamera tankın sağ arkasında, yere yakın; tank sol altta kalır, binalar ekranı doldurur.
-	var hedef := tank.global_position + geri * 15.0 + sag * 4.0 + Vector3(0, 4.0, 0)
+	# Tank oyunlarındaki gibi tam arkadan, omuz yüksekliğinin üstünden: tank alt ortada, meydan karşıda.
+	var hedef := tank.global_position + geri * 16.0 + Vector3(0, 5.6, 0)
 	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * 5.0)) if delta < 1.0 else hedef
-	var bak := tank.global_position - geri * 26.0 - sag * 0.5 + Vector3(0, 6.2, 0)
+	var bak := tank.global_position - geri * 30.0 + Vector3(0, 5.8, 0)
 	cam.look_at(bak, Vector3.UP)
 	if his_acik and _trauma > 0.0:
 		var s := _trauma * _trauma * 0.35
@@ -1077,7 +1144,7 @@ func toz_dalgasi_yonlu(p: Vector3, boyut: float, yon: Basis) -> void:
 	cp.one_shot = true
 	cp.explosiveness = 0.85
 	cp.amount = 20 if dusuk_grafik else 40
-	cp.lifetime = 4.2
+	cp.lifetime = 3.4
 	cp.mesh = _parcacik_quad(Color(0.72, 0.66, 0.58, 0.8), false)
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(boyut * 0.5, 0.8, 2.0)
@@ -1092,7 +1159,7 @@ func toz_dalgasi_yonlu(p: Vector3, boyut: float, yon: Basis) -> void:
 	cp.scale_amount_min = 6.0
 	cp.scale_amount_max = 12.0
 	cp.scale_amount_curve = _egri([Vector2(0, 0.4), Vector2(0.2, 1.0), Vector2(1, 1.9)])
-	cp.color_ramp = _renk_rampasi([Color(0.7, 0.62, 0.52, 0.0), Color(0.68, 0.6, 0.5, 0.75), Color(0.66, 0.6, 0.52, 0.35), Color(0.64, 0.6, 0.54, 0.0)], [0.0, 0.06, 0.45, 0.85])
+	cp.color_ramp = _renk_rampasi([Color(0.36, 0.33, 0.3, 0.0), Color(0.38, 0.35, 0.31, 0.5), Color(0.42, 0.4, 0.36, 0.22), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.06, 0.45, 0.85])
 	_efekt_ekle(cp, p, 9.0)
 	cp.global_basis = yon   # yerel +Z: binanın ön cephesi (toz meydana doğru yayılır)
 
@@ -1116,7 +1183,7 @@ func toz_bulutu(p: Vector3, boyut: float, omur := 5.0) -> void:
 	cp.scale_amount_min = clampf(boyut * 0.4, 3.0, 7.0)
 	cp.scale_amount_max = clampf(boyut * 0.75, 5.0, 11.0)
 	cp.scale_amount_curve = _egri([Vector2(0, 0.35), Vector2(0.25, 1.0), Vector2(1, 1.7)])
-	cp.color_ramp = _renk_rampasi([Color(0.66, 0.6, 0.52, 0.0), Color(0.64, 0.58, 0.5, 0.85), Color(0.62, 0.58, 0.52, 0.5), Color(0.6, 0.57, 0.52, 0.0)], [0.0, 0.08, 0.55, 1.0])
+	cp.color_ramp = _renk_rampasi([Color(0.33, 0.3, 0.27, 0.0), Color(0.36, 0.33, 0.29, 0.72), Color(0.41, 0.39, 0.35, 0.36), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.08, 0.55, 1.0])
 	_efekt_ekle(cp, p, 8.0)
 
 

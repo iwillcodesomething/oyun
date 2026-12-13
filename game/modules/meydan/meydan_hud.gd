@@ -47,12 +47,12 @@ func manset(t: String) -> void:
 
 func _joy_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(100, vs.y - 120)
+	return Vector2(96, vs.y - 116)
 
 
 func _ates_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(vs.x - 92, vs.y - 128)
+	return Vector2(vs.x - 86, vs.y - 120)
 
 
 func _skor_r() -> Rect2:
@@ -113,6 +113,12 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Hafif gölgeli yazı: oyun görüntüsünün üstünde kutusuz okunur.
+func _golgeli(f: Font, t: String, p: Vector2, sz: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	_yazi(f, t, p + Vector2(1.5, 1.5), sz, Color(0, 0, 0, 0.55 * c.a), hiza)
+	_yazi(f, t, p, sz, c, hiza)
+
+
 func _yazi(f: Font, t: String, p: Vector2, s: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, kontur := 0) -> void:
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 	var x := p.x - (w / 2.0 if hiza == HORIZONTAL_ALIGNMENT_CENTER else (w if hiza == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
@@ -139,35 +145,39 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek, olcek))
 	_hits.clear()
 	var vs := _vs()
-	# 1) Skor şeridi (dokun → MENÜ): yarı saydam koyu, sol hasar, sağ süre
+	# 1) Skor (dokun → MENÜ): kutusuz, gölgeli beyaz yazı; sol üstte hasar, sağ üstte süre ve menü.
 	var r := _skor_r()
-	_kutu(r, Color(0.05, 0.05, 0.06, 0.5), 16.0)
-	_yazi(F_BODY, "HASAR ₺", Vector2(r.position.x + 18, r.position.y + 23), 15, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, para(int(mod.puan)), Vector2(r.position.x + 18, r.position.y + 49), 27, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
-	_yazi(F_HEAD, mod.sure_metni(), Vector2(r.end.x - 52, r.position.y + 39), 24, Color(1.0, 0.82, 0.5), HORIZONTAL_ALIGNMENT_RIGHT)
+	var golge := Color(0, 0, 0, 0.55)
+	_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+	_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	var sr := Rect2(r.end.x - 118, r.position.y + 12, 70, 30)
+	_kutu(sr, Color(0, 0, 0, 0.35), 15.0)
+	_yazi(F_HEAD, mod.sure_metni(), Vector2(sr.get_center().x, sr.position.y + 23), 19, Color(1, 1, 1, 0.95))
 	for k in 3:
-		draw_rect(Rect2(r.end.x - 36, r.position.y + 20 + k * 7, 18, 3), Color(1, 1, 1, 0.75))
-	# 2) Joystick: ince halka, küçük topuz
+		draw_rect(Rect2(r.end.x - 30 + 1, r.position.y + 19 + k * 6 + 1, 18, 2.5), golge)
+		draw_rect(Rect2(r.end.x - 30, r.position.y + 19 + k * 6, 18, 2.5), Color(1, 1, 1, 0.9))
+	# 2) Joystick: ince yarı saydam halka, küçük topuz
 	var jc := _joy_c() if _joy_id < 0 else _joy_merkez
-	draw_circle(jc, 58.0, Color(0, 0, 0, 0.18))
-	draw_arc(jc, 58.0, 0, TAU, 56, Color(1, 1, 1, 0.42), 2.0, true)
-	draw_circle(jc + joy * 46.0, 22.0, Color(1, 1, 1, 0.5))
-	# 3) ATEŞ: koyu halka içinde kırmızı düğme ve nişangâh (ilk atıştan önce nabız + "DOKUN")
+	draw_circle(jc, 52.0, Color(0, 0, 0, 0.16))
+	draw_arc(jc, 52.0, 0, TAU, 56, Color(1, 1, 1, 0.35), 1.5, true)
+	draw_circle(jc + joy * 40.0, 20.0, Color(1, 1, 1, 0.42))
+	# 3) ATEŞ: yarı saydam koyu daire, beyaz halka ve ince nişangâh; dolum sırasında soluk.
 	var ac := _ates_c()
 	var ilk: bool = mod.atis_sayisi == 0
-	var nb := 1.0 + (0.07 * sin(_t * 7.0) if ilk else 0.0)
+	var nb := 1.0 + (0.05 * sin(_t * 6.0) if ilk else 0.0)
 	var hazir: bool = mod.tank != null and mod.tank.hazir()
-	var ry := 60.0 * nb
-	draw_circle(ac, ry + 8.0, Color(0, 0, 0, 0.32))
-	draw_circle(ac, ry, Color(0.86, 0.16, 0.12) if hazir else Color(0.42, 0.14, 0.12))
-	draw_arc(ac, ry, 0, TAU, 56, Color(1, 1, 1, 0.55), 2.5, true)
-	draw_arc(ac, ry * 0.48, 0, TAU, 40, Color(1, 1, 1, 0.9), 3.0, true)
+	var ry := 50.0 * nb
+	var al := 1.0 if hazir else 0.45
+	draw_circle(ac, ry, Color(0.08, 0.08, 0.09, 0.42))
+	draw_arc(ac, ry, 0, TAU, 64, Color(1, 1, 1, 0.75 * al), 2.0, true)
+	draw_arc(ac, ry * 0.36, 0, TAU, 40, Color(1, 1, 1, 0.95 * al), 2.0, true)
+	draw_circle(ac, 2.5, Color(1, 1, 1, 0.95 * al))
 	for k in 4:
 		var d := Vector2.from_angle(k * PI / 2.0)
-		draw_line(ac + d * ry * 0.3, ac + d * ry * 0.7, Color(1, 1, 1, 0.9), 3.0, true)
-	_yazi(F_BODY, "ATEŞ", ac + Vector2(0, ry + 26), 18, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 4)
+		draw_line(ac + d * ry * 0.5, ac + d * ry * 0.78, Color(1, 1, 1, 0.95 * al), 2.0, true)
+	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 15, Color(1, 1, 1, 0.85))
 	if ilk:
-		_yazi(F_HEAD, "DOKUN!", ac + Vector2(0, -ry - 22 - 6 * sin(_t * 7.0)), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, 6)
+		_golgeli(F_BODY, "DOKUN", ac + Vector2(0, -ry - 14 - 4 * sin(_t * 6.0)), 20, Color(1, 1, 1))
 	# Geçici manşet
 	if _manset_t > 0.0:
 		# İki satır: büyük başlık + küçük alt satır (" · " ile ayrılır); ekrana sığacak kadar küçülür.
