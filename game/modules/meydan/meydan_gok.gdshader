@@ -3,7 +3,7 @@ shader_type sky;
 // görünen arka planda ise fotoğrafın ufkundaki binalar yerine puslu şehir ufku çizilir,
 // yukarıda fotoğrafın gerçek mavi göğü ve bulutları kalır.
 uniform sampler2D panorama : filter_linear;
-uniform vec3 pus = vec3(0.7, 0.79, 0.92);
+uniform vec3 pus = vec3(0.64, 0.74, 0.9);
 uniform vec3 orta = vec3(0.26, 0.46, 0.95);
 
 void sky() {

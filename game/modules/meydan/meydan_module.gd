@@ -187,6 +187,7 @@ func _dunya_kur() -> void:
 	_zemin()
 	_binalar()
 	_siluet()
+	_agaclar()
 	_heykel()
 	_tezgahlar()
 	_arabalar()
@@ -201,10 +202,10 @@ func _dunya_kur() -> void:
 	world.add_child(tank)
 	tank.kur(self)
 	# Başlangıç: heykelin solundan BELEDİYE'ye bakar (ilk atışın görüş hattını heykel kapatmasın).
-	tank.global_position = Vector3(-7, 0.05, 16)
+	tank.global_position = Vector3(-7, 0.05, 13)
 	tank.rotation.y = -0.139
 	cam = Camera3D.new()
-	cam.fov = 62.0
+	cam.fov = 70.0
 	cam.near = 0.2
 	cam.far = 260.0
 	world.add_child(cam)
@@ -243,11 +244,11 @@ func _ortam() -> void:
 	env.background_energy_multiplier = 1.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# ACES ton eğrisi; doygunluk ve kontrast doğal bırakılır (abartılı oyun renkleri yok).
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.0
 	env.tonemap_white = 8.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.25
@@ -258,14 +259,14 @@ func _ortam() -> void:
 	# Uzak binaları hafifçe soluklaştıran şehir havası (mavi-gri).
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.0028
+	env.fog_density = 0.0013
 	env.fog_light_color = Color(0.7, 0.76, 0.84)
 	env.fog_sun_scatter = 0.1
-	env.fog_aerial_perspective = 0.6
+	env.fog_aerial_perspective = 0.4
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.04
-	env.adjustment_saturation = 1.0
+	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 1.08
 	_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -273,7 +274,7 @@ func _ortam() -> void:
 	var sun := DirectionalLight3D.new()
 	# Öğleden sonra güneşi: HDRI'deki güneşle aynı yön (~37° yükseklik), nötr beyaza yakın ışık.
 	sun.rotation_degrees = Vector3(-37, _GUNES_YAW, 0)
-	sun.light_energy = 2.6
+	sun.light_energy = 3.2
 	sun.light_color = Color(1.0, 0.95, 0.88)
 	sun.light_angular_distance = 0.5
 	sun.shadow_enabled = true
@@ -338,8 +339,16 @@ func _zemin() -> void:
 	for s in [-1.0, 1.0]:
 		_duz(Vector2(2 * KALDIRIM + 40, 3.0 + 20), Vector3(0, 0.03, s * (YOL + 11.5)), kald)
 		_duz(Vector2(3.0 + 20, 2 * KALDIRIM + 40), Vector3(s * (YOL + 11.5), 0.031, 0), kald)
-	# Meydan (taş kaldırım), hafif yüksek
-	_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("cobblestone_floor_04", 0.6, true))
+	# Meydan: büyük taş plaklar; arnavut kaldırımı şeritler ızgara çizer (tek doku tekrarı görünmesin).
+	_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("rectangular_paving", 0.5, true, Color(0.84, 0.82, 0.8)))
+	var arn := MeydanVarlik.mat("cobblestone_floor_04", 0.6, true, Color(0.72, 0.7, 0.68))
+	_duz(Vector2(2 * MEYDAN, 1.6), Vector3(0, 0.065, MEYDAN - 0.8), arn)
+	_duz(Vector2(2 * MEYDAN, 1.6), Vector3(0, 0.065, -MEYDAN + 0.8), arn)
+	_duz(Vector2(1.6, 2 * MEYDAN), Vector3(MEYDAN - 0.8, 0.066, 0), arn)
+	_duz(Vector2(1.6, 2 * MEYDAN), Vector3(-MEYDAN + 0.8, 0.066, 0), arn)
+	for k in [-16.0, -8.0, 0.0, 8.0, 16.0]:
+		_duz(Vector2(2 * MEYDAN, 0.9), Vector3(0, 0.064, k), arn)
+		_duz(Vector2(0.9, 2 * MEYDAN), Vector3(k, 0.0645, 0), arn)
 	# Bordürler: meydan çevresi ve kaldırım kenarı
 	var bord := MeydanVarlik.mat("plastered_stone_wall", 0.8, true, Color(0.82, 0.8, 0.76))
 	for s in [-1.0, 1.0]:
@@ -432,46 +441,56 @@ func _siluet() -> void:
 				var z := 52.0 + katman * 24.0 + r.randf_range(0.0, 8.0)
 				var mi := MeshInstance3D.new()
 				mi.mesh = mesh
-				mi.material_override = _siluet_mat(renkler[r.randi() % renkler.size()])
+				mi.material_override = _siluet_mat(renkler[r.randi() % renkler.size()], r.randi() % 3)
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.transform = Transform3D(bas, Vector3.ZERO) * Transform3D(Basis.IDENTITY.scaled(Vector3(W, H, Dp)), Vector3(x + W / 2.0, H / 2.0, -(z + Dp / 2.0)))
+				var tepe := Transform3D(bas, Vector3.ZERO)
+				mi.transform = tepe * Transform3D(Basis.IDENTITY.scaled(Vector3(W, H, Dp)), Vector3(x + W / 2.0, H / 2.0, -(z + Dp / 2.0)))
 				world.add_child(mi)
+				# Çatı: korkuluk, su deposu / asansör kulesi, anten (düz kutu tepesi görünmesin)
+				_siluet_kutu(tepe, Vector3(W + 0.3, 0.9, Dp + 0.3), Vector3(x + W / 2.0, H + 0.45, -(z + Dp / 2.0)), Color(0.5, 0.49, 0.47))
+				for q in r.randi_range(1, 3):
+					var kb := Vector3(r.randf_range(1.5, 4.0), r.randf_range(1.6, 3.2), r.randf_range(1.5, 3.5))
+					var kx := x + r.randf_range(kb.x, W - kb.x)
+					var kz := -(z + r.randf_range(kb.z, Dp - kb.z))
+					_siluet_kutu(tepe, kb, Vector3(kx, H + kb.y / 2.0, kz), Color(0.62, 0.6, 0.57) if q % 2 == 0 else Color(0.4, 0.4, 0.42))
+				if r.randf() < 0.4:
+					_siluet_kutu(tepe, Vector3(0.12, 4.0, 0.12), Vector3(x + W * 0.7, H + 2.0, -(z + Dp * 0.5)), Color(0.3, 0.3, 0.3))
 				x += W + r.randf_range(0.5, 5.0)
 
 
 var _siluet_mat_onbellek := {}
-var _pencere_doku: ImageTexture
 
 
 ## Uzak bina cephesi: 3 m'lik kat ızgarasında koyu cam pencereler (dünya ölçeğinde triplanar).
-func _siluet_mat(renk: Color) -> StandardMaterial3D:
-	var key := renk.to_html()
+func _siluet_kutu(tepe: Transform3D, boyut: Vector3, konum: Vector3, renk: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = boyut
+	mi.mesh = b
+	var key := "duz" + renk.to_html()
+	if not _siluet_mat_onbellek.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = renk
+		m.roughness = 0.9
+		_siluet_mat_onbellek[key] = m
+	mi.material_override = _siluet_mat_onbellek[key]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = tepe * Transform3D(Basis.IDENTITY, konum)
+	world.add_child(mi)
+
+
+## Cephe dokusu türleri: 0 eski apartman (iki pencere), 1 dar üçlü pencere, 2 yatay şerit pencereli büro.
+var _pencere_dokulari := {}
+
+
+func _siluet_mat(renk: Color, tur := 0) -> StandardMaterial3D:
+	var key := renk.to_html() + str(tur)
 	if _siluet_mat_onbellek.has(key):
 		return _siluet_mat_onbellek[key]
-	if _pencere_doku == null:
-		# 128×64 px = 6 m × 3 m: kat döşemesi bandı, iki pencere (çerçeve, kayıt, denizlik), sıva lekesi.
-		var img := Image.create(128, 64, true, Image.FORMAT_RGB8)
-		var r := RandomNumberGenerator.new()
-		r.seed = 9
-		for y in 64:
-			for x in 128:
-				var c := Color(0.86, 0.86, 0.86).darkened(r.randf() * 0.07)
-				if y < 5:
-					c = Color(0.66, 0.66, 0.64)
-				for px: int in [14, 74]:
-					if x >= px and x < px + 30 and y >= 16 and y < 50:
-						var ic: bool = x >= px + 2 and x < px + 28 and y >= 18 and y < 48
-						c = Color(0.62, 0.62, 0.6)
-						if ic:
-							c = Color(0.03, 0.04, 0.05).lerp(Color(0.2, 0.23, 0.28), float(48 - y) / 30.0)
-							if x == px + 15 or y == 30: c = Color(0.6, 0.6, 0.58)
-					if x >= px - 2 and x < px + 32 and y >= 50 and y < 53:
-						c = Color(0.74, 0.74, 0.72)
-				img.set_pixel(x, y, c)
-		img.generate_mipmaps()
-		_pencere_doku = ImageTexture.create_from_image(img)
+	if not _pencere_dokulari.has(tur):
+		_pencere_dokulari[tur] = _cephe_dokusu(tur)
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _pencere_doku
+	m.albedo_texture = _pencere_dokulari[tur]
 	m.albedo_color = renk
 	m.roughness = 0.85
 	m.uv1_triplanar = true
@@ -479,6 +498,132 @@ func _siluet_mat(renk: Color) -> StandardMaterial3D:
 	m.uv1_scale = Vector3(1.0 / 6.0, 1.0 / 3.0, 1.0 / 6.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_siluet_mat_onbellek[key] = m
+	return m
+
+
+func _cephe_dokusu(tur: int) -> ImageTexture:
+	# 128×64 px = 6 m × 3 m kat dilimi. Pencerelerin bir kısmı perdeli/açık renkli (hepsi aynı görünmesin).
+	var img := Image.create(128, 64, true, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new()
+	r.seed = 9 + tur
+	var pencereler: Array = []   # [x, y, w, h]
+	match tur:
+		0: pencereler = [[14, 16, 30, 34], [74, 16, 30, 34]]
+		1: pencereler = [[8, 14, 22, 38], [53, 14, 22, 38], [98, 14, 22, 38]]
+		_: pencereler = [[4, 18, 120, 26]]
+	var camlar: Array = []
+	for w in pencereler:
+		camlar.append(Color(0.03, 0.04, 0.05) if r.randf() < 0.6 else (Color(0.5, 0.42, 0.3) if r.randf() < 0.5 else Color(0.3, 0.3, 0.3)))
+	for y in 64:
+		for x in 128:
+			var c := Color(0.86, 0.86, 0.86).darkened(r.randf() * 0.07)
+			if y < 5:
+				c = Color(0.66, 0.66, 0.64)
+			for k in pencereler.size():
+				var w: Array = pencereler[k]
+				var px: int = w[0]
+				var py: int = w[1]
+				var pw: int = w[2]
+				var ph: int = w[3]
+				if x >= px and x < px + pw and y >= py and y < py + ph:
+					var ic: bool = x >= px + 2 and x < px + pw - 2 and y >= py + 2 and y < py + ph - 2
+					c = Color(0.6, 0.6, 0.58)
+					if ic:
+						var cc: Color = camlar[k]
+						c = cc.lerp(Color(0.24, 0.28, 0.34), float(py + ph - y) / float(ph) * 0.8)
+						if tur == 2 and (x - px) % 20 == 0: c = Color(0.55, 0.55, 0.55)
+						elif tur != 2 and (x == px + pw / 2 or y == py + ph / 3): c = Color(0.6, 0.6, 0.58)
+				if tur != 2 and x >= px - 2 and x < px + pw + 2 and y >= py + ph and y < py + ph + 3:
+					c = Color(0.74, 0.74, 0.72)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Meydanın doğu ve batı kenarında çınar ağaçları: gövde (çarpışmalı) ve yapraktan oluşan dolgun taç.
+func _agaclar() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 515
+	var govde_mat := StandardMaterial3D.new()
+	govde_mat.albedo_color = Color(0.36, 0.3, 0.24)
+	govde_mat.roughness = 0.95
+	var yaprak := _yaprak_mat()
+	var kure := SphereMesh.new()
+	kure.radius = 1.0
+	kure.height = 2.0
+	kure.radial_segments = 12
+	kure.rings = 6
+	kure.material = yaprak
+	var yerler: Array = []
+	for sx in [-1.0, 1.0]:
+		for z in [-17.0, -10.0, 3.5, 10.5, 17.0]:
+			yerler.append(Vector3(sx * 20.6, 0.06, z + r.randf_range(-0.6, 0.6)))
+		yerler.append(Vector3(sx * 16.5, 0.06, -21.0))
+	for kok: Vector3 in yerler:
+		var sb := StaticBody3D.new()
+		sb.collision_layer = KATMAN_DUNYA
+		world.add_child(sb)
+		sb.position = kok
+		var H := r.randf_range(3.2, 4.2)
+		var gm := CylinderMesh.new()
+		gm.top_radius = 0.16
+		gm.bottom_radius = 0.26
+		gm.height = H + 1.0
+		gm.radial_segments = 8
+		gm.material = govde_mat
+		var g := MeshInstance3D.new()
+		g.mesh = gm
+		g.position = Vector3(0, (H + 1.0) / 2.0, 0)
+		sb.add_child(g)
+		var cs := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		cy.radius = 0.3
+		cy.height = H
+		cs.shape = cy
+		cs.position = Vector3(0, H / 2.0, 0)
+		sb.add_child(cs)
+		# Taç: üst üste binen 6 yaprak kümesi, hafif basık
+		for k in 6:
+			var a := float(k) / 6.0 * TAU + r.randf() * 0.6
+			var rr := r.randf_range(1.4, 2.1)
+			var c := MeshInstance3D.new()
+			c.mesh = kure
+			var off := Vector3(cos(a) * 1.3, H + 1.2 + r.randf_range(-0.4, 0.9), sin(a) * 1.3)
+			if k == 0:
+				off = Vector3(0, H + 2.4, 0)
+			c.transform = Transform3D(Basis.IDENTITY.scaled(Vector3(rr, rr * 0.82, rr)).rotated(Vector3.UP, r.randf() * TAU), off)
+			sb.add_child(c)
+
+
+## Yaprak dokusu: gürültüden üretilmiş koyu-açık yeşil benekler, yaprak gibi pürüzlü normal.
+func _yaprak_mat() -> StandardMaterial3D:
+	var fn := FastNoiseLite.new()
+	fn.seed = 77
+	fn.frequency = 0.09
+	fn.fractal_octaves = 3
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	nt.noise = fn
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(0.1, 0.17, 0.06), Color(0.2, 0.32, 0.1), Color(0.33, 0.45, 0.16), Color(0.45, 0.55, 0.22)])
+	g.offsets = PackedFloat32Array([0.0, 0.4, 0.7, 1.0])
+	nt.color_ramp = g
+	var nn := NoiseTexture2D.new()
+	nn.width = 256
+	nn.height = 256
+	nn.seamless = true
+	nn.as_normal_map = true
+	nn.bump_strength = 12.0
+	nn.noise = fn
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = nt
+	m.normal_enabled = true
+	m.normal_texture = nn
+	m.normal_scale = 1.4
+	m.roughness = 0.9
+	m.uv1_scale = Vector3(3, 2, 1)
 	return m
 
 
@@ -802,6 +947,10 @@ func _physics_process(delta: float) -> void:
 
 
 ## Kamera: tankın arkasından, yukarıdan; yaw tankın yönünü yumuşakça izler.
+const KAMERA_GERI := 19.0
+const KAMERA_YUKSEK := 10.0
+
+
 func _kamera(delta: float) -> void:
 	if cam == null or tank == null:
 		return
@@ -811,10 +960,17 @@ func _kamera(delta: float) -> void:
 		return
 	_cam_yaw = lerp_angle(_cam_yaw, tank.rotation.y, minf(1.0, delta * 1.8))
 	var geri := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
-	# Tank oyunlarındaki gibi tam arkadan, omuz yüksekliğinin üstünden: tank alt ortada, meydan karşıda.
-	var hedef := tank.global_position + geri * 16.0 + Vector3(0, 5.6, 0)
+	# Yüksek takip kamerası: tank altta küçük, meydan ve yıkılan binalar ekranın çoğunu kaplar.
+	var hedef := tank.global_position + geri * KAMERA_GERI + Vector3(0, KAMERA_YUKSEK, 0)
+	# Arkada bina varsa kamera duvarın önünde durur (içine girmez).
+	var cikis := tank.global_position + Vector3(0, 3.0, 0)
+	var cq := PhysicsRayQueryParameters3D.create(cikis, hedef, KATMAN_DUNYA)
+	cq.exclude = [tank.get_rid()]
+	var chit := world.get_world_3d().direct_space_state.intersect_ray(cq)
+	if not chit.is_empty():
+		hedef = (chit["position"] as Vector3) + (cikis - hedef).normalized() * 1.2
 	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * 5.0)) if delta < 1.0 else hedef
-	var bak := tank.global_position - geri * 30.0 + Vector3(0, 5.8, 0)
+	var bak := tank.global_position - geri * 24.0 + Vector3(0, 1.5, 0)
 	cam.look_at(bak, Vector3.UP)
 	if his_acik and _trauma > 0.0:
 		var s := _trauma * _trauma * 0.35
@@ -1143,32 +1299,32 @@ func toz_dalgasi_yonlu(p: Vector3, boyut: float, yon: Basis) -> void:
 	var cp := CPUParticles3D.new()
 	cp.one_shot = true
 	cp.explosiveness = 0.85
-	cp.amount = 20 if dusuk_grafik else 40
-	cp.lifetime = 3.4
+	cp.amount = 14 if dusuk_grafik else 24
+	cp.lifetime = 2.4
 	cp.mesh = _parcacik_quad(Color(0.72, 0.66, 0.58, 0.8), false)
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	cp.emission_box_extents = Vector3(boyut * 0.5, 0.8, 2.0)
 	cp.direction = Vector3(0, 0.15, 1)
 	cp.spread = 70.0
 	cp.flatness = 0.7
-	cp.initial_velocity_min = 7.0
-	cp.initial_velocity_max = 15.0
+	cp.initial_velocity_min = 5.0
+	cp.initial_velocity_max = 10.0
 	cp.gravity = Vector3(0, 0.35, 0)
 	cp.damping_min = 2.0
 	cp.damping_max = 3.2
-	cp.scale_amount_min = 6.0
-	cp.scale_amount_max = 12.0
-	cp.scale_amount_curve = _egri([Vector2(0, 0.4), Vector2(0.2, 1.0), Vector2(1, 1.9)])
-	cp.color_ramp = _renk_rampasi([Color(0.36, 0.33, 0.3, 0.0), Color(0.38, 0.35, 0.31, 0.5), Color(0.42, 0.4, 0.36, 0.22), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.06, 0.45, 0.85])
+	cp.scale_amount_min = 4.0
+	cp.scale_amount_max = 7.5
+	cp.scale_amount_curve = _egri([Vector2(0, 0.4), Vector2(0.2, 1.0), Vector2(1, 1.6)])
+	cp.color_ramp = _renk_rampasi([Color(0.36, 0.33, 0.3, 0.0), Color(0.38, 0.35, 0.31, 0.3), Color(0.42, 0.4, 0.36, 0.12), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.06, 0.4, 0.75])
 	_efekt_ekle(cp, p, 9.0)
 	cp.global_basis = yon   # yerel +Z: binanın ön cephesi (toz meydana doğru yayılır)
 
 
-func toz_bulutu(p: Vector3, boyut: float, omur := 5.0) -> void:
+func toz_bulutu(p: Vector3, boyut: float, omur := 3.2) -> void:
 	var cp := CPUParticles3D.new()
 	cp.one_shot = true
 	cp.explosiveness = 0.7
-	cp.amount = 22 if dusuk_grafik else 40
+	cp.amount = 14 if dusuk_grafik else 24
 	cp.lifetime = omur
 	cp.mesh = _parcacik_quad(Color(0.72, 0.66, 0.58, 0.8), false)
 	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -1180,10 +1336,10 @@ func toz_bulutu(p: Vector3, boyut: float, omur := 5.0) -> void:
 	cp.gravity = Vector3(0, 0.25, 0)
 	cp.damping_min = 1.2
 	cp.damping_max = 2.2
-	cp.scale_amount_min = clampf(boyut * 0.4, 3.0, 7.0)
-	cp.scale_amount_max = clampf(boyut * 0.75, 5.0, 11.0)
-	cp.scale_amount_curve = _egri([Vector2(0, 0.35), Vector2(0.25, 1.0), Vector2(1, 1.7)])
-	cp.color_ramp = _renk_rampasi([Color(0.33, 0.3, 0.27, 0.0), Color(0.36, 0.33, 0.29, 0.72), Color(0.41, 0.39, 0.35, 0.36), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.08, 0.55, 1.0])
+	cp.scale_amount_min = clampf(boyut * 0.3, 2.5, 5.0)
+	cp.scale_amount_max = clampf(boyut * 0.5, 4.0, 8.0)
+	cp.scale_amount_curve = _egri([Vector2(0, 0.35), Vector2(0.25, 1.0), Vector2(1, 1.5)])
+	cp.color_ramp = _renk_rampasi([Color(0.33, 0.3, 0.27, 0.0), Color(0.36, 0.33, 0.29, 0.5), Color(0.41, 0.39, 0.35, 0.2), Color(0.44, 0.42, 0.38, 0.0)], [0.0, 0.08, 0.45, 0.9])
 	_efekt_ekle(cp, p, 8.0)
 
 

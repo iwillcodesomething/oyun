@@ -611,10 +611,9 @@ func cok(sessiz := false) -> int:
 		if c is Label3D or (c is MeshInstance3D and c.mesh is QuadMesh):
 			mod.dosemeyi_dusur(c, 0.2 + randf() * 0.2)
 	var W := genis * P
-	for k in 3:
-		mod.toz_bulutu(global_transform * Vector3(-W * 0.3 + k * W * 0.3, 1.0, derin * P / 2.0 + 1.5), W * 0.5)
 	for k in 2:
-		mod.toz_bulutu(global_transform * Vector3(-W * 0.25 + k * W * 0.5, kat * P * SIRA_KAT * 0.5, derin * P / 2.0), W * 0.45, 2.6)
+		mod.toz_bulutu(global_transform * Vector3(-W * 0.25 + k * W * 0.5, 1.0, derin * P / 2.0 + 1.5), W * 0.5)
+	mod.toz_bulutu(global_transform * Vector3(0, kat * P * SIRA_KAT * 0.5, derin * P / 2.0), W * 0.45, 2.2)
 	if is_inside_tree():
 		var dalga_yer := global_transform * Vector3(0, 0.6, derin * P / 2.0 + 1.0)
 		var dalga_yon := global_basis
@@ -787,9 +786,11 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 
 
 ## Düşmekte olan bloğu kendi panellerinin önceden kırılmış parçalarıyla değiştirir.
-func _blok_parcala(rb: RigidBody3D, idx: Array, yereller: Array, kaynak: Vector3) -> void:
-	if not is_instance_valid(rb):
+func _blok_parcala(rb_v: Variant, idx: Array, yereller: Array, kaynak: Vector3) -> void:
+	# Blok parça bütçesi yüzünden önceden silinmiş olabilir: tip dönüşümünden önce denetlenir.
+	if not is_instance_valid(rb_v):
 		return
+	var rb := rb_v as RigidBody3D
 	var xf := rb.global_transform
 	var hiz := rb.linear_velocity
 	for k in idx.size():

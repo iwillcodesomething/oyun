@@ -250,6 +250,15 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### GÖRSEL GERİ BİLDİRİM 4 (2026-12-14, kullanıcı: altı alanın hepsi yine)
+- Kamera: yüksek takip açısı (19 m geri, 10 m yukarı, FOV 70). Tank ekranın altında küçük, meydan ve binalar ekranın çoğunda. Arkada duvar varsa kamera duvarın önünde durur (ışın denetimi). Tank başlangıcı z=13.
+- Yıkım: toz sayısı, boyutu, ömrü ve yoğunluğu azaltıldı; çöküş ve enkaz yığını görünür kalıyor. Havada parçalanacak blok bütçe yüzünden önceden silinince `_blok_parcala` hata veriyordu (tipli parametre); düzeltildi, parçalanma artık her blokta çalışıyor.
+- Işık: güneş 3.2, ortam 0.55, sis 0.0013, kontrast 1.1, doygunluk 1.08, ufuk pusu daha mavi.
+- Binalar: arka sokak bloklarına çatı korkuluğu, su deposu/asansör kulesi, anten; üç cephe türü (eski apartman, dar üçlü pencere, şerit pencereli büro), perdeli/açık renk camlar.
+- Meydan: büyük taş plak zemin, arnavut kaldırımı şerit ızgarası (tek doku tekrarı yok); 12 çınar ağacı (gövde çarpışmalı, gürültü dokulu taç).
+- Kalan sınırlar: ağaç taçları biraz çizgi film gibi, arka bloklar sade, tank köşeli; indirilmiş varlık olmadığı için gerçekçilik tavanı aynı.
+- Görüntüler: docs/test/meydan/ (puan 4.184.000, 3 çöküş, 394 parça). Testler 531/0. "görsel onay" yeniden bekleniyor.
+
 ### GÖRSEL GERİ BİLDİRİM 3 (2026-12-14, kullanıcı: altı alanın hepsi → tarz seçimi "Daha gerçekçi")
 
 - **Işık/gök:** gün batımı bırakıldı. Gök `meydan_gok.gdshader`: ışık ve yansımalar Palermo HDRI'sinden (cubemap geçişi), görünen arka planda HDRI ufkundaki dev binalar yerine puslu mavi şehir ufku. Güneş HDRI güneşiyle aynı yönde (-37°, yaw -26,6), nötr beyaza yakın. ACES, doygunluk/kontrast doğal (1,0/1,04), mavi-gri şehir pusu.
