@@ -475,6 +475,43 @@ func _enkaz_kur() -> void:
 	tw.tween_property(kok, "position:y", 0.0, 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## Köşe çöküşü: noktanın yarıçapındaki paneller ve aynı sütunlarda üstlerinde kalanlar desteksiz kalır,
+## 2×2 bloklar halinde düşer (parçalara bölünmez: parça bütçesini doldurmaz). Döner: puan.
+func kose_cok(nokta: Vector3, yaricap: float) -> int:
+	if cokuk:
+		return 0
+	var yerel := global_transform.affine_inverse() * nokta
+	var taban := {}   # "yan_sut" → en alçak kırılan sıra
+	for h in hucre:
+		if h["canli"] and (h["xf"] as Transform3D).origin.distance_to(yerel) < yaricap:
+			var k := "%d_%d" % [h["yan"], h["sut"]]
+			taban[k] = mini(int(taban.get(k, 99)), int(h["sira"]))
+	if taban.is_empty():
+		return 0
+	var gruplar := {}
+	var adet := 0
+	for i in hucre.size():
+		var h: Dictionary = hucre[i]
+		var k := "%d_%d" % [h["yan"], h["sut"]]
+		if not h["canli"] or not taban.has(k) or int(h["sira"]) < int(taban[k]):
+			continue
+		h["canli"] = false
+		adet += 1
+		(_mm[h["mmk"]] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		(h["cs"] as CollisionShape3D).set_deferred("disabled", true)
+		_sus_gizle(h)
+		if h.has("cam"):
+			_cam_gizle(int(h["cam"]))
+		var g := "%d_%d_%d" % [h["yan"], int(h["sut"]) / 2, int(h["sira"]) / 2]
+		if not gruplar.has(g): gruplar[g] = []
+		gruplar[g].append(i)
+	for g in gruplar:
+		_blok_dusur(gruplar[g], nokta)
+	mod.toz_bulutu(nokta + Vector3(0, -nokta.y + 1.0, 0), 5.0)
+	mod.ses("cokus", nokta, 0.0)
+	return adet * PANEL_PUAN
+
+
 ## 2×2 panelden oluşan bir blok: tek RigidBody3D, panel başına bir mesh, tek kutu çarpışma.
 func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	var b0: Basis = (hucre[idx[0]]["xf"] as Transform3D).basis

@@ -812,17 +812,28 @@ func mermi_at(bas: Vector3, hiz: Vector3, sahip: Node) -> void:
 ## İlk atış: büyük yarıçap, belediye kesin çöker (G11 · ilk 10 sn'de gösterişli yıkım).
 func _ilk_patlama(p: Vector3) -> void:
 	patlama(p, ILK_YARICAP, MERMI_GUC * 1.3, true)
-	if belediye and not belediye.cokuk:
+	if belediye == null:
+		return
+	if not belediye.cokuk:
 		puan_ekle(belediye.cok(), Vector3.INF)
 		cokus_sayisi += 1
-		# Çöken binanın enkazı yanlara savrulur: iki komşu binanın bitişik köşeleri de yıkılır.
-		var W := belediye.genis * MeydanBina.P
-		var D := belediye.derin * MeydanBina.P
-		for k in 2:
-			var yan := -1.0 if k == 0 else 1.0
-			for kat_y in [4.5, 10.5]:
-				var nokta := belediye.global_transform * Vector3(yan * (W / 2.0 + 1.6), kat_y, D / 2.0 - 1.0)
-				_bekleyen_patlama.append([_t + 0.7 + k * 0.35 + kat_y * 0.03, nokta, 4.2, MERMI_GUC, kat_y < 5.0])
+	# Çöken binanın enkazı yanlara savrulur: iki komşu binanın bitişik köşeleri de yıkılır.
+	var W := belediye.genis * MeydanBina.P
+	var D := belediye.derin * MeydanBina.P
+	for k in 2:
+		var yan := -1.0 if k == 0 else 1.0
+		for kat_y in [4.5, 10.5]:
+			var nokta := belediye.global_transform * Vector3(yan * (W / 2.0 + 1.6), kat_y, D / 2.0 - 1.0)
+			get_tree().create_timer(0.7 + k * 0.35 + kat_y * 0.03, false).timeout.connect(_komsu_yik.bind(nokta))
+
+
+func _komsu_yik(nokta: Vector3) -> void:
+	for b in binalar:
+		var bina := b as MeydanBina
+		if bina != belediye:
+			var p := bina.kose_cok(nokta, 4.2)
+			if p > 0:
+				puan_ekle(p, nokta)
 
 
 ## Patlama: binalar, eşyalar, arabalar, heykel, parçalar ve insanlar etkilenir.
@@ -990,13 +1001,21 @@ func _parca_butcesi() -> void:
 	while _parcalar.size() > PARCA_TOPLAM:
 		(_parcalar.pop_front() as Node).queue_free()
 	var uyanik := 0
+	var silinen: Array = []
 	for i in range(_parcalar.size() - 1, -1, -1):
 		var rb := _parcalar[i] as RigidBody3D
 		if not rb.freeze:
 			uyanik += 1
 			if uyanik > PARCA_AKTIF:
-				rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
-				rb.freeze = true
+				# Havadaki parça dondurulursa havada asılı kalır: onu silmek daha az göze batar.
+				if rb.global_position.y > 1.2:
+					silinen.append(rb)
+				else:
+					rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+					rb.freeze = true
+	for rb in silinen:
+		_parcalar.erase(rb)
+		(rb as Node).queue_free()
 
 
 ## Binadan kopan bir düğümü (kepenk vb.) fizik nesnesine çevirir.

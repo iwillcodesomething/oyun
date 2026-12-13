@@ -250,6 +250,15 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### GÖRSEL GERİ BİLDİRİM (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar daha gerçekçi, yıkım daha büyük, kamera açısı ve ışık/renk değişsin)
+- **Binalar:** katta tek pencere sırası (12 katlı kule görüntüsü gitti), kat bantları, taş kaide, ön cephede rastgele balkonlar (paslı korkuluk), dükkân kepenklerinde renkli tenteler, camlarda perde/karanlık oda tonları. Yıkılan panelin süsleri de gizlenir.
+- **Yıkım:** ilk atış yarıçapı 6 → 7,5 m. Belediye çökünce 1,2 sn sonra yerden enkaz yığını yükselir (3,4 m tepe, öne taşan). Çöken binanın iki yanındaki OTEL ve BANKA'nın bitişik köşeleri `kose_cok` ile 2×2 bloklar halinde çöker (parçalara bölünmez, parça bütçesini doldurmaz). İlk atış puanı 2.144.000 → 4.394.000.
+- **Parça bütçesi:** uyanık parça sınırı aşılınca havadaki parça artık dondurulmaz (havada asılı kalıyordu), silinir; yerdeki dondurulur.
+- **Kamera:** tankın arkasından alçak açı (10,5 m geri, 4,6 m yukarı, FOV 72).
+- **Işık/renk:** sıcak öğleden sonra güneşi (2,5 enerji, 1.0/0.89/0.74), yumuşak sıcak sis, kontrast 1,16, doygunluk 1,18, pozlama 0,86.
+- Testler: 531 geçti, 0 başarısız. Yeni kapı görüntüleri docs/test/meydan/ (0-yan-yana.jpg dahil). Aynı lavapipe notu geçerli: görüntüler Forward+ ile çekildi, telefonda Mobile renderer kullanılır.
+- Durum: **görsel kapıda yeniden DURDU, "görsel onay" bekleniyor.**
+
 ### DEVAM (2026-12-11, kullanıcı: "oyun reposunu incele ve neredeyse tüm hedefleri tamamlayana kadar durma")
 Dal: `claude/oyun-roadmap` (taslak PR; ana dala birleştirme kullanıcı onayıyla).
 - `meydan_module.gd` (RoundModule, 150 sn tur): SubViewport dünya; PanoramaSky palermo HDRI, ACES, softlight glow, hafif sis; PSSM gölgeli güneş HDRI güneşine hizalı (yükseklik 37°, sapma -26,6°); asfalt yol, kaldırım, taş meydan, bordür, rögar; 4 sıra × 14 bina (BELEDİYE, OTEL, BANKA, PASAJ, KIRAATHANE, ECZANE, PALAS, POSTANE, HAL, OTOPARK, TERZİ, MUHTARLIK); kurucu başkan heykeli; 6 pazar tezgâhı; 9 araba; sokak eşyası; 15 NPC; tank.
