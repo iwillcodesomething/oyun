@@ -250,6 +250,13 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### GÖRSEL ONAY VE TESLİM (2026-12-14)
+- Kullanıcı dördüncü turun görüntülerine "görsel onay" verdi.
+- Bu konteyner Android araçlarının indirildiği siteye erişemiyor; APK burada derlenemez. Kullanıcı GitHub'da derlemeyi ve Android SDK lisansının orada kabul edilmesini onayladı.
+- `.github/workflows/apk.yml`: Java 21, Android SDK (lisans kabulü, platform 36, build-tools 35), Godot 4.7.2 + şablonlar, hata ayıklama anahtarı, `ARM64_ONLY=1 scripts/build-apk.sh`, çıktı `prototip-meydan-apk` eki. `game/**` değişince ve elle (workflow_dispatch, yalnız varsayılan dalda) çalışır.
+- İlk çalışma (49389856157) başlamadı: hesabın Actions harcama sınırı (gizli depo, ücretsiz süre bitmiş). Kullanıcı "süre yenilenince derle" dedi. Yeniden çalıştırma: `gh api -X POST repos/iwillcodesomething/oyun/actions/runs/49389856157/rerun`.
+- 2 soruluk form: docs/test/MEYDAN-TEST.md. main'e birleştirme kullanıcının onayını bekliyor.
+
 ### GÖRSEL GERİ BİLDİRİM 4 (2026-12-14, kullanıcı: altı alanın hepsi yine)
 - Kamera: yüksek takip açısı (19 m geri, 10 m yukarı, FOV 70). Tank ekranın altında küçük, meydan ve binalar ekranın çoğunda. Arkada duvar varsa kamera duvarın önünde durur (ışın denetimi). Tank başlangıcı z=13.
 - Yıkım: toz sayısı, boyutu, ömrü ve yoğunluğu azaltıldı; çöküş ve enkaz yığını görünür kalıyor. Havada parçalanacak blok bütçe yüzünden önceden silinince `_blok_parcala` hata veriyordu (tipli parametre); düzeltildi, parçalanma artık her blokta çalışıyor.
