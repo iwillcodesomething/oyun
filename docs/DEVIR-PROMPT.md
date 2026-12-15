@@ -36,7 +36,7 @@ Görsel hedef: "yarı gerçekçi" (PBR dokular, gerçek ışık/gölge). Fotoger
 
 ---
 
-> **DURUM (2026-12-14): A7-G GÖRSEL ONAY ALINDI, APK BEKLİYOR.** Dördüncü turun görüntülerine "görsel onay" verildi (ILERLEME "GÖRSEL ONAY VE TESLİM"). APK GitHub Actions ile derlenir (`.github/workflows/apk.yml`); hesabın aylık ücretsiz Actions süresi bittiği için kullanıcı "süre yenilenince derle" dedi. Süre yenilenince: `gh api -X POST repos/iwillcodesomething/oyun/actions/runs/49389856157/rerun` → APK eki + form docs/test/MEYDAN-TEST.md → DUR. Çalışma `claude/oyun-roadmap` dalında (taslak PR #1); main'e birleştirme kullanıcı onayıyla.
+> **DURUM (2026-12-14): A7-G GÖRSEL ONAY ALINDI, APK HAZIR (Actions 49389856157), TEST BEKLİYOR.** Dördüncü turun görüntülerine "görsel onay" verildi (ILERLEME "GÖRSEL ONAY VE TESLİM"). APK GitHub Actions ile derlenir (`.github/workflows/apk.yml`); hesabın aylık ücretsiz Actions süresi bittiği için kullanıcı "süre yenilenince derle" dedi. Süre yenilenince: `gh api -X POST repos/iwillcodesomething/oyun/actions/runs/49389856157/rerun` → APK eki + form docs/test/MEYDAN-TEST.md → DUR. Çalışma `claude/oyun-roadmap` dalında (taslak PR #1); main'e birleştirme kullanıcı onayıyla.
 
 > **HATIRLATICI KURALI (kullanıcı, 2026-12-03):** Devam hatırlatıcısı (send_later) her tetiklendiğinde çalışmaya başlamadan ÖNCE 5 saat 15 dk sonrası için aynı hatırlatıcıyı yeniden kur (zincir; limit bitse de iş sürer). İş tamamen bitip DUR noktasına gelindiğinde zinciri sil.
 

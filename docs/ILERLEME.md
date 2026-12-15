@@ -256,6 +256,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - `.github/workflows/apk.yml`: Java 21, Android SDK (lisans kabulü, platform 36, build-tools 35), Godot 4.7.2 + şablonlar, hata ayıklama anahtarı, `ARM64_ONLY=1 scripts/build-apk.sh`, çıktı `prototip-meydan-apk` eki. `game/**` değişince ve elle (workflow_dispatch, yalnız varsayılan dalda) çalışır.
 - İlk çalışma (49389856157) başlamadı: hesabın Actions harcama sınırı (gizli depo, ücretsiz süre bitmiş). Kullanıcı "süre yenilenince derle" dedi. Yeniden çalıştırma: `gh api -X POST repos/iwillcodesomething/oyun/actions/runs/49389856157/rerun`.
 - 2 soruluk form: docs/test/MEYDAN-TEST.md. main'e birleştirme kullanıcının onayını bekliyor.
+- 2026-12-15: Kullanıcı depoyu geçici olarak açık yaptı (önce tüm geçmiş tarandı: anahtar, parola, kişisel bilgi yok). Çalışma 49389856157 yeniden başlatıldı ve başarılı oldu; APK `prototip-meydan-apk` eki olarak 2027-01-14'e kadar indirilebilir. Sırada: S25+ testi ve iki sorunun yanıtı. DUR.
 
 ### GÖRSEL GERİ BİLDİRİM 4 (2026-12-14, kullanıcı: altı alanın hepsi yine)
 - Kamera: yüksek takip açısı (19 m geri, 10 m yukarı, FOV 70). Tank ekranın altında küçük, meydan ve binalar ekranın çoğunda. Arkada duvar varsa kamera duvarın önünde durur (ışın denetimi). Tank başlangıcı z=13.
