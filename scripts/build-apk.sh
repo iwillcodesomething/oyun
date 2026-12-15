@@ -14,7 +14,7 @@ export ANDROID_HOME="$SDK"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
 mkdir -p "$ROOT/build"
 
-"$ROOT/scripts/test.sh" | tail -1
+"$ROOT/scripts/test.sh" | tail -3
 "$ROOT/scripts/sim-economy.sh" | tail -1
 [ -f "$ROOT/game/addons/prototip-notify.aar" ] || "$ROOT/scripts/build-notify-aar.sh"
 
@@ -41,7 +41,24 @@ build_variant() {
     timeout 1500 "$G" --headless --path "$W" --export-debug "Android" "$OUT" < /dev/null > /dev/null 2>&1 || true
   fi
   test -f "$OUT"
+  if [ "$1" = "meydan" ]; then denetle_paket "$W"; fi
   rm -rf "${W:?}"
+}
+
+# Dışa aktarılan içerik denetimi: aynı ayarlarla paket (.pck) çıkarılır, içine yalnız denetim düğümü eklenir,
+# ana sahneyle başsız açılır; dünya kurulmadıysa veya tank zeminde değilse derleme başarısız olur.
+denetle_paket() {
+  local W="$1"
+  cp "$ROOT/scripts/denetim_paket.gd" "$W/_denetim_paket.gd"
+  sed -i 's|^\[autoload\]|[autoload]\n\nDenetimPaket="*res://_denetim_paket.gd"|' "$W/project.godot"
+  local PCK="$ROOT/build/_denetim.pck"
+  rm -f "$PCK"
+  timeout 600 "$G" --headless --path "$W" --export-pack "Android" "$PCK" < /dev/null > /dev/null 2>&1 || true
+  test -f "$PCK" || { echo "PAKET DENETİMİ: paket çıkarılamadı"; return 1; }
+  timeout 300 "$G" --headless --main-pack "$PCK" --fixed-fps 60 < /dev/null 2>&1 | grep -E "PAKET DENETİMİ|SCRIPT ERROR"
+  local K=${PIPESTATUS[0]}
+  rm -f "$PCK"
+  [ "$K" -eq 0 ] || { echo "PAKET DENETİMİ BAŞARISIZ (çıkış $K)"; return 1; }
 }
 
 build_variant meydan meydan "Meydan" meydan mobile

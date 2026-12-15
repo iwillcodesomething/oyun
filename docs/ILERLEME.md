@@ -250,6 +250,14 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### TELEFON TESTİ 1 (2026-12-15): TANK UÇUYOR / BATIYOR
+- Kullanıcı S25+'ta: "berbat durumda, sadece tank var, tank harita dışına uçuyor, bazen yerin dibine giriyor".
+- Kök neden (burada yeniden üretildi, `tests/kontrol_tank.gd`): tank (CharacterBody3D, kutu) enkaz ve eşya katmanına çarpıyordu. Yıkılan binanın enkazına girince parçaların eğik yüzlerine tırmanıp yukarı hız kazanıyor, bir ölçümde 211 m'ye fırladı; enkaz tankı görmediği için üstüne düşen parçalar onu zemin kutusunun altına itebiliyordu. Tank dünyanın dışına çıkınca kamera da çıktığı için ekranda yalnız tank kalıyordu.
+- Dışa aktarılan paket masaüstünde açıldı: dünya eksiksiz (29 sabit gövde, 189 eşya, 14 bina); sorun içerik değil fizikti.
+- Düzeltme: tank yalnız dünyaya (zemin, bina duvarı, ağaç) çarpar, yüzer kipte düzlemde gider; y her karede 0'a, x/z ±42 m'ye kıstırılır (köşe boşluklarından kaçamaz). Eşya ve enkaz tankı görür ve onunla itilir; donmuş eşyalar şekil sorgusuyla çözülür, itilir, puanlanır.
+- Testler: `test_meydan` iki yeni test (538 doğrulama). `scripts/test.sh` gerçek fizik kontrolünü de çalıştırır (60 sn, 3 çöküş, 600 parça, tank y 0,000). `build-apk.sh` APK'dan sonra aynı ayarlarla paket çıkarıp ana sahneyle açar: dünya kurulmuş mu, 25 sn sürüşte tank zeminde mi; değilse derleme başarısız.
+- Gerçek telefonda doğrulanamadı; yeni APK ile kullanıcı testi bekleniyor.
+
 ### GÖRSEL ONAY VE TESLİM (2026-12-14)
 - Kullanıcı dördüncü turun görüntülerine "görsel onay" verdi.
 - Bu konteyner Android araçlarının indirildiği siteye erişemiyor; APK burada derlenemez. Kullanıcı GitHub'da derlemeyi ve Android SDK lisansının orada kabul edilmesini onayladı.

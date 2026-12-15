@@ -6,3 +6,9 @@ G="${GODOT_PATH:-$HOME/godot/Godot_v4.7.2-stable_linux.x86_64}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)/game"
 timeout 120 "$G" --headless --path "$DIR" --import < /dev/null > /dev/null 2>&1
 timeout 300 "$G" --headless --path "$DIR" --script res://tests/test_runner.gd < /dev/null
+KOD=$?
+# Gerçek fizik kontrolü: tank enkaza ve harita kenarına sürülür; zeminde ve sınırda kalmalı.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tank.gd < /dev/null 2>&1 | grep -E "TANK KONTROL|SCRIPT ERROR"
+TK=${PIPESTATUS[0]}
+[ "$TK" -eq 0 ] || echo "TANK KONTROL BAŞARISIZ (çıkış $TK)"
+exit $(( KOD != 0 || TK != 0 ))

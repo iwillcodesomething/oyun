@@ -51,3 +51,23 @@ func test_mansetler_iki_satir() -> bool:
 		t.eq(parcalar.size(), 2, "manşet başlık + alt satır: %s" % ad)
 		t.ok(parcalar[0] == parcalar[0].to_upper(), "başlık büyük harf: %s" % ad)
 	return true
+
+
+## 2026-12-15 telefon testi: tank enkaza tırmanıp uçuyor, zeminin altına batıyordu.
+## Tank yalnız dünyaya çarpar, düzlemde (yüzer kip) hareket eder; eşyalar tankı görür ve onunla itilir.
+func test_tank_yalniz_dunyaya_carpar() -> bool:
+	var tk := MeydanTank.new()
+	tk.kur(null)
+	t.eq(tk.collision_layer, MeydanModule.KATMAN_TANK, "tank kendi katmanında")
+	t.eq(tk.collision_mask, MeydanModule.KATMAN_DUNYA, "tank enkaz ve eşyaya çarpmaz (tırmanamaz, itilemez)")
+	t.eq(tk.motion_mode, CharacterBody3D.MOTION_MODE_FLOATING, "yüzer kip: zemin/eğim mantığı yok")
+	t.ok(MeydanTank.SINIR >= MeydanModule.KALDIRIM, "sınır bina cephelerinin ötesinde (enkaza girilebilir)")
+	tk.free()
+	return true
+
+
+func test_tank_sinir_konumu() -> bool:
+	t.eq(MeydanTank.sinirli(Vector3(3, 211.5, -5)), Vector3(3, MeydanTank.ZEMIN_Y, -5), "havaya fırlayan tank zemine iner")
+	t.eq(MeydanTank.sinirli(Vector3(3, -40.0, -5)), Vector3(3, MeydanTank.ZEMIN_Y, -5), "batan tank zemine çıkar")
+	t.eq(MeydanTank.sinirli(Vector3(90, 0, -90)), Vector3(MeydanTank.SINIR, MeydanTank.ZEMIN_Y, -MeydanTank.SINIR), "harita dışı köşeye kıstırılır")
+	return true

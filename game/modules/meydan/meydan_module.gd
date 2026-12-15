@@ -789,7 +789,7 @@ func _tezgahlar() -> void:
 		# Tente: ince kumaş kutu (fizik eşyası) + 2 direk
 		var t := RigidBody3D.new()
 		t.collision_layer = KATMAN_ESYA
-		t.collision_mask = KATMAN_DUNYA | KATMAN_ESYA
+		t.collision_mask = KATMAN_DUNYA | KATMAN_ESYA | KATMAN_TANK
 		t.mass = 8.0
 		t.freeze = true
 		t.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
@@ -813,7 +813,7 @@ func _tezgahlar() -> void:
 		for s in [-1.0, 1.0]:
 			var d := RigidBody3D.new()
 			d.collision_layer = KATMAN_ESYA
-			d.collision_mask = KATMAN_DUNYA | KATMAN_ESYA
+			d.collision_mask = KATMAN_DUNYA | KATMAN_ESYA | KATMAN_TANK
 			d.mass = 4.0
 			d.freeze = true
 			d.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
@@ -1168,7 +1168,7 @@ func parca_dok(lib: Dictionary, xf: Transform3D, dis: Material, ic: Material, ka
 	for pd in lib["parcalar"]:
 		var rb := RigidBody3D.new()
 		rb.collision_layer = KATMAN_ESYA
-		rb.collision_mask = KATMAN_DUNYA | KATMAN_ESYA
+		rb.collision_mask = KATMAN_DUNYA | KATMAN_ESYA | KATMAN_TANK
 		var mi := MeshInstance3D.new()
 		var mesh: Mesh = pd["mesh"]
 		mi.mesh = mesh
@@ -1259,7 +1259,7 @@ func serbest_birak(n: Node3D, kaynak: Vector3, guc: float, kutle: float) -> void
 	var ab := _aabb(n)
 	var rb := RigidBody3D.new()
 	rb.collision_layer = KATMAN_ESYA
-	rb.collision_mask = KATMAN_DUNYA | KATMAN_ESYA
+	rb.collision_mask = KATMAN_DUNYA | KATMAN_ESYA | KATMAN_TANK
 	rb.mass = kutle
 	n.get_parent().remove_child(n)
 	rb.add_child(n)

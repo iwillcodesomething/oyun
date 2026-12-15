@@ -7,6 +7,10 @@ const HIZ := 9.0
 const DONUS := 2.2              # rad/sn
 const DOLUM := 0.55             # atış arası (sn)
 const MERMI_HIZ := 90.0
+const ZEMIN_Y := 0.0            # meydan düz: tank hep bu yükseklikte kalır
+const SINIR := 42.0             # tankın gidebileceği en uzak x/z (bina arsaları dahil, köşe boşluklarından kaçamaz)
+const TEMAS_PAYI := 0.35        # eşya temas kutusu, çarpışma kutusundan bu kadar büyük
+const ITME_ARALIK := 0.25       # aynı eşyaya iki itme arası (sn)
 
 var mod: Node
 var govde: Node3D
@@ -17,6 +21,10 @@ var nisan := Vector3.INF        # taretin bakacağı dünya noktası
 var _dolum := 0.0
 var _taret_yaw := 0.0
 var _geri_tepme := 0.0
+var _kutu: BoxShape3D
+var _temas_kutu: BoxShape3D
+var _itildi := {}               # eşya RID → son itme zamanı
+var _zaman := 0.0
 
 
 func kur(p_mod: Node) -> void:
@@ -31,20 +39,25 @@ func kur(p_mod: Node) -> void:
 	var bx := BoxShape3D.new()
 	bx.size = Vector3(3.6, 2.0, 6.7)
 	cs.shape = bx
-	cs.position = Vector3(0, 1.0, 0)
+	cs.position = Vector3(0, 1.1, 0)   # kutunun altı zeminden 10 cm yukarıda: zemine sürtmez
 	add_child(cs)
+	_kutu = bx
+	_temas_kutu = BoxShape3D.new()
+	_temas_kutu.size = bx.size + Vector3.ONE * TEMAS_PAYI * 2.0
+	# Tank yalnız dünyaya (zemin, bina duvarı, ağaç) çarpar. Eşya ve enkaz tankı itemez:
+	# eskiden enkaz parçalarına tırmanıp havaya fırlıyor, üstüne düşen parçalar onu zeminin altına itiyordu.
+	# Eşyaları tank iter (eşyaların maskesinde tank katmanı var) ve _esya_temas() vurur.
 	collision_layer = 2
-	collision_mask = 1 | 4
-	floor_snap_length = 0.5
+	collision_mask = 1
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	wall_min_slide_angle = 0.0
 
 
 func _physics_process(delta: float) -> void:
 	if mod == null:
 		return
-	if not is_on_floor():
-		velocity.y -= 20.0 * delta
-	else:
-		velocity.y = -0.5
+	_zaman += delta
+	velocity.y = 0.0
 	var ileri := -global_transform.basis.z
 	var hv := Vector3.ZERO
 	if hedef_yon.length() > 0.15:
@@ -57,17 +70,14 @@ func _physics_process(delta: float) -> void:
 	velocity.x = mevcut.x
 	velocity.z = mevcut.z
 	move_and_slide()
-	# Çarpışmalar: eşyayı it, hızlıyken duvar panelini kır
+	sinirla()
+	# Bina duvarına hızlı çarpınca panel kırılır
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
-		if o is RigidBody3D:
-			var rb := o as RigidBody3D
-			if rb.freeze: rb.freeze = false
-			rb.apply_central_impulse(mevcut.normalized() * rb.mass * 3.0 + Vector3.UP * rb.mass * 0.8)
-			mod.carpti(rb)
-		elif o is StaticBody3D and (o as Node).has_meta("bina") and mevcut.length() > 4.0:
+		if o is StaticBody3D and (o as Node).has_meta("bina") and mevcut.length() > 4.0:
 			((o as Node).get_meta("bina") as MeydanBina).vur(c.get_position() + Vector3(0, 0.6, 0), 1.3, 6.0)
+	_esya_temas(mevcut)
 	# Taret nişanı
 	_dolum = maxf(0.0, _dolum - delta)
 	_geri_tepme = maxf(0.0, _geri_tepme - delta * 3.0)
@@ -82,6 +92,56 @@ func _physics_process(delta: float) -> void:
 	namlu_ucu.global_position = global_position + Vector3(0, MeydanTankModel.NAMLU_Y, 0) + tyon * MeydanTankModel.NAMLU_UZUN
 	if govde:
 		govde.position = Vector3(0, 0, _geri_tepme * 0.25)
+
+
+## Tank meydanın düzleminde ve harita sınırında kalır; fizik ne yaparsa yapsın uçamaz, batamaz.
+func sinirla() -> void:
+	var p := global_position
+	var q := sinirli(p)
+	if not p.is_equal_approx(q):
+		global_position = q
+	if absf(rotation.x) > 0.0001 or absf(rotation.z) > 0.0001:
+		rotation = Vector3(0.0, rotation.y, 0.0)
+	velocity.y = 0.0
+
+
+static func sinirli(p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x, -SINIR, SINIR), ZEMIN_Y, clampf(p.z, -SINIR, SINIR))
+
+
+## Tankın değdiği eşyalar (donmuş olanlar dahil): çöz, it, puan ver.
+func _esya_temas(mevcut: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _temas_kutu
+	q.transform = Transform3D(global_transform.basis, global_position + global_transform.basis * Vector3(0, 1.1, 0))
+	q.collision_mask = 4
+	q.exclude = [get_rid()]
+	var sonuc := get_world_3d().direct_space_state.intersect_shape(q, 32)
+	var hiz := mevcut.length()
+	for s in sonuc:
+		var rb := s["collider"] as RigidBody3D
+		if rb == null:
+			continue
+		var rid := rb.get_rid()
+		if _zaman - float(_itildi.get(rid, -10.0)) < ITME_ARALIK:
+			continue
+		if hiz < 0.5 and not rb.freeze:
+			continue
+		_itildi[rid] = _zaman
+		if rb.freeze:
+			if hiz < 0.5:
+				continue
+			rb.freeze = false
+		var yon := rb.global_position - global_position
+		yon.y = 0.0
+		yon = (yon.normalized() if yon.length() > 0.01 else -global_transform.basis.z) * 0.5 + mevcut.normalized() * 0.5
+		rb.apply_central_impulse(yon.normalized() * rb.mass * minf(6.0, 1.5 + hiz * 0.4) + Vector3.UP * rb.mass * 0.6)
+		if mod:
+			mod.carpti(rb)
+	if _itildi.size() > 256:
+		_itildi.clear()
 
 
 func hazir() -> bool:

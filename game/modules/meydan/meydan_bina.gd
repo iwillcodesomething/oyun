@@ -733,7 +733,7 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	merkez /= float(idx.size())
 	var rb := RigidBody3D.new()
 	rb.collision_layer = 4
-	rb.collision_mask = 1 | 4
+	rb.collision_mask = 1 | 2 | 4   # enkaz tanka çarpar (tank onu iter), tank enkaza çarpmaz
 	var en_min := Vector2(1e9, 1e9)
 	var en_max := Vector2(-1e9, -1e9)
 	var sira_min := 99

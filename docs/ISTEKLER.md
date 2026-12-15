@@ -35,7 +35,7 @@ Kullanıcı (A6.2): "Hâlâ çok sıkıcı. Grafikler hiç gerçekçi değil, da
 | G10 | HUD: en fazla 3 kalıcı öğe (joystick, ana eylem, skor); gerisi MENÜ | ✅ uygulandı (A7-G, görsel onay bekliyor) |
 | G11 | İlk 10 sn: ilk dokunuşta gösterişli yıkım; rehber ve görev zinciri yok | ✅ uygulandı (A7-G, görsel onay bekliyor) |
 | G12 | GÖRSEL KAPI: APK'dan önce 1080×2340'ta 4 görüntü (önce/sonra ×2 + yıkım anı ×2) → DUR, "görsel onay" beklenir | ✅ 4 geri bildirim turundan sonra "görsel onay" verildi (2026-12-14) · görüntüler docs/test/meydan/ |
-| G13 | Teslim (onay sonrası): tek APK ARM64, 2 soruluk form (grafik dandik mi? bir tur daha?) → DUR | ✅ APK derlendi (2026-12-15, Actions çalışması 49389856157, ek `prototip-meydan-apk`, 30 gün) · form: docs/test/MEYDAN-TEST.md · kullanıcının telefon testini ve form yanıtlarını bekliyor |
+| G13 | Teslim (onay sonrası): tek APK ARM64, 2 soruluk form (grafik dandik mi? bir tur daha?) → DUR | 🔁 ilk APK telefonda bozuk çıktı (tank uçuyor/batıyor, 2026-12-15); fizik düzeltildi, fizik ve paket denetimi eklendi, yeni APK derleniyor · form: docs/test/MEYDAN-TEST.md |
 | G15 | Kullanıcı: saat 19:00 için devam hatırlatıcısı + her tetiklenişte 5 sa 15 dk sonrasına yenisini kur (zincir) | ⏸ G16 nedeniyle silindi; devam emrinde yeniden kurulur |
 | G16 | Kullanıcı: "şimdilik nerede kaldığını not et toparla, ben diyene kadar devam etme" | ✅ not alındı (ILERLEME "DURAKLATILDI"), iş durdu |
 | G17 | Kullanıcı (2026-12-11): "oyun reposunu incele ve neredeyse tüm hedefleri tamamlayana kadar durma" → G16 duraklatması kalktı, A7-G sürdü | ✅ |
