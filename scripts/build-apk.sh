@@ -4,6 +4,9 @@
 # Seçenek: --sokak → ek olarak Kural Dışı 3D (gl_compatibility) APK'sı.
 # Seçenek: --eski → Sprint 2'de reddedilen adayları da üretir (aday1-tirmanis, aday2-kosu, aday4-donus).
 # Ortam: ARM64_ONLY=1 → yalnızca arm64-v8a (yaklaşık yarı boyut; S25+ gibi 64 bit telefonlarda test için).
+# Ortam: MEYDAN_SURUM=1.0.0 MEYDAN_KOD=<artan tamsayı> → Meydan sürüm adı/kodu (kod her güncellemede büyümeli).
+# Ortam: SURUM_IMZA=1 + GODOT_ANDROID_KEYSTORE_RELEASE_PATH/_USER/_PASSWORD → Meydan sürüm (release) derlemesi,
+#        kalıcı sürüm anahtarıyla imzalı. Yoksa hata ayıklama (debug) derlemesi.
 # Seçenek: --vulkan → ek olarak Kural Dışı'nın Vulkan (Mobile) arka uçlu karşılaştırma APK'sı.
 # Önce testler ve ekonomi simülasyonu çalışır; başarısızsa derleme yapılmaz.
 set -euo pipefail
@@ -32,13 +35,24 @@ build_variant() {
     sed -i 's/^architectures\/armeabi-v7a=true/architectures\/armeabi-v7a=false/' "$W/export_presets.cfg"
   fi
   sed -i "s/^package\/unique_name=.*/package\/unique_name=\"org.prototip.s2.$4\"/; s/^package\/name=.*/package\/name=\"$3\"/" "$W/export_presets.cfg"
+  local KIP="--export-debug"
+  if [ "$1" = "meydan" ]; then
+    # Meydan ağ kullanmaz (G2: dış sunucu/API yok): internet ve ağ izinleri kapalı. Kendi simgesi ve sürümü.
+    sed -i 's/^permissions\/internet=true/permissions\/internet=false/; s/^permissions\/access_network_state=true/permissions\/access_network_state=false/; s/^permissions\/access_wifi_state=true/permissions\/access_wifi_state=false/' "$W/export_presets.cfg"
+    sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|" "$W/project.godot"
+    sed -i "s/^version\/code=.*/version\/code=${MEYDAN_KOD:-1}/; s/^version\/name=.*/version\/name=\"${MEYDAN_SURUM:-1.0.0}\"/" "$W/export_presets.cfg"
+    if [ "${SURUM_IMZA:-0}" = "1" ]; then
+      [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ] || { echo "Sürüm anahtarı yok"; return 1; }
+      KIP="--export-release"
+    fi
+  fi
   timeout 300 "$G" --headless --path "$W" --import < /dev/null > /dev/null 2>&1 || true
   local OUT="$ROOT/build/prototip-$2.apk"
   rm -f "$OUT"
-  timeout 1500 "$G" --headless --path "$W" --install-android-build-template --export-debug "Android" "$OUT" < /dev/null 2>&1 \
+  timeout 1500 "$G" --headless --path "$W" --install-android-build-template $KIP "Android" "$OUT" < /dev/null 2>&1 \
     | grep -E "ERROR|FAILURE|What went wrong" | grep -v "Parse JSON" | head -10 || true
   if [ ! -f "$OUT" ]; then   # Gradle ilk çalıştırmada şablon kopyalamada takılabiliyor: bir kez daha dene
-    timeout 1500 "$G" --headless --path "$W" --export-debug "Android" "$OUT" < /dev/null > /dev/null 2>&1 || true
+    timeout 1500 "$G" --headless --path "$W" $KIP "Android" "$OUT" < /dev/null > /dev/null 2>&1 || true
   fi
   test -f "$OUT"
   if [ "$1" = "meydan" ]; then denetle_paket "$W"; fi
@@ -82,5 +96,6 @@ BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)"
 for f in "$ROOT"/build/prototip-*.apk; do
   echo "== $(basename "$f") ($(du -h "$f" | cut -f1))"
   "${BT}aapt2" dump badging "$f" | grep -E "^package:|minSdkVersion|targetSdkVersion|application-label:" | sed 's/ platformBuild.*//'
-  echo "bildirim alıcısı: $("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver) · imza: $("${BT}apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -o 'CN=Android Debug' || echo YOK)"
+  "${BT}aapt2" dump badging "$f" | grep -E "^uses-permission:" | sed "s/uses-permission: name=/izin: /"
+  echo "bildirim alıcısı: $("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver) · imza: $("${BT}apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -o 'CN=[^,]*' || echo YOK)"
 done

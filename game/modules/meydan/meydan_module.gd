@@ -82,6 +82,8 @@ var _audio: Array = []
 var _streams := {}
 var _ses_son := {}
 var _cam_yaw := 0.0
+var _joy_yaw := 0.0              # joystick basılıyken sabit kalan yön çerçevesi (ekran yukarısı)
+var _joy_aktif := false
 var _cam_sabit: Array = []             # [konum, bakış] (ekran görüntüsü betiği için)
 var _ilk_bitti := false
 var rng := RandomNumberGenerator.new()
@@ -894,9 +896,18 @@ func _process(delta: float) -> void:
 	_grafik_oto(delta)
 	if tank and hud:
 		var j := hud.joy
-		# Joystick kamera yönüne göre: yukarı = kameranın baktığı yön
-		var ileri := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
-		var sag := Vector3(cos(_cam_yaw), 0, -sin(_cam_yaw))
+		# Joystick ekrana göre: yukarı = kameranın baktığı yön. Basılı tutulduğu sürece bu çerçeve ve
+		# kamera yönü sabit kalır; yoksa kamera tankı izledikçe "sağ" da döner ve tank sonsuz daire çizer
+		# (2026-12-19 incelemesi: yana basılı tutunca 4 m yarıçaplı daire). Bırakınca kamera tankın arkasına geçer.
+		if j.length() > 0.15:
+			if not _joy_aktif:
+				_joy_aktif = true
+				_joy_yaw = _cam_yaw
+		else:
+			_joy_aktif = false
+		var yaw := _joy_yaw if _joy_aktif else _cam_yaw
+		var ileri := Vector3(-sin(yaw), 0, -cos(yaw))
+		var sag := Vector3(cos(yaw), 0, -sin(yaw))
 		tank.hedef_yon = (sag * j.x - ileri * j.y)
 	_kamera(delta)
 	_nisan_guncelle()
@@ -958,7 +969,8 @@ func _kamera(delta: float) -> void:
 		cam.global_position = _cam_sabit[0]
 		cam.look_at(_cam_sabit[1], Vector3.UP)
 		return
-	_cam_yaw = lerp_angle(_cam_yaw, tank.rotation.y, minf(1.0, delta * 1.8))
+	if not _joy_aktif:
+		_cam_yaw = lerp_angle(_cam_yaw, tank.rotation.y, minf(1.0, delta * 1.8))
 	var geri := Vector3(sin(_cam_yaw), 0, cos(_cam_yaw))
 	# Yüksek takip kamerası: tank altta küçük, meydan ve yıkılan binalar ekranın çoğunu kaplar.
 	var hedef := tank.global_position + geri * KAMERA_GERI + Vector3(0, KAMERA_YUKSEK, 0)

@@ -14,6 +14,8 @@ var ymax := -99.0
 var xzmax := 0.0
 var rng := RandomNumberGenerator.new()
 var joy := Vector2(0, -1)
+var yaw_a := 0.0
+var yaw_donus := -1.0
 
 
 func _initialize() -> void:
@@ -31,8 +33,15 @@ func _process(_d: float) -> bool:
 		return false
 	if frame % 30 == 0 and frame < 1800:
 		m.ates_bas()
-	if frame > 300 and frame % 240 == 0:
+	if frame > 300 and frame % 240 == 0 and (frame < 1800 or frame >= 2160):
 		joy = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+	# Joystick yana basılı (1800–2160): tank dönüp düz gitmeli, daire çizmemeli.
+	if frame == 1800:
+		joy = Vector2(1, 0)
+	if frame == 2040:
+		yaw_a = m.tank.rotation.y
+	if frame == 2160:
+		yaw_donus = absf(angle_difference(yaw_a, m.tank.rotation.y))
 	if frame > 120:
 		m.hud.joy = joy
 	var p := m.tank.global_position
@@ -46,11 +55,13 @@ func _process(_d: float) -> bool:
 		hatalar.append("tank zeminden ayrıldı: y %.2f … %.2f" % [ymin, ymax])
 	if xzmax > MeydanTank.SINIR + 0.01:
 		hatalar.append("tank harita dışına çıktı: %.1f m" % xzmax)
+	if yaw_donus > 0.1:
+		hatalar.append("joystick yana basılıyken tank dönmeyi sürdürüyor: son 2 sn'de %.2f rad" % yaw_donus)
 	if m.cokus_sayisi < 1:
 		hatalar.append("hiç bina çökmedi (senaryo geçersiz)")
 	if m._parcalar.size() < 100:
 		hatalar.append("enkaz parçası az: %d" % m._parcalar.size())
-	print("TANK KONTROL y %.3f … %.3f · en uzak %.1f m · çöken %d · parça %d" % [ymin, ymax, xzmax, m.cokus_sayisi, m._parcalar.size()])
+	print("TANK KONTROL y %.3f … %.3f · en uzak %.1f m · yana sürüşte dönüş %.2f rad · çöken %d · parça %d" % [ymin, ymax, xzmax, yaw_donus, m.cokus_sayisi, m._parcalar.size()])
 	if hatalar.is_empty():
 		print("TANK KONTROL GEÇTİ")
 		quit(0)

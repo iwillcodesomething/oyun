@@ -71,9 +71,25 @@ jobs:
       - name: APK
         env:
           ARM64_ONLY: "1"
+          MEYDAN_SURUM: "1.0.0"
+          MEYDAN_KOD: ${{ github.run_number }}
+          # Kalıcı sürüm anahtarı depo sırlarında varsa sürüm (release) derlemesi, yoksa hata ayıklama derlemesi.
+          SURUM_ANAHTAR_B64: ${{ secrets.MEYDAN_SURUM_ANAHTAR_B64 }}
+          SURUM_ANAHTAR_PAROLA: ${{ secrets.MEYDAN_SURUM_ANAHTAR_PAROLA }}
         run: |
           export GODOT_PATH="$(cd ../godot && pwd)/Godot_v${GODOT_VER}-stable_linux.x86_64"
+          if [ -n "$SURUM_ANAHTAR_B64" ] && [ -n "$SURUM_ANAHTAR_PAROLA" ]; then
+            echo "$SURUM_ANAHTAR_B64" | base64 -d > "$RUNNER_TEMP/meydan-surum.keystore"
+            export SURUM_IMZA=1
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/meydan-surum.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="meydan"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$SURUM_ANAHTAR_PAROLA"
+            echo "Sürüm derlemesi (kalıcı anahtar)"
+          else
+            echo "Hata ayıklama derlemesi (sürüm anahtarı yok)"
+          fi
           bash scripts/build-apk.sh
+          rm -f "$RUNNER_TEMP/meydan-surum.keystore"
           ls -la build/
 
       - uses: actions/upload-artifact@v4
