@@ -52,9 +52,8 @@ jobs:
       - name: Hata ayıklama anahtarı ve Godot ayarları
         run: |
           mkdir -p ~/.local/share/godot/keystores ~/.config/godot
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
-            -keystore ~/.local/share/godot/keystores/debug.keystore -storepass android \
-            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          # Sabit test anahtarı (depoda, herkese açık): her test APK'sı öncekinin üstüne kurulabilir.
+          cp scripts/imza/test-hata-ayiklama.keystore ~/.local/share/godot/keystores/debug.keystore
           cat > ~/.config/godot/editor_settings-4.7.tres <<TRES
           [gd_resource type="EditorSettings" format=3]
 

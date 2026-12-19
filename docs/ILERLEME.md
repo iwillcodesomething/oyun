@@ -250,6 +250,14 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### SÜRÜM HAZIRLIĞI VE MOBİL İNCELEME (2026-12-19)
+- Ayarlar: hedef SDK 36 / en düşük 24 doğru. FPS kilidi yoktu (S25+ 120 Hz): `application/run/max_fps=60`. Meydan APK'sında internet ve ağ izinleri kapalı (yalnız bildirim izni kalıyor). Meydan simgesi (`assets/meydan/simge.svg`), sürüm 1.0.0, sürüm kodu = derleme numarası.
+- Joystick: kamera tankı izledikçe joystick'in "sağ" yönü de dönüyordu; yana basılı tutunca tank 4 m yarıçaplı sonsuz daire çiziyordu. Artık basılıyken yön çerçevesi ve kamera yönü sabit, bırakınca kamera tankın arkasına geçer. `kontrol_tank.gd` yana sürüşte dönüşü ölçer (eski kod 2 sn'de 1,88 rad).
+- GPU (masaüstü yazılım çizici, Mobile yöntemi, `tests/olc_cizim.gd`): açılış 470 çizim + 691 gölge çizimi, ~690 bin üçgen; çöküşte 1022 + 1272; çöküş sonrası 903 + 1071. Parçacıklar CPU'da ve az; tek özel gölgelendirici gökyüzü. Asıl yük gölge geçişi: 0,9 m'den küçük enkaz gölge çizmez → çöküş sonrası gölge çizimi 840.
+- Seyrek betik hatası ("silinmiş nesne çevrimi"): silinmiş eşya/parça `as` ile çevrilip sonra denetleniyordu; önce geçerlilik denetimi.
+- Test APK'ları her derlemede yeni rastgele anahtarla imzalanıyordu (üstüne kurulamıyordu). Artık sabit test anahtarı (`scripts/imza/`, herkese açık, yalnız test). Kalıcı sürüm anahtarı depo sırlarında olursa sürüm derlemesi yapılır; bu sunucu sırları yazamıyor.
+- Cihaz testi kontrol listesi: `docs/test/CIHAZ-TESTI.md`.
+
 ### TELEFON TESTİ 1 (2026-12-15): TANK UÇUYOR / BATIYOR
 - Kullanıcı S25+'ta: "berbat durumda, sadece tank var, tank harita dışına uçuyor, bazen yerin dibine giriyor".
 - Kök neden (burada yeniden üretildi, `tests/kontrol_tank.gd`): tank (CharacterBody3D, kutu) enkaz ve eşya katmanına çarpıyordu. Yıkılan binanın enkazına girince parçaların eğik yüzlerine tırmanıp yukarı hız kazanıyor, bir ölçümde 211 m'ye fırladı; enkaz tankı görmediği için üstüne düşen parçalar onu zemin kutusunun altına itebiliyordu. Tank dünyanın dışına çıkınca kamera da çıktığı için ekranda yalnız tank kalıyordu.

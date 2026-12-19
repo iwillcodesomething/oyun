@@ -1100,9 +1100,9 @@ func patlama(p: Vector3, yaricap: float, guc: float, efekt := true) -> void:
 				cokus_sayisi += 1
 	# Kırılabilirler (araba, heykel)
 	for k in kirilabilir.duplicate():
-		var rb: RigidBody3D = k["govde"]
-		if not is_instance_valid(rb):
+		if not is_instance_valid(k["govde"]):
 			continue
+		var rb: RigidBody3D = k["govde"]
 		var d := rb.global_position.distance_to(p)
 		if d < yaricap * 1.15:
 			kazanc += _kir_butun(k, p, guc)
@@ -1110,10 +1110,10 @@ func patlama(p: Vector3, yaricap: float, guc: float, efekt := true) -> void:
 			_it(rb, p, guc * 0.5, yaricap * 2.4)
 	# Eşyalar
 	for e in esyalar.duplicate():
-		var rb := e as RigidBody3D
-		if not is_instance_valid(rb):
+		if not is_instance_valid(e):   # önce geçerlilik: silinmiş nesneyi "as" ile çevirmek betik hatası verir
 			esyalar.erase(e)
 			continue
+		var rb := e as RigidBody3D
 		var d := rb.global_position.distance_to(p)
 		if d < yaricap * 2.4:
 			if not rb.has_meta("vuruldu"):
@@ -1126,8 +1126,10 @@ func patlama(p: Vector3, yaricap: float, guc: float, efekt := true) -> void:
 				_bekleyen_patlama.append([_t + 0.25 + randf() * 0.2, rb.global_position + Vector3(0, 0.4, 0), 3.4, 8.0])
 	# Mevcut parçalar
 	for pr in _parcalar:
+		if not is_instance_valid(pr):
+			continue
 		var rb := pr as RigidBody3D
-		if is_instance_valid(rb) and rb.global_position.distance_to(p) < yaricap * 1.8:
+		if rb.global_position.distance_to(p) < yaricap * 1.8:
 			_it(rb, p, guc * 0.6, yaricap * 1.8)
 	for ins in insanlar:
 		(ins as MeydanInsan).patlama(p, yaricap)
@@ -1220,6 +1222,7 @@ func parca_dok(lib: Dictionary, xf: Transform3D, dis: Material, ic: Material, ka
 		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 6.0
 		rb.sleeping_state_changed.connect(_parca_uyudu.bind(rb))
 		_parcalar.append(rb)
+		_kucuk_golge.call_deferred(rb)
 	_parca_butcesi()
 
 
@@ -1227,7 +1230,24 @@ func parca_dok(lib: Dictionary, xf: Transform3D, dis: Material, ic: Material, ka
 func parca_ekle(rb: RigidBody3D) -> void:
 	rb.sleeping_state_changed.connect(_parca_uyudu.bind(rb))
 	_parcalar.append(rb)
+	_kucuk_golge.call_deferred(rb)
 	_parca_butcesi()
+
+
+## Mobil GPU: küçük enkaz parçaları gölge çizmez (çöküş sırasında gölge geçişi 1272 çizim çağrısına
+## çıkıyordu). Büyük bloklar gölgesini korur; görüntü farkı yerdeki kırıntılarda.
+const GOLGE_EN_KUCUK := 0.9   # m, en uzun kenar
+func _kucuk_golge(rb_v: Variant) -> void:
+	if not is_instance_valid(rb_v):
+		return
+	for mi in (rb_v as Node).find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		if g.mesh == null:
+			continue
+		var olcek := g.global_basis.get_scale() if g.is_inside_tree() else Vector3.ONE
+		var boy := g.mesh.get_aabb().size * olcek
+		if maxf(boy.x, maxf(boy.y, boy.z)) < GOLGE_EN_KUCUK:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _parca_uyudu(rb: RigidBody3D) -> void:
@@ -1285,6 +1305,7 @@ func serbest_birak(n: Node3D, kaynak: Vector3, guc: float, kutle: float) -> void
 	n.transform = Transform3D(Basis.IDENTITY.scaled(xf.basis.get_scale()), -(Basis.IDENTITY.scaled(xf.basis.get_scale()) * ab.get_center()))
 	_it(rb, kaynak, guc, 8.0)
 	_parcalar.append(rb)
+	_kucuk_golge.call_deferred(rb)
 
 
 ## Döşeme/çatı/arka duvar: gecikmeyle aşağı düşer (çöken bina). Arka duvar toprağa gömülür.

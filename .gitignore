@@ -16,3 +16,7 @@ game/android/
 # A7-G: CC0 doku içe aktarma ayarları sürümlenir (mipmap + VRAM sıkıştırma + normal map bayrağı)
 !game/assets/cc0/tex/**/*.import
 !game/assets/cc0/models/**/*.import
+
+# Test (hata ayıklama) imza anahtarı: herkese açık, parolası "android"; yalnız test APK’larının
+# birbirinin üstüne kurulabilmesi için sabit. Sürüm anahtarı ASLA depoya girmez.
+!scripts/imza/test-hata-ayiklama.keystore
