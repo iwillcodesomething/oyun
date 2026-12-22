@@ -250,6 +250,11 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V4 SADE KALICI İLERLEME (2026-12-22)
+- `meydan_ilerleme.gd`: toplam hasar, tur sayısı, toplam çöküş (Save ayarları; kayıt dosyası yedekli yazılır). Toplam hasarla tank boyaları açılır: HAKİ (başta), ÇÖL ₺10 milyon, GECE ₺25 milyon, KIŞ ₺50 milyon, BELEDİYE KIRMIZISI ₺100 milyon. Bir tur ₺3–6 milyon getirdiği için ilk yeni boya 2–3 turda gelir.
+- Tur sonu kartı: yeni boya açıldıysa "YENİ TANK BOYASI", yoksa toplam ve sıradaki boyaya kalan. MENÜ: TANK BOYASI (açık boyalar arasında döner), İLERLEMEYİ SIFIRLA (iki dokunuşla onay).
+- Bozuk değerler (eksi) sıfır sayılır. 660 doğrulama + tank + tur + yapı kontrolü geçti.
+
 ### V3 YIKIM ÇEŞİTLİLİĞİ (2026-12-22)
 - Kapsam kararı: ikinci mekân yerine aynı meydanda binadan farklı yıkılan iki yapı (daha az risk, aynı test altyapısı). İkinci mekân (çarşı) V3b olarak sonraya kaldı.
 - `meydan_yapi.gd`: SU KULESİ (güneydoğu köşesi; vuruşun ters yönüne devrilir, yere çarpınca su sıçrar ve çarptığı yerdeki eşyalar savrulur, +₺400.000) ve ÜST GEÇİT (batı yolu üstünde; tabliye kopar, ayaklar devrilir, tank altından geçebilir, +₺300.000). Tank değince de yıkılır. Her ikisi günün hedefi olabilir (12 aday).

@@ -233,6 +233,7 @@ func _dunya_kur() -> void:
 	tank = MeydanTank.new()
 	world.add_child(tank)
 	tank.kur(self)
+	MeydanTankModel.boya_uygula(tank.govde, String(_save_get(MeydanIlerleme.K_BOYA, "HAKİ")))
 	# Başlangıç: heykelin solundan BELEDİYE'ye bakar (ilk atışın görüş hattını heykel kapatmasın).
 	tank.global_position = Vector3(-7, 0.05, 13)
 	tank.rotation.y = -0.139
@@ -1821,7 +1822,7 @@ func mansette(ad: String) -> void:
 
 
 ## V2 · Tur sonu kartının içeriği (gazete manşeti dili). Saf işlev: testlenir.
-static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, coken: Array, hedef_: String, hedef_ok: bool, rec: Dictionary) -> Dictionary:
+static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, coken: Array, hedef_: String, hedef_ok: bool, rec: Dictionary, ilerleme := {}) -> Dictionary:
 	var baslik := ""
 	if hedef_ok:
 		baslik = "GÜNÜN HEDEFİ YERLE BİR"
@@ -1851,7 +1852,20 @@ static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, co
 		"ozet": "Atış %d · Çöken bina %d · Kırılan eşya %d" % [atis, cokus, kirilan_],
 		"hedef": ("Günün hedefi %s: YIKILDI" if hedef_ok else "Günün hedefi %s: ayakta") % hedef_,
 		"hedef_ok": hedef_ok,
+		"ilerleme": ilerleme_metni(ilerleme),
+		"yeni_boya": ", ".join(PackedStringArray(ilerleme.get("yeni", []))),
 	}
+
+
+## V4 · Kartın ilerleme satırı: toplam hasar ve sıradaki boyaya kalan.
+static func ilerleme_metni(il: Dictionary) -> String:
+	if il.is_empty():
+		return ""
+	var toplam := int(il.get("toplam", 0))
+	var d := MeydanIlerleme.boya_durumu(toplam)
+	if String(d["sonraki"]) == "":
+		return "Toplam hasar ₺%s · bütün boyalar açık" % MeydanHud.para(toplam)
+	return "Toplam ₺%s · %s boyaya ₺%s kaldı" % [MeydanHud.para(toplam), d["sonraki"], MeydanHud.para(int(d["kalan"]))]
 
 
 ## Ana sahne turu bitirince çağırır: genel tur sonu ekranı yerine Meydan'ın kendi kartı.
@@ -1859,8 +1873,31 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 	tur_bitti = true
 	if tank:
 		tank.hedef_yon = Vector3.ZERO
+	var il := MeydanIlerleme.tur_ekle(_save_get, _save_set, puan, cokus_sayisi)
 	if hud:
-		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec), yeni_tur)
+		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec, il), yeni_tur)
+
+
+## V4 · Menü: açık boyalar arasında sıradaki; sıfırlama.
+func boya() -> String:
+	return String(_save_get(MeydanIlerleme.K_BOYA, "HAKİ"))
+
+
+func boya_degistir() -> void:
+	var acik: Array = MeydanIlerleme.boya_durumu(int(_save_get(MeydanIlerleme.K_TOPLAM, 0)))["acik"]
+	var i := acik.find(boya())
+	var yeni: String = acik[(i + 1) % acik.size()]
+	_save_set(MeydanIlerleme.K_BOYA, yeni)
+	if tank:
+		MeydanTankModel.boya_uygula(tank.govde, yeni)
+
+
+func ilerleme_sifirla() -> void:
+	MeydanIlerleme.sifirla(_save_set)
+	if tank:
+		MeydanTankModel.boya_uygula(tank.govde, "HAKİ")
+	if hud:
+		hud.manset("İLERLEME SIFIRLANDI · Boyalar yeniden kilitli")
 
 
 func carpti(rb: RigidBody3D) -> void:

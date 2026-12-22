@@ -151,3 +151,29 @@ func test_yapilar_kurulur() -> bool:
 			t.eq((pr as RigidBody3D).collision_mask & 2, 2, "%s tankla itilebilir" % tur)
 		y.free()
 	return true
+
+
+## V4 · Kalıcı ilerleme: boyalar toplam hasarla açılır, sıfırlama, bozuk değerlere dayanıklılık.
+func test_ilerleme_boyalar() -> bool:
+	var d := MeydanIlerleme.boya_durumu(0)
+	t.eq(d["acik"], ["HAKİ"], "başta yalnız haki")
+	t.eq(d["sonraki"], "ÇÖL", "sıradaki boya")
+	t.eq(d["kalan"], 10000000, "kalan hasar")
+	t.eq(MeydanIlerleme.boya_durumu(200000000)["sonraki"], "", "hepsi açık")
+	var kayit := {}
+	var oku := func(k, v): return kayit.get(k, v)
+	var yaz := func(k, v): kayit[k] = v
+	var r1 := MeydanIlerleme.tur_ekle(oku, yaz, 6000000, 3)
+	t.eq(r1["yeni"], [], "6 milyonda yeni boya yok")
+	var r2 := MeydanIlerleme.tur_ekle(oku, yaz, 5000000, 2)
+	t.eq(r2["toplam"], 11000000, "toplam birikir")
+	t.eq(r2["yeni"], ["ÇÖL"], "10 milyonu geçince ÇÖL açılır")
+	t.eq(kayit[MeydanIlerleme.K_TUR], 2, "tur sayısı")
+	t.eq(kayit[MeydanIlerleme.K_COKUS], 5, "toplam çöküş")
+	kayit[MeydanIlerleme.K_TOPLAM] = -999
+	t.eq(MeydanIlerleme.tur_ekle(oku, yaz, 100, 0)["toplam"], 100, "bozuk (eksi) değer sıfır sayılır")
+	MeydanIlerleme.sifirla(yaz)
+	t.eq(kayit[MeydanIlerleme.K_TOPLAM], 0, "sıfırlama toplamı siler")
+	t.eq(kayit[MeydanIlerleme.K_BOYA], "HAKİ", "sıfırlama boyayı hakiye döndürür")
+	t.ok(MeydanModule.ilerleme_metni({"toplam": 11000000}).ends_with("GECE boyaya ₺14.000.000 kaldı"), "kart satırı")
+	return true

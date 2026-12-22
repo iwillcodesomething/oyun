@@ -25,6 +25,7 @@ var kart_acik := false           # V2 · tur sonu kartı
 var kart: Dictionary = {}
 var _kart_cb: Callable
 var _kart_t := 0.0
+var _sifir_onay := false
 
 
 func kart_ac(icerik: Dictionary, yeni_tur: Callable) -> void:
@@ -235,7 +236,7 @@ func _kart(vs: Vector2) -> void:
 	var a := clampf(_kart_t / 0.35, 0.0, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.5 * a))
 	var w := minf(vs.x - 36, 460.0)
-	var h := 470.0
+	var h := 500.0
 	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.16 + (1.0 - a) * 40.0, w, h)
 	draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.35 * a))
 	draw_rect(r, Color(KAGIT, a))
@@ -268,6 +269,11 @@ func _kart(vs: Vector2) -> void:
 	_yazi(F_BODY, String(kart.get("ozet", "")), Vector2(cx, y + 282), 17, Color(MUREKKEP, 0.85 * a))
 	var ok: bool = kart.get("hedef_ok", false)
 	_yazi(F_BODY, String(kart.get("hedef", "")), Vector2(cx, y + 312), 18, Color(KIRMIZI if ok else MUREKKEP, (1.0 if ok else 0.7) * a))
+	var yb := String(kart.get("yeni_boya", ""))
+	if yb != "":
+		_yazi(F_HEAD, "YENİ TANK BOYASI: " + yb, Vector2(cx, y + 344), 19, Color(KIRMIZI, a))
+	else:
+		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a))
 	if a >= 1.0:
 		_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
 			kart_acik = false
@@ -287,7 +293,7 @@ func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:
 func _menu(vs: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.45))
 	var w := minf(vs.x - 40, 440.0)
-	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.17, w, 540)
+	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.1, w, 680)
 	draw_rect(r, KAGIT)
 	draw_rect(r, MUREKKEP, false, 3.0)
 	_yazi(F_HEAD, "MENÜ", Vector2(vs.x / 2, r.position.y + 48), 34, MUREKKEP)
@@ -304,7 +310,19 @@ func _menu(vs: Vector2) -> void:
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "ÖLÇÜMÜ KOPYALA", false, func():
 		menu_acik = false
 		mod.olcum_kopyala())
+	y += 70
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "TANK BOYASI: " + mod.boya(), false, func(): mod.boya_degistir())
+	y += 70
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "EMİN MİSİN? TEKRAR DOKUN" if _sifir_onay else "İLERLEMEYİ SIFIRLA", _sifir_onay, func():
+		if _sifir_onay:
+			_sifir_onay = false
+			menu_acik = false
+			mod.ilerleme_sifirla()
+		else:
+			_sifir_onay = true)
 	y += 74
 	_yazi(F_BODY, "FPS %d · %s" % [Engine.get_frames_per_second(), mod.renderer_adi()], Vector2(vs.x / 2, y + 18), 19, Color(MUREKKEP, 0.7))
 	y += 40
-	_dugme(Rect2(r.position.x + 20, y, bw, 58), "KAPAT", false, func(): menu_acik = false)
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "KAPAT", false, func():
+		menu_acik = false
+		_sifir_onay = false)

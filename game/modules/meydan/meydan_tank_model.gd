@@ -34,6 +34,22 @@ static func kur() -> Node3D:
 	return kok
 
 
+## V4 · Boya: HAKİ dokulu varsayılan; diğerleri aynı pas/normal ayrıntısıyla düz renk.
+static var _boya_cache := {}
+static func boya_uygula(kok: Node3D, ad: String) -> void:
+	var renk := MeydanIlerleme.boya_rengi(ad)
+	var mat: Material = null
+	if renk.a > 0.0:
+		if not _boya_cache.has(ad):
+			var m: ORMMaterial3D = (_boya() as ORMMaterial3D).duplicate()
+			m.albedo_texture = null
+			m.albedo_color = renk
+			_boya_cache[ad] = m
+		mat = _boya_cache[ad]
+	for mi in kok.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).set_surface_override_material(0, mat)
+
+
 static func _boya() -> Material:
 	# M1.1: canlı yeşil yerine soluk haki/zeytin boya, daha mat (oyuncak görüntüsünü azaltır)
 	var m: ORMMaterial3D = MeydanVarlik.mat("green_metal_rust", 0.55, true, Color(0.58, 0.56, 0.44)).duplicate()
