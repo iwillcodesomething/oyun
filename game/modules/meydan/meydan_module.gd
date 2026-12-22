@@ -45,12 +45,29 @@ const MANSET := {
 	"HEYKEL": "KURUCU HEYKELİ DEVRİLDİ · Yenisi ihaleye çıktı",
 	"SU KULESİ": "SU KULESİ DEVRİLDİ · Mahallede su kesintisi",
 	"ÜST GEÇİT": "ÜST GEÇİT ÇÖKTÜ · Yayalar karşıya kendi geçecek",
+	"BEDESTEN": "BEDESTEN ÇÖKTÜ · Esnaf: \"Kira yine de peşin\"",
+	"HAN": "TARİHİ HAN YIKILDI · Restorasyon ihalesi iptal",
+	"SARRAF": "SARRAF YIKILDI · Dolar yine aynı yerde",
+	"KUYUMCU": "KUYUMCU ÇÖKTÜ · Altın gram gram arandı",
+	"ÇAYCI": "ÇAYCI DÜKKÂNI ÇÖKTÜ · Tepsi sağlam çıktı",
+	"BAKKAL": "BAKKAL YIKILDI · Veresiye defteri kayıp",
+	"KASAP": "KASAP DÜKKÂNI ÇÖKTÜ · Kıyma yine pahalı",
+	"MANAV": "MANAV YIKILDI · Domatesler meydana saçıldı",
+	"BAKIRCI": "BAKIRCI ÇÖKTÜ · Çekiç sesi kesildi",
+	"DOKUMACI": "DOKUMACI YIKILDI · Halılar toz içinde",
+	"BERBER": "BERBER DÜKKÂNI ÇÖKTÜ · Sakal yarım kaldı",
+	"SEMERCİ": "SEMERCİ ÇÖKTÜ · Son semerci de gitti",
+	"SAAT KULESİ": "SAAT KULESİ DEVRİLDİ · Çarşı artık hep geç kalacak",
 }
 
 ## V2 · Günün hedefi: her gün aynı bina (tüm oyuncular için aynı, günlük tohum). İlk atışın domino
 ## zinciri belediye ile iki komşusunu zaten yıktığı için onlar hedef olmaz.
 const HEDEFLER := ["PASAJ", "KIRAATHANE", "ECZANE", "PALAS", "POSTANE", "HAL", "OTOPARK", "TERZİ", "MUHTARLIK", "HEYKEL", "SU KULESİ", "ÜST GEÇİT"]
 var yapilar: Array = []          # V3 · MeydanYapi (su kulesi, üst geçit)
+const HEDEFLER_CARSI := ["KUYUMCU", "ÇAYCI", "BAKKAL", "KASAP", "MANAV", "BAKIRCI", "DOKUMACI", "BERBER", "SEMERCİ", "SAAT KULESİ", "SU KULESİ", "ÜST GEÇİT"]
+const MEKANLAR := ["MEYDAN", "ÇARŞI"]
+var mekan_zorla := ""             # testler için: kayıttan bağımsız mekân
+var mekan := "MEYDAN"             # V3b · ikinci mekân: ÇARŞI (akşamüstü, arnavut kaldırımı, tezgâhlar, saat kulesi)
 const HEDEF_ODUL := 750000
 var hedef := ""
 var hedef_yikildi := false
@@ -58,8 +75,9 @@ var cokenler: Array = []          # bu turda çöken binaların adları (sırayl
 var tur_bitti := false
 
 
-static func gunun_hedefi(gun: int) -> String:
-	return HEDEFLER[posmod(gun * 7 + 3, HEDEFLER.size())]
+static func gunun_hedefi(gun: int, p_mekan := "MEYDAN") -> String:
+	var liste: Array = HEDEFLER_CARSI if p_mekan == "ÇARŞI" else HEDEFLER
+	return liste[posmod(gun * 7 + 3, liste.size())]
 
 
 var world: Node3D
@@ -185,6 +203,9 @@ func _build() -> void:
 		get_viewport().size_changed.connect(_on_resize)
 	world = Node3D.new()
 	sv.add_child(world)
+	mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", "MEYDAN"))
+	if not mekan in MEKANLAR:
+		mekan = "MEYDAN"
 	_dunya_kur()
 	for k in SES:
 		for f in SES[k]:
@@ -202,7 +223,7 @@ func _build() -> void:
 		hud = MeydanHud.new()
 		hud.mod = self
 		layer.add_child(hud)
-	hedef = gunun_hedefi(DailySeed.today_index())
+	hedef = gunun_hedefi(DailySeed.today_index(), mekan)
 	get_tree().create_timer(4.0, false).timeout.connect(func():
 		if hud and not hedef_yikildi and not tur_bitti:
 			hud.manset("GÜNÜN HEDEFİ: %s · Yıkarsan +₺%s" % [hedef, MeydanHud.para(HEDEF_ODUL)]))
@@ -220,14 +241,17 @@ func _build() -> void:
 
 
 func _dunya_kur() -> void:
-	binalar.clear(); esyalar.clear(); kirilabilir.clear(); insanlar.clear(); _parcalar.clear()
+	binalar.clear(); esyalar.clear(); kirilabilir.clear(); insanlar.clear(); _parcalar.clear(); yapilar.clear()
 	_mermiler.clear(); _bekleyen_patlama.clear()
 	_ortam()
 	_zemin()
 	_binalar()
 	_siluet()
 	_agaclar()
-	_heykel()
+	if mekan == "ÇARŞI":
+		_carsi_ek()
+	else:
+		_heykel()
 	_tezgahlar()
 	_arabalar()
 	_sokak_esyasi()
@@ -320,6 +344,12 @@ func _ortam() -> void:
 	sun.rotation_degrees = Vector3(-37, _GUNES_YAW, 0)
 	sun.light_energy = 3.2
 	sun.light_color = Color(1.0, 0.95, 0.88)
+	if mekan == "ÇARŞI":
+		# Akşamüstü: alçak, sıcak güneş; uzun gölgeler
+		sun.rotation_degrees = Vector3(-24, _GUNES_YAW + 18.0, 0)
+		sun.light_energy = 2.7
+		sun.light_color = Color(1.0, 0.8, 0.6)
+		env.fog_light_color = Color(0.82, 0.74, 0.66)
 	sun.light_angular_distance = 0.5
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.03
@@ -384,7 +414,10 @@ func _zemin() -> void:
 		_duz(Vector2(2 * KALDIRIM + 40, 3.0 + 20), Vector3(0, 0.03, s * (YOL + 11.5)), kald)
 		_duz(Vector2(3.0 + 20, 2 * KALDIRIM + 40), Vector3(s * (YOL + 11.5), 0.031, 0), kald)
 	# Meydan: büyük taş plaklar; arnavut kaldırımı şeritler ızgara çizer (tek doku tekrarı görünmesin).
-	_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("rectangular_paving", 0.5, true, Color(0.84, 0.82, 0.8)))
+	if mekan == "ÇARŞI":
+		_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("cobblestone_floor_04", 0.45, true, Color(0.8, 0.74, 0.66)))
+	else:
+		_duz(Vector2(2 * MEYDAN, 2 * MEYDAN), Vector3(0, 0.06, 0), MeydanVarlik.mat("rectangular_paving", 0.5, true, Color(0.84, 0.82, 0.8)))
 	var arn := MeydanVarlik.mat("cobblestone_floor_04", 0.6, true, Color(0.72, 0.7, 0.68))
 	_duz(Vector2(2 * MEYDAN, 1.6), Vector3(0, 0.065, MEYDAN - 0.8), arn)
 	_duz(Vector2(2 * MEYDAN, 1.6), Vector3(0, 0.065, -MEYDAN + 0.8), arn)
@@ -429,6 +462,16 @@ func _binalar() -> void:
 	var dogu := [["ECZANE", 6, 5, 3], ["PALAS", 8, 6, 7], ["POSTANE", 7, 5, 4]]
 	var bati := [["HAL", 7, 5, 3], ["OTOPARK", 8, 6, 6], ["TERZİ", 6, 5, 4]]
 	var guney := [["MUHTARLIK", 6, 5, 3], ["", 8, 6, 6], ["", 6, 5, 4]]
+	var ilk_hedef := "BELEDİYE"
+	if mekan == "ÇARŞI":
+		# Alçak, sık, taş ve tuğla çarşı binaları; ilk atışın hedefi BEDESTEN (domino: HAN ve SARRAF)
+		siva = ["brick_wall_001", "plastered_stone_wall", "painted_plaster_wall"]
+		renkler = [Color(0.86, 0.7, 0.56), Color(0.8, 0.76, 0.68), Color(0.92, 0.84, 0.7), Color(0.74, 0.6, 0.5), Color(0.9, 0.88, 0.82), Color(0.82, 0.66, 0.5)]
+		kuzey = [["KUYUMCU", 6, 5, 3], ["HAN", 8, 7, 4], ["BEDESTEN", 12, 7, 4], ["SARRAF", 7, 6, 4], ["ÇAYCI", 6, 5, 3]]
+		dogu = [["BAKKAL", 6, 5, 3], ["KASAP", 7, 6, 3], ["MANAV", 6, 5, 2]]
+		bati = [["BAKIRCI", 7, 5, 3], ["DOKUMACI", 8, 6, 4], ["BERBER", 6, 5, 3]]
+		guney = [["SEMERCİ", 6, 5, 3], ["", 8, 6, 4], ["", 6, 5, 3]]
+		ilk_hedef = "BEDESTEN"
 	var i := 0
 	for sira_ad in ["kuzey", "dogu", "bati", "guney"]:
 		var sira: Array = {"kuzey": kuzey, "dogu": dogu, "bati": bati, "guney": guney}[sira_ad]
@@ -450,6 +493,9 @@ func _binalar() -> void:
 			if ad == "BELEDİYE":
 				renk = Color(1.0, 0.97, 0.9)
 				doku = "painted_plaster_wall"
+			elif ad == "BEDESTEN":
+				renk = Color(0.88, 0.8, 0.68)
+				doku = "plastered_stone_wall"
 			bina.kur(self, ad if ad != "" else "BİNA", int(b[1]), int(b[2]), int(b[3]), renk, doku, 77 + i)
 			var uzak := KALDIRIM + D / 2.0
 			match sira_ad:
@@ -459,9 +505,10 @@ func _binalar() -> void:
 				"bati": bina.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-uzak, 0, -merkez))
 			if ad != "":
 				_tabela(bina, ad)
-			if ad == "BELEDİYE":
+			if ad == ilk_hedef:
 				belediye = bina
-				_pankart(bina)
+				if ad == "BELEDİYE":
+					_pankart(bina)
 			binalar.append(bina)
 			i += 1
 
@@ -828,7 +875,6 @@ func _pankart(b: MeydanBina) -> void:
 
 ## V3 · Yıkım çeşitliliği: güneydoğu köşesinde su kulesi, batı yolunun üstünde üst geçit.
 func _yapilar_kur() -> void:
-	yapilar.clear()
 	var kule := MeydanYapi.new()
 	world.add_child(kule)
 	kule.position = Vector3(28.5, 0.02, 28.5)
@@ -889,6 +935,15 @@ func titresim_ayarla(acik: bool) -> void:
 	titresim_acik = acik
 	_save_set("meydan_titresim", acik)
 	titret(40)
+
+
+## V3b · Çarşı: meydanın ortasında saat kulesi (heykel yerine) ve fazladan tezgâh sırası.
+func _carsi_ek() -> void:
+	var saat := MeydanYapi.new()
+	world.add_child(saat)
+	saat.position = Vector3(10.5, 0.02, -11.0)   # ilk atışın görüş hattını kapatmasın
+	saat.kur(self, "saat")
+	yapilar.append(saat)
 
 
 func _heykel() -> void:
@@ -983,6 +1038,8 @@ func _esya(ad: String, konum: Vector3, yaw := 0.0, olcek := 1.0, kutle := 20.0, 
 func _tezgahlar() -> void:
 	var tente := MeydanVarlik.mat("fabric_pattern_05", 0.6, true)
 	var konumlar := [Vector3(-14, 0.06, 2), Vector3(-14, 0.06, 7.5), Vector3(14, 0.06, 2), Vector3(14, 0.06, 7.5), Vector3(-7, 0.06, -17), Vector3(7, 0.06, -17)]
+	if mekan == "ÇARŞI":
+		konumlar.append_array([Vector3(-14, 0.06, -6), Vector3(14, 0.06, -6), Vector3(-14, 0.06, 13), Vector3(14, 0.06, 13)])
 	for k in konumlar.size():
 		var p: Vector3 = konumlar[k]
 		var yaw := PI / 2.0 if absf(p.x) > 10 else 0.0
@@ -1932,6 +1989,15 @@ func boya_degistir() -> void:
 		MeydanTankModel.boya_uygula(tank.govde, yeni)
 
 
+func mekan_degistir() -> void:
+	var yeni: String = MEKANLAR[(MEKANLAR.find(mekan) + 1) % MEKANLAR.size()]
+	_save_set("meydan_mekan", yeni)
+	mekan = yeni
+	yeniden_kur()
+	if hud:
+		hud.manset("%s · Günün hedefi: %s" % [mekan, hedef])
+
+
 func ilerleme_sifirla() -> void:
 	MeydanIlerleme.sifirla(_save_set)
 	if tank:
@@ -1994,6 +2060,11 @@ func yeniden_kur() -> void:
 	cokus_sayisi = 0
 	kirilan = 0
 	_ilk_bitti = false
+	cokenler.clear()
+	hedef_yikildi = false
+	tur_bitti = false
+	mekan = String(_save_get("meydan_mekan", mekan))
+	hedef = gunun_hedefi(DailySeed.today_index(), mekan)
 	_ticks = 0
 	time_left = float(_duration_ticks) / 60.0
 	if world:

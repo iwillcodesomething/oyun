@@ -293,7 +293,7 @@ func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:
 func _menu(vs: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.45))
 	var w := minf(vs.x - 40, 440.0)
-	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.08, w, 700)
+	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.06, w, 770)
 	draw_rect(r, KAGIT)
 	draw_rect(r, MUREKKEP, false, 3.0)
 	_yazi(F_HEAD, "MENÜ", Vector2(vs.x / 2, r.position.y + 48), 34, MUREKKEP)
@@ -316,6 +316,10 @@ func _menu(vs: Vector2) -> void:
 		mod.olcum_kopyala())
 	y += 70
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "TANK BOYASI: " + mod.boya(), false, func(): mod.boya_degistir())
+	y += 70
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "MEKÂN: " + mod.mekan, false, func():
+		menu_acik = false
+		mod.mekan_degistir())
 	y += 70
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "EMİN MİSİN? TEKRAR DOKUN" if _sifir_onay else "İLERLEMEYİ SIFIRLA", _sifir_onay, func():
 		if _sifir_onay:

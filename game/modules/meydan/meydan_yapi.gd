@@ -27,6 +27,10 @@ func kur(p_mod: Node, p_tur: String) -> void:
 		ad = "SU KULESİ"
 		puan = 400000
 		_kule()
+	elif tur == "saat":
+		ad = "SAAT KULESİ"
+		puan = 500000
+		_saat()
 	else:
 		ad = "ÜST GEÇİT"
 		puan = 300000
@@ -154,6 +158,49 @@ func _kule() -> void:
 	rb.add_child(l)
 
 
+## Saat kulesi (çarşı): 3×3 m taş gövde, dört yüzde kadran, külah çatı. Kule gibi devrilir.
+func _saat() -> void:
+	var rb := _govde(14000.0)
+	var tas := MeydanVarlik.mat("plastered_stone_wall", 0.6, true, Color(0.86, 0.8, 0.7))
+	var H := 12.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ekle(st, _kutu_mesh(Vector3(3.6, 1.0, 3.6)), Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)))
+	_ekle(st, _kutu_mesh(Vector3(3.0, H, 3.0)), Transform3D(Basis.IDENTITY, Vector3(0, H / 2.0, 0)))
+	_ekle(st, _kutu_mesh(Vector3(3.5, 0.4, 3.5)), Transform3D(Basis.IDENTITY, Vector3(0, H - 2.6, 0)))
+	_ekle(st, _kutu_mesh(Vector3(3.4, 0.5, 3.4)), Transform3D(Basis.IDENTITY, Vector3(0, H + 0.25, 0)))
+	_mesh_ekle(rb, st, tas)
+	var cati := SurfaceTool.new()
+	cati.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var koni := CylinderMesh.new()
+	koni.top_radius = 0.05
+	koni.bottom_radius = 2.5
+	koni.height = 3.4
+	koni.radial_segments = 4
+	_ekle(cati, koni, Transform3D(Basis(Vector3.UP, PI / 4.0), Vector3(0, H + 2.2, 0)))
+	_mesh_ekle(rb, cati, _boyali(Color(0.42, 0.18, 0.14)))
+	var kadran := SurfaceTool.new()
+	kadran.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var disk := CylinderMesh.new()
+	disk.top_radius = 1.0
+	disk.bottom_radius = 1.0
+	disk.height = 0.08
+	disk.radial_segments = 24
+	var akrep := SurfaceTool.new()
+	akrep.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 4:
+		var b := Basis(Vector3.UP, k * PI / 2.0)
+		var yuz := Basis(Vector3.RIGHT, PI / 2.0)
+		_ekle(kadran, disk, Transform3D(b * yuz, b * Vector3(0, H - 1.4, 1.52)))
+		_ekle(akrep, _kutu_mesh(Vector3(0.08, 0.7, 0.04)), Transform3D(b * Basis(Vector3.FORWARD, 0.5), b * Vector3(0.15, H - 1.15, 1.58)))
+		_ekle(akrep, _kutu_mesh(Vector3(0.06, 0.9, 0.04)), Transform3D(b * Basis(Vector3.FORWARD, -1.9), b * Vector3(-0.38, H - 1.55, 1.58)))
+	_mesh_ekle(rb, kadran, _boyali(Color(0.95, 0.93, 0.86)))
+	_mesh_ekle(rb, akrep, _boyali(Color(0.08, 0.08, 0.08)))
+	_kutu_sekil(rb, Vector3(3.0, H + 3.0, 3.0), Vector3(0, (H + 3.0) / 2.0, 0))
+	rb.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	rb.center_of_mass = Vector3(0, H * 0.6, 0)
+
+
 ## Üst geçit: yolu dik kesen yaya köprüsü (x ekseni boyunca 9 m), iki ayak, üç tabliye parçası, korkuluk.
 func _gecit() -> void:
 	var beton := MeydanVarlik.mat("grey_plaster", 0.5, true, Color(0.74, 0.73, 0.7))
@@ -202,7 +249,7 @@ func yakin_mi(p: Vector3, r: float) -> bool:
 		if not is_instance_valid(pr):
 			continue
 		var n := pr as Node3D
-		var adim := [0.0, 4.5, 9.0, 11.0] if tur == "kule" else [0.0]
+		var adim := [0.0, 4.5, 9.0, 11.0] if tur == "kule" or tur == "saat" else [0.0]
 		for h in adim:
 			if (n.global_transform * Vector3(0, h, 0)).distance_to(p) < r + 2.5:
 				return true
@@ -217,7 +264,7 @@ func vur(p: Vector3, r: float, guc: float) -> int:
 		kazanc = puan
 		if mod:
 			mod.mansette(ad)
-	if tur == "kule":
+	if tur == "kule" or tur == "saat":
 		var rb := parcalar[0] as RigidBody3D
 		if rb.freeze:
 			rb.freeze = false
@@ -253,7 +300,7 @@ func l_sil() -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	if not yikildi or _yere_carpti or tur != "kule" or parcalar.is_empty():
+	if not yikildi or _yere_carpti or not (tur == "kule" or tur == "saat") or parcalar.is_empty():
 		return
 	_t += delta
 	var rb := parcalar[0] as RigidBody3D
@@ -265,7 +312,10 @@ func _physics_process(delta: float) -> void:
 		var tepe := rb.global_transform * Vector3(0, 10.6, 0)
 		tepe.y = maxf(1.0, tepe.y)
 		if mod:
-			mod.su_sicrat(tepe)
+			if tur == "kule":
+				mod.su_sicrat(tepe)
+			else:
+				mod.ses("tas", tepe, 3.0)
 			mod.patlama(tepe, 4.5, 5.0, false)
 			mod.toz_bulutu(tepe, 6.0, 2.4)
 			mod.ses("metal", tepe, 2.0)

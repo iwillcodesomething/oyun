@@ -26,6 +26,7 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 4. Arabalar, tüpler, tezgâhlar vurulunca ya da üstlerine sürülünce kırılıyor ve puan veriyor.
 5. Tur 2:30 sürüyor; sonunda puan özeti görünüyor; yeni tur başlatılabiliyor.
 6. Dört bina yıktıktan sonra da oyun akıcı kalıyor (enkaz birikince donma yok).
+7. MENÜ → MEKÂN: ÇARŞI açılıyor; ilk atış BEDESTEN'i yıkıyor, saat kulesi vurulunca devriliyor.
 
 ## D · Performans ve ısı
 1. Menüdeki FPS sayacını aç: normal sürüşte 55–60 arası (oyun 60'a kilitli).

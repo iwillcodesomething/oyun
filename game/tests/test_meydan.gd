@@ -140,12 +140,12 @@ func test_tur_sonu_icerik() -> bool:
 
 ## V3 · Yapılar: kurulum, puan, manşet anahtarı.
 func test_yapilar_kurulur() -> bool:
-	for tur in ["kule", "gecit"]:
+	for tur in ["kule", "gecit", "saat"]:
 		var y := MeydanYapi.new()
 		y.kur(null, tur)
 		t.ok(y.parcalar.size() >= 1, "%s parçaları kuruldu" % tur)
 		t.ok(MeydanModule.MANSET.has(y.ad), "%s için manşet var" % y.ad)
-		t.ok(y.ad in MeydanModule.HEDEFLER, "%s günün hedefi olabilir" % y.ad)
+		t.ok(y.ad in MeydanModule.HEDEFLER or y.ad in MeydanModule.HEDEFLER_CARSI, "%s günün hedefi olabilir" % y.ad)
 		for pr in y.parcalar:
 			t.ok((pr as RigidBody3D).freeze, "%s başta donmuş" % tur)
 			t.eq((pr as RigidBody3D).collision_mask & 2, 2, "%s tankla itilebilir" % tur)
@@ -176,4 +176,20 @@ func test_ilerleme_boyalar() -> bool:
 	t.eq(kayit[MeydanIlerleme.K_TOPLAM], 0, "sıfırlama toplamı siler")
 	t.eq(kayit[MeydanIlerleme.K_BOYA], "HAKİ", "sıfırlama boyayı hakiye döndürür")
 	t.ok(MeydanModule.ilerleme_metni({"toplam": 11000000}).ends_with("GECE boyaya ₺14.000.000 kaldı"), "kart satırı")
+	return true
+
+
+
+## V3b · Çarşı: kendi hedef listesi; ilk atış zincirindeki binalar hedef değil; her adın manşeti var.
+func test_carsi_hedefleri() -> bool:
+	var gorulen := {}
+	for gun in 24:
+		var h := MeydanModule.gunun_hedefi(30000 + gun, "ÇARŞI")
+		t.ok(h in MeydanModule.HEDEFLER_CARSI, "çarşı hedefi listede: %s" % h)
+		t.ok(not h in ["BEDESTEN", "HAN", "SARRAF"], "ilk atış zinciri hedef değil")
+		gorulen[h] = true
+	t.eq(gorulen.size(), MeydanModule.HEDEFLER_CARSI.size(), "12 günde bütün çarşı hedefleri gelir")
+	for ad in MeydanModule.HEDEFLER_CARSI + ["BEDESTEN", "HAN", "SARRAF"]:
+		t.ok(MeydanModule.MANSET.has(ad), "manşet var: %s" % ad)
+	t.eq(MeydanModule.gunun_hedefi(30000), MeydanModule.gunun_hedefi(30000, "MEYDAN"), "varsayılan mekân meydan")
 	return true

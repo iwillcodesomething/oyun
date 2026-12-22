@@ -250,6 +250,12 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V3b İKİNCİ MEKÂN: ÇARŞI (2026-12-23)
+- Ekrem: "her şey duracak muhtemelen, her şeyi devam ettir". Yayın kararı beklenirken V3b'ye geçildi.
+- MENÜ → MEKÂN: MEYDAN / ÇARŞI (kayıtlı; değişince dünya yeniden kurulur). ÇARŞI: akşamüstü güneşi (alçak, sıcak), arnavut kaldırımı, tuğla/taş dükkânlar (KUYUMCU, HAN, BEDESTEN, SARRAF, ÇAYCI, BAKKAL, KASAP, MANAV, BAKIRCI, DOKUMACI, BERBER, SEMERCİ), heykel yerine devrilen SAAT KULESİ, 10 tezgâh. İlk atış BEDESTEN'i yıkar. Çarşının kendi günün hedefi listesi ve manşetleri var.
+- Düzeltme: MENÜ → YENİDEN KUR artık günün hedefi durumunu ve çöken listesini sıfırlıyor (V2'de kalıyordu).
+- Kontrol: `tests/kontrol_carsi.gd` (14 bina, BEDESTEN çöker, saat kulesi devrilir, tank zeminde); test.sh içinde. 756 doğrulama + 5 kontrol geçti. Görüntü: `/mnt/project-files/meydan-carsi/`.
+
 ### V6 YAYIN HAZIRLIĞI (2026-12-22, anahtarsız kısım)
 - `docs/SURUM-NOTLARI-MEYDAN.md` (1.4.0 sürüm adayı), `docs/GIZLILIK-MEYDAN.md` (veri toplanmaz, internet izni yok), `docs/magaza/` (3 telefon görüntüsü 1080×2340, tanıtım görseli 1024×500). Yazı tipi OFL metinleri depoda mevcut.
 - Bekleyen (Ekrem'in onayı): kalıcı sürüm anahtarı ya da test anahtarıyla yayın kararı, `v1.4.0` etiketi ve GitHub sürümü, main'e birleştirme.

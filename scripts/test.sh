@@ -19,4 +19,8 @@ TR=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_yapi.gd < /dev/null 2>&1 | grep -E "YAPI KONTROL|SCRIPT ERROR"
 TY=${PIPESTATUS[0]}
 [ "$TY" -eq 0 ] || echo "YAPI KONTROL BAŞARISIZ (çıkış $TY)"
-exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 ))
+# V3b: çarşı mekânı (kurulum, ilk atış, saat kulesi, tank).
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_carsi.gd < /dev/null 2>&1 | grep -E "ÇARŞI KONTROL|SCRIPT ERROR"
+TC=${PIPESTATUS[0]}
+[ "$TC" -eq 0 ] || echo "ÇARŞI KONTROL BAŞARISIZ (çıkış $TC)"
+exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 ))

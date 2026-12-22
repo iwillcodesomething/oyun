@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.4.0 (sürüm adayı, 2026-12-22)
+## 1.5.0 (sürüm adayı, 2026-12-23)
+- **İkinci mekân: ÇARŞI** (MENÜ → MEKÂN): akşamüstü ışığında tuğla dükkânlar, saat kulesi, tezgâhlar; kendi günün hedefi.
+
+## 1.4.0 (2026-12-22)
 Tankla bir şehir meydanını yık. 2,5 dakikalık turlar, her gün başka bir hedef bina.
 
 - **Tur sonu gazetesi:** son baskı manşeti, hasar, rekor; BİR TUR DAHA ile tek dokunuşta yeni tur.
@@ -12,7 +15,7 @@ Tankla bir şehir meydanını yık. 2,5 dakikalık turlar, her gün başka bir h
 - **Ayarlar:** ses (açık/yarım/kapalı), titreşim, sarsıntı/flaş, grafik; ölçümü kopyala.
 - **Gizlilik:** internet izni yok, veri toplanmaz.
 
-Bilinen sınırlar: yalnız Android (arm64); ikinci mekân (çarşı) sonraki sürümde.
+Bilinen sınırlar: yalnız Android (arm64).
 
 ## 1.0.0 – 1.3.0 (test derlemeleri)
 Tankın enkaza tırmanıp uçması/batması düzeltildi; ölçüm kaydı; ağaç, uzak bina ve tank görünümü; tur sonu kartı; su kulesi ve üst geçit; tank boyaları.
