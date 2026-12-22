@@ -43,11 +43,14 @@ const MANSET := {
 	"OTOPARK": "KATLI OTOPARK ÇÖKTÜ · Bilet kesilmeye devam",
 	"PALAS": "PALAS ÇÖKTÜ · Mimarı kayıplara karıştı",
 	"HEYKEL": "KURUCU HEYKELİ DEVRİLDİ · Yenisi ihaleye çıktı",
+	"SU KULESİ": "SU KULESİ DEVRİLDİ · Mahallede su kesintisi",
+	"ÜST GEÇİT": "ÜST GEÇİT ÇÖKTÜ · Yayalar karşıya kendi geçecek",
 }
 
 ## V2 · Günün hedefi: her gün aynı bina (tüm oyuncular için aynı, günlük tohum). İlk atışın domino
 ## zinciri belediye ile iki komşusunu zaten yıktığı için onlar hedef olmaz.
-const HEDEFLER := ["PASAJ", "KIRAATHANE", "ECZANE", "PALAS", "POSTANE", "HAL", "OTOPARK", "TERZİ", "MUHTARLIK", "HEYKEL"]
+const HEDEFLER := ["PASAJ", "KIRAATHANE", "ECZANE", "PALAS", "POSTANE", "HAL", "OTOPARK", "TERZİ", "MUHTARLIK", "HEYKEL", "SU KULESİ", "ÜST GEÇİT"]
+var yapilar: Array = []          # V3 · MeydanYapi (su kulesi, üst geçit)
 const HEDEF_ODUL := 750000
 var hedef := ""
 var hedef_yikildi := false
@@ -220,6 +223,7 @@ func _dunya_kur() -> void:
 	_tezgahlar()
 	_arabalar()
 	_sokak_esyasi()
+	_yapilar_kur()
 	for i in (8 if dusuk_grafik else 15):
 		var ins := MeydanInsan.new()
 		world.add_child(ins)
@@ -810,6 +814,45 @@ func _pankart(b: MeydanBina) -> void:
 	b.set_meta("pankart", [pm, l])
 
 
+## V3 · Yıkım çeşitliliği: güneydoğu köşesinde su kulesi, batı yolunun üstünde üst geçit.
+func _yapilar_kur() -> void:
+	yapilar.clear()
+	var kule := MeydanYapi.new()
+	world.add_child(kule)
+	kule.position = Vector3(28.5, 0.02, 28.5)
+	kule.kur(self, "kule")
+	yapilar.append(kule)
+	var gecit := MeydanYapi.new()
+	world.add_child(gecit)
+	gecit.position = Vector3(-28.0, 0.02, 0.0)
+	gecit.kur(self, "gecit")
+	yapilar.append(gecit)
+
+
+func su_sicrat(p: Vector3) -> void:
+	var cp := CPUParticles3D.new()
+	cp.one_shot = true
+	cp.explosiveness = 0.85
+	cp.amount = 24 if dusuk_grafik else 44
+	cp.lifetime = 1.8
+	cp.mesh = _parcacik_quad(Color(0.82, 0.9, 0.97, 0.85), false)
+	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	cp.emission_sphere_radius = 1.8
+	cp.direction = Vector3(0, 1, 0)
+	cp.spread = 70.0
+	cp.initial_velocity_min = 5.0
+	cp.initial_velocity_max = 12.0
+	cp.gravity = Vector3(0, -9.8, 0)
+	cp.scale_amount_min = 1.2
+	cp.scale_amount_max = 2.6
+	cp.color_ramp = _renk_rampasi([Color(0.85, 0.92, 1.0, 0.0), Color(0.85, 0.92, 1.0, 0.75), Color(0.8, 0.86, 0.92, 0.0)], [0.0, 0.1, 1.0])
+	_efekt_ekle(cp, p, 4.0)
+
+
+func sars(miktar: float) -> void:
+	_trauma = minf(1.0, _trauma + miktar)
+
+
 func _heykel() -> void:
 	var kaide := _static_kutu(Vector3(4.2, 2.2, 3.2), Vector3(0, 1.1, -8), MeydanVarlik.mat("plastered_stone_wall", 0.5, true, Color(0.86, 0.84, 0.8)))
 	_static_kutu(Vector3(5.6, 0.4, 4.6), Vector3(0, 0.2, -8), MeydanVarlik.mat("plastered_stone_wall", 0.5, true, Color(0.7, 0.68, 0.64)))
@@ -1231,6 +1274,12 @@ func patlama(p: Vector3, yaricap: float, guc: float, efekt := true) -> void:
 			kazanc += bina.vur(p, yaricap, guc)
 			if bina.cokuk and not once:
 				cokus_sayisi += 1
+	# V3 yapılar: herhangi bir parçası etki alanındaysa
+	for y in yapilar:
+		if not is_instance_valid(y):
+			continue
+		if (y as MeydanYapi).yakin_mi(p, yaricap * 1.3):
+			kazanc += (y as MeydanYapi).vur(p, yaricap, guc)
 	# Kırılabilirler (araba, heykel)
 	for k in kirilabilir.duplicate():
 		if not is_instance_valid(k["govde"]):
@@ -1815,6 +1864,11 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 
 
 func carpti(rb: RigidBody3D) -> void:
+	if rb.has_meta("yapi"):
+		var y = rb.get_meta("yapi")
+		if is_instance_valid(y) and tank:
+			puan_ekle((y as MeydanYapi).vur(tank.global_position, 3.0, 6.0), rb.global_position + Vector3(0, 6, 0))
+		return
 	if not rb.has_meta("vuruldu") and rb.has_meta("puan"):
 		rb.set_meta("vuruldu", true)
 		puan_ekle(int(rb.get_meta("puan", 500)), rb.global_position)

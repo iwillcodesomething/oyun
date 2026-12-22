@@ -250,6 +250,11 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V3 YIKIM ÇEŞİTLİLİĞİ (2026-12-22)
+- Kapsam kararı: ikinci mekân yerine aynı meydanda binadan farklı yıkılan iki yapı (daha az risk, aynı test altyapısı). İkinci mekân (çarşı) V3b olarak sonraya kaldı.
+- `meydan_yapi.gd`: SU KULESİ (güneydoğu köşesi; vuruşun ters yönüne devrilir, yere çarpınca su sıçrar ve çarptığı yerdeki eşyalar savrulur, +₺400.000) ve ÜST GEÇİT (batı yolu üstünde; tabliye kopar, ayaklar devrilir, tank altından geçebilir, +₺300.000). Tank değince de yıkılır. Her ikisi günün hedefi olabilir (12 aday).
+- Kontrol: `tests/kontrol_yapi.gd` (kule 93° devrildi, geçidin en yüksek parçası 0,8 m); `scripts/test.sh` çalıştırır. 647 doğrulama + tank + tur + yapı kontrolü geçti. Görüntüler: `/mnt/project-files/meydan-v3/`.
+
 ### V2 "BİR TUR DAHA" DÖNGÜSÜ (2026-12-22)
 - Ekrem: "olabildiğince iş yapsınlar", "beni beklemeden geliştirmeye devam etsinler". M1.2 (telefon bulguları) ve K1 kararı test sonucuna kaldı; V2'ye geçildi.
 - Tur sonu: genel prototip ekranı yerine Meydan'ın gazete kartı (son baskı manşeti, hasar, rekor şeridi ya da rekora kalan, özet, günün hedefi). Tek büyük düğme BİR TUR DAHA: tur sonundan yeni tura 1 dokunuş. Kart açıldıktan sonraki 0,6 sn'deki dokunuşlar sayılmaz (kazara kapanmasın); kart açıkken ateş ve joystick kapalı.

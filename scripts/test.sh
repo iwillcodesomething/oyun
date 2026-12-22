@@ -15,4 +15,8 @@ TK=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tur.gd < /dev/null 2>&1 | grep -E "TUR KONTROL|SCRIPT ERROR"
 TR=${PIPESTATUS[0]}
 [ "$TR" -eq 0 ] || echo "TUR KONTROL BAŞARISIZ (çıkış $TR)"
-exit $(( KOD != 0 || TK != 0 || TR != 0 ))
+# V3: su kulesi devrilir, üst geçit çöker.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_yapi.gd < /dev/null 2>&1 | grep -E "YAPI KONTROL|SCRIPT ERROR"
+TY=${PIPESTATUS[0]}
+[ "$TY" -eq 0 ] || echo "YAPI KONTROL BAŞARISIZ (çıkış $TY)"
+exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 ))

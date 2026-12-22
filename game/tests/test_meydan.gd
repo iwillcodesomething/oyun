@@ -136,3 +136,18 @@ func test_tur_sonu_icerik() -> bool:
 	t.ok(r["hedef_ok"], "hedef işaretli")
 	t.eq(MeydanModule.tur_sonu_icerik(0, 0, 0, 0, [], "HAL", false, {})["baslik"], "MEYDANDA SESSİZ BİR GÜN", "hiç atış yoksa")
 	return true
+
+
+## V3 · Yapılar: kurulum, puan, manşet anahtarı.
+func test_yapilar_kurulur() -> bool:
+	for tur in ["kule", "gecit"]:
+		var y := MeydanYapi.new()
+		y.kur(null, tur)
+		t.ok(y.parcalar.size() >= 1, "%s parçaları kuruldu" % tur)
+		t.ok(MeydanModule.MANSET.has(y.ad), "%s için manşet var" % y.ad)
+		t.ok(y.ad in MeydanModule.HEDEFLER, "%s günün hedefi olabilir" % y.ad)
+		for pr in y.parcalar:
+			t.ok((pr as RigidBody3D).freeze, "%s başta donmuş" % tur)
+			t.eq((pr as RigidBody3D).collision_mask & 2, 2, "%s tankla itilebilir" % tur)
+		y.free()
+	return true

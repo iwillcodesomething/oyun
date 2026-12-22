@@ -127,6 +127,13 @@ func _esya_temas(mevcut: Vector3) -> void:
 		var rid := rb.get_rid()
 		if _zaman - float(_itildi.get(rid, -10.0)) < ITME_ARALIK:
 			continue
+		if rb.has_meta("yapi"):
+			# Su kulesi / üst geçit: değince yapı kendi yıkılış biçimiyle yıkılır (donmayı yapı çözer)
+			if hiz > 0.5 and _zaman - float(_itildi.get(rid, -10.0)) >= 1.0:
+				_itildi[rid] = _zaman
+				if mod:
+					mod.carpti(rb)
+			continue
 		if hiz < 0.5 and not rb.freeze:
 			continue
 		_itildi[rid] = _zaman
