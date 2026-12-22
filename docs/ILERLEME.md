@@ -250,6 +250,10 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V6 YAYIN HAZIRLIĞI (2026-12-22, anahtarsız kısım)
+- `docs/SURUM-NOTLARI-MEYDAN.md` (1.4.0 sürüm adayı), `docs/GIZLILIK-MEYDAN.md` (veri toplanmaz, internet izni yok), `docs/magaza/` (3 telefon görüntüsü 1080×2340, tanıtım görseli 1024×500). Yazı tipi OFL metinleri depoda mevcut.
+- Bekleyen (Ekrem'in onayı): kalıcı sürüm anahtarı ya da test anahtarıyla yayın kararı, `v1.4.0` etiketi ve GitHub sürümü, main'e birleştirme.
+
 ### V5 CİLA, SES, İLK 30 SANİYE (2026-12-22)
 - Açılış: kamera meydanın üstünden tankın arkasına ~1,5 sn'de süzülür; oyuncu hemen oynayabilir.
 - İlk atış ipucu: 9 sn içinde ateş edilmediyse manşet ("Sağ alttaki ATEŞ'e dokun"). Tur kontrolü artık her turda ilk atıştan sonra en az bir binanın çöktüğünü de doğrular (kabul: ilk 30 sn'de ilk bina).

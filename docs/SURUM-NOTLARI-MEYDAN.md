@@ -1,0 +1,18 @@
+# Meydan · sürüm notları
+
+## 1.4.0 (sürüm adayı, 2026-12-22)
+Tankla bir şehir meydanını yık. 2,5 dakikalık turlar, her gün başka bir hedef bina.
+
+- **Tur sonu gazetesi:** son baskı manşeti, hasar, rekor; BİR TUR DAHA ile tek dokunuşta yeni tur.
+- **Günün hedefi:** her gün başka bir bina; yıkana +₺750.000.
+- **Yeni yıkımlar:** devrilen su kulesi, çöken üst geçit.
+- **Tank boyaları:** toplam hasarla ÇÖL, GECE, KIŞ ve BELEDİYE KIRMIZISI açılır.
+- **Kontroller:** joystick basılıyken yön sabit (tank daire çizmez), ateş ve sürüş aynı anda.
+- **Performans:** 60 FPS kilidi, dinamik çözünürlük, otomatik düşük grafik; küçük enkaz gölgesiz.
+- **Ayarlar:** ses (açık/yarım/kapalı), titreşim, sarsıntı/flaş, grafik; ölçümü kopyala.
+- **Gizlilik:** internet izni yok, veri toplanmaz.
+
+Bilinen sınırlar: yalnız Android (arm64); ikinci mekân (çarşı) sonraki sürümde.
+
+## 1.0.0 – 1.3.0 (test derlemeleri)
+Tankın enkaza tırmanıp uçması/batması düzeltildi; ölçüm kaydı; ağaç, uzak bina ve tank görünümü; tur sonu kartı; su kulesi ve üst geçit; tank boyaları.
