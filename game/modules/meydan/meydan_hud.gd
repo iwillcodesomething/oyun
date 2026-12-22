@@ -21,6 +21,20 @@ var _manset := ""
 var _manset_t := 0.0
 var _hits: Array = []
 var dpi_override := 0.0
+var kart_acik := false           # V2 · tur sonu kartı
+var kart: Dictionary = {}
+var _kart_cb: Callable
+var _kart_t := 0.0
+
+
+func kart_ac(icerik: Dictionary, yeni_tur: Callable) -> void:
+	kart = icerik
+	_kart_cb = yeni_tur
+	kart_acik = true
+	menu_acik = false
+	_kart_t = 0.0
+	joy = Vector2.ZERO
+	_joy_id = -1
 
 
 func _ready() -> void:
@@ -34,6 +48,7 @@ func _vs() -> Vector2:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_kart_t += delta
 	_manset_t = maxf(0.0, _manset_t - delta)
 	var v := get_viewport_rect().size
 	olcek = clampf(minf(v.x, v.y) / 420.0, 1.0, 3.2)
@@ -82,6 +97,15 @@ func _input(event: InputEvent) -> void:
 		var e := event as InputEventScreenTouch
 		var p := e.position / olcek
 		if e.pressed:
+			if kart_acik:
+				# İlk 0,6 sn dokunuş sayılmaz: tur biterken parmak ekrandaysa kart kazara kapanmasın.
+				if _kart_t > 0.6:
+					for h in _hits:
+						if (h[0] as Rect2).has_point(p):
+							(h[1] as Callable).call()
+							break
+				get_viewport().set_input_as_handled()
+				return
 			if menu_acik:
 				for h in _hits:
 					if (h[0] as Rect2).has_point(p):
@@ -178,8 +202,8 @@ func _draw() -> void:
 	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 15, Color(1, 1, 1, 0.85))
 	if ilk:
 		_golgeli(F_BODY, "DOKUN", ac + Vector2(0, -ry - 14 - 4 * sin(_t * 6.0)), 20, Color(1, 1, 1))
-	# Geçici manşet
-	if _manset_t > 0.0:
+	# Geçici manşet (tur sonu kartı açıkken gösterilmez)
+	if _manset_t > 0.0 and not kart_acik:
 		# İki satır: büyük başlık + küçük alt satır (" · " ile ayrılır); ekrana sığacak kadar küçülür.
 		var a := clampf(_manset_t / 0.4, 0.0, 1.0)
 		var parca := _manset.split(" · ", true, 1)
@@ -200,8 +224,56 @@ func _draw() -> void:
 		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
 		if alt != "":
 			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))
-	if menu_acik:
+	if kart_acik:
+		_kart(vs)
+	elif menu_acik:
 		_menu(vs)
+
+
+## V2 · Tur sonu kartı: gazete sayfası gibi; tek büyük düğme "BİR TUR DAHA" (tur sonundan yeni tura 1 dokunuş).
+func _kart(vs: Vector2) -> void:
+	var a := clampf(_kart_t / 0.35, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.5 * a))
+	var w := minf(vs.x - 36, 460.0)
+	var h := 470.0
+	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.16 + (1.0 - a) * 40.0, w, h)
+	draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.35 * a))
+	draw_rect(r, Color(KAGIT, a))
+	draw_rect(r, Color(MUREKKEP, a), false, 3.0)
+	var x0 := r.position.x
+	var cx := vs.x / 2
+	var y := r.position.y
+	_yazi(F_BODY, "MEYDAN GAZETESİ · SON BASKI", Vector2(cx, y + 30), 16, Color(MUREKKEP, 0.7 * a))
+	draw_rect(Rect2(x0 + 16, y + 40, w - 32, 2), Color(MUREKKEP, a))
+	var bas: String = kart.get("baslik", "")
+	var s1 := 34
+	while s1 > 18 and F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x > w - 40:
+		s1 -= 1
+	_yazi(F_HEAD, bas, Vector2(cx, y + 84), s1, Color(MUREKKEP, a))
+	_yazi(F_BODY, "HASAR", Vector2(cx, y + 120), 16, Color(MUREKKEP, 0.6 * a))
+	_yazi(F_HEAD, String(kart.get("hasar", "")), Vector2(cx, y + 168), 46, Color(KIRMIZI, a))
+	var rekor: String = kart.get("rekor", "")
+	if rekor != "":
+		var rw := F_HEAD.get_string_size(rekor, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28
+		var rr := Rect2(cx - rw / 2, y + 182, rw, 30)
+		draw_rect(rr, Color(KIRMIZI, a))
+		_yazi(F_HEAD, rekor, Vector2(cx, rr.position.y + 23), 20, Color(KAGIT, a))
+	else:
+		var alt := String(kart.get("alt", ""))
+		if alt == "":
+			alt = String(kart.get("en_iyi", ""))
+		_yazi(F_BODY, alt, Vector2(cx, y + 204), 18, Color(MUREKKEP, 0.75 * a))
+	_yazi(F_BODY, String(kart.get("en_iyi", "")) if rekor != "" else "", Vector2(cx, y + 236), 17, Color(MUREKKEP, 0.7 * a))
+	draw_rect(Rect2(x0 + 16, y + 252, w - 32, 1.5), Color(MUREKKEP, 0.5 * a))
+	_yazi(F_BODY, String(kart.get("ozet", "")), Vector2(cx, y + 282), 17, Color(MUREKKEP, 0.85 * a))
+	var ok: bool = kart.get("hedef_ok", false)
+	_yazi(F_BODY, String(kart.get("hedef", "")), Vector2(cx, y + 312), 18, Color(KIRMIZI if ok else MUREKKEP, (1.0 if ok else 0.7) * a))
+	if a >= 1.0:
+		_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
+			kart_acik = false
+			if _kart_cb.is_valid():
+				_kart_cb.call())
+		_yazi(F_BODY, "Yarın yeni hedef", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
 
 
 func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:

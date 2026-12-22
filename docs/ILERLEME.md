@@ -250,6 +250,12 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V2 "BİR TUR DAHA" DÖNGÜSÜ (2026-12-22)
+- Ekrem: "olabildiğince iş yapsınlar", "beni beklemeden geliştirmeye devam etsinler". M1.2 (telefon bulguları) ve K1 kararı test sonucuna kaldı; V2'ye geçildi.
+- Tur sonu: genel prototip ekranı yerine Meydan'ın gazete kartı (son baskı manşeti, hasar, rekor şeridi ya da rekora kalan, özet, günün hedefi). Tek büyük düğme BİR TUR DAHA: tur sonundan yeni tura 1 dokunuş. Kart açıldıktan sonraki 0,6 sn'deki dokunuşlar sayılmaz (kazara kapanmasın); kart açıkken ateş ve joystick kapalı.
+- Günün hedefi: günlük tohumla 10 adaydan biri (ilk atışın zaten yıktığı belediye, otel, banka hariç); yıkılınca +₺750.000 ve manşet. Tur başında 4. saniyede manşetle duyurulur.
+- Kontrol: `tests/kontrol_tur.gd` ana sahnede 3 turu arka arkaya oynatır (kart açılıyor mu, yeni tur sıfırdan mı başlıyor); `scripts/test.sh` çalıştırır. 625 doğrulama + tank + tur kontrolü geçti.
+
 ### M1.1 BEKLEME DÖNEMİ (2026-12-22)
 - Yol haritası: `docs/YOL-HARITASI-MEYDAN.md` (M1.0 cihaz kapısı → V6 yayın hazırlığı; hedef, çıktı, kabul, tahmini süre).
 - Ölçüm kaydı (`meydan_olcum.gd`): kare süresi p50/p95/p99, %1 en düşük FPS, düşük grafiğe geçiş, pil ve ısı (Android API, masaüstünde "-"). MENÜ → ÖLÇÜMÜ KOPYALA panoya kısa metin koyar. Pil/ısı okuması gerçek telefonda doğrulanmadı.

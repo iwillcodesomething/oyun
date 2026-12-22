@@ -45,6 +45,20 @@ const MANSET := {
 	"HEYKEL": "KURUCU HEYKELİ DEVRİLDİ · Yenisi ihaleye çıktı",
 }
 
+## V2 · Günün hedefi: her gün aynı bina (tüm oyuncular için aynı, günlük tohum). İlk atışın domino
+## zinciri belediye ile iki komşusunu zaten yıktığı için onlar hedef olmaz.
+const HEDEFLER := ["PASAJ", "KIRAATHANE", "ECZANE", "PALAS", "POSTANE", "HAL", "OTOPARK", "TERZİ", "MUHTARLIK", "HEYKEL"]
+const HEDEF_ODUL := 750000
+var hedef := ""
+var hedef_yikildi := false
+var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
+var tur_bitti := false
+
+
+static func gunun_hedefi(gun: int) -> String:
+	return HEDEFLER[posmod(gun * 7 + 3, HEDEFLER.size())]
+
+
 var world: Node3D
 var cam: Camera3D
 var tank: MeydanTank
@@ -185,6 +199,10 @@ func _build() -> void:
 		hud = MeydanHud.new()
 		hud.mod = self
 		layer.add_child(hud)
+	hedef = gunun_hedefi(DailySeed.today_index())
+	get_tree().create_timer(4.0, false).timeout.connect(func():
+		if hud and not hedef_yikildi and not tur_bitti:
+			hud.manset("GÜNÜN HEDEFİ: %s · Yıkarsan +₺%s" % [hedef, MeydanHud.para(HEDEF_ODUL)]))
 	his_acik = bool(_save_get("meydan_his", false))
 	_grafik_secildi = _save_get("meydan_dusuk", null) != null
 	grafik_ayarla(bool(_save_get("meydan_dusuk", false)), false)
@@ -1138,7 +1156,7 @@ func _nisan_guncelle() -> void:
 
 
 func ates_bas() -> void:
-	if tank == null or not tank.hazir():
+	if tank == null or not tank.hazir() or tur_bitti:
 		return
 	if tank.ates():
 		atis_sayisi += 1
@@ -1741,8 +1759,59 @@ func puan_ekle(p: int, konum: Vector3) -> void:
 
 
 func mansette(ad: String) -> void:
+	if not cokenler.has(ad):
+		cokenler.append(ad)
+	if ad == hedef and not hedef_yikildi and not tur_bitti:
+		hedef_yikildi = true
+		puan_ekle(HEDEF_ODUL, Vector3.INF)
+		if hud:
+			hud.manset("GÜNÜN HEDEFİ YIKILDI · %s yerle bir, +₺%s" % [ad, MeydanHud.para(HEDEF_ODUL)])
+		return
 	if hud:
 		hud.manset(String(MANSET.get(ad, "%s ÇÖKTÜ" % ad)))
+
+
+## V2 · Tur sonu kartının içeriği (gazete manşeti dili). Saf işlev: testlenir.
+static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, coken: Array, hedef_: String, hedef_ok: bool, rec: Dictionary) -> Dictionary:
+	var baslik := ""
+	if hedef_ok:
+		baslik = "GÜNÜN HEDEFİ YERLE BİR"
+	elif cokus >= 4:
+		baslik = "MEYDAN TANINMAZ HÂLDE"
+	elif cokus >= 1 and not coken.is_empty():
+		baslik = "%s ÇÖKTÜ" % String(coken[coken.size() - 1])
+	elif atis == 0:
+		baslik = "MEYDANDA SESSİZ BİR GÜN"
+	else:
+		baslik = "HASAR SINIRLI KALDI"
+	var tier := String(rec.get("tier", "none"))
+	var rekor := ""
+	if tier == RecordBook.TIER_ALL:
+		rekor = "YENİ REKOR"
+	elif tier == RecordBook.TIER_DAY or tier == RecordBook.TIER_WEEK:
+		rekor = "GÜNÜN EN İYİSİ" if tier == RecordBook.TIER_DAY else "HAFTANIN EN İYİSİ"
+	var en_iyi := int(rec.get("all_best", puan_))
+	var fark := en_iyi - puan_
+	var alt := ("Rekora ₺%s kaldı" % MeydanHud.para(fark)) if rekor == "" and fark > 0 else ""
+	return {
+		"baslik": baslik,
+		"hasar": "₺" + MeydanHud.para(puan_),
+		"rekor": rekor,
+		"alt": alt,
+		"en_iyi": "En iyi ₺" + MeydanHud.para(maxi(en_iyi, puan_)),
+		"ozet": "Atış %d · Çöken bina %d · Kırılan eşya %d" % [atis, cokus, kirilan_],
+		"hedef": ("Günün hedefi %s: YIKILDI" if hedef_ok else "Günün hedefi %s: ayakta") % hedef_,
+		"hedef_ok": hedef_ok,
+	}
+
+
+## Ana sahne turu bitirince çağırır: genel tur sonu ekranı yerine Meydan'ın kendi kartı.
+func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -> void:
+	tur_bitti = true
+	if tank:
+		tank.hedef_yon = Vector3.ZERO
+	if hud:
+		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec), yeni_tur)
 
 
 func carpti(rb: RigidBody3D) -> void:

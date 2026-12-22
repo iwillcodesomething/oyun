@@ -11,4 +11,8 @@ KOD=$?
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tank.gd < /dev/null 2>&1 | grep -E "TANK KONTROL|SCRIPT ERROR"
 TK=${PIPESTATUS[0]}
 [ "$TK" -eq 0 ] || echo "TANK KONTROL BAŞARISIZ (çıkış $TK)"
-exit $(( KOD != 0 || TK != 0 ))
+# V2: üç tur arka arkaya, tur sonu kartı ve tek dokunuşla yeni tur.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tur.gd < /dev/null 2>&1 | grep -E "TUR KONTROL|SCRIPT ERROR"
+TR=${PIPESTATUS[0]}
+[ "$TR" -eq 0 ] || echo "TUR KONTROL BAŞARISIZ (çıkış $TR)"
+exit $(( KOD != 0 || TK != 0 || TR != 0 ))

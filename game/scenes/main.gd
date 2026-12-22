@@ -215,6 +215,10 @@ func _on_round_finished(result: Dictionary) -> void:
 		Meta.mark_celebrated()
 	Analytics.round_played(mode == "daily")
 	_last_result = result; _last_rec = rec; _last_near = near
+	if current_module and current_module.has_method("tur_sonu_goster"):
+		# Meydan (V2): kendi gazete kartı, tek dokunuşla yeni tur; genel tur sonu ekranı açılmaz.
+		current_module.tur_sonu_goster(result, rec, func(): _start(mode))
+		return
 	var title := "Günün turu · #%d" % DailySeed.challenge_number(DailySeed.today_index()) if mode == "daily" else "Serbest tur"
 	end_screen.show_result(result, rec, near, title, meta_res)
 	if daily_voided:

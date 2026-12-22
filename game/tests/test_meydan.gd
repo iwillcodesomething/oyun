@@ -106,3 +106,33 @@ func test_dinamik_cozunurluk() -> bool:
 	t.ok(is_equal_approx(MeydanModule.dc_karar(0.6, 20.0, 30.0, 0.6, 1.5), 0.6), "%60'ın altına inmez")
 	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 11.0, 16.7, 0.6, 1.5), 1.0), "arada kalırsa dokunmaz")
 	return true
+
+
+## V2 · Günün hedefi: her gün aynı, ilk atışın zaten yıktığı binalar hedef olmaz, günler arasında değişir.
+func test_gunun_hedefi() -> bool:
+	var gorulen := {}
+	for gun in 30:
+		var h := MeydanModule.gunun_hedefi(20000 + gun)
+		t.eq(h, MeydanModule.gunun_hedefi(20000 + gun), "aynı gün aynı hedef")
+		t.ok(not h in ["BELEDİYE", "OTEL", "BANKA"], "ilk atış zincirindeki bina hedef değil: %s" % h)
+		gorulen[h] = true
+	t.eq(gorulen.size(), MeydanModule.HEDEFLER.size(), "30 günde bütün hedefler sırayla gelir")
+	t.ok(MeydanModule.gunun_hedefi(20000) != MeydanModule.gunun_hedefi(20001), "ardışık günler farklı")
+	return true
+
+
+## V2 · Tur sonu kartı içeriği.
+func test_tur_sonu_icerik() -> bool:
+	var k := MeydanModule.tur_sonu_icerik(4184000, 3, 7, 12, ["BELEDİYE", "OTEL", "BANKA"], "ECZANE", false,
+		{"tier": "none", "all_best": 5000000})
+	t.eq(k["baslik"], "BANKA ÇÖKTÜ", "son çöken bina manşette")
+	t.eq(k["hasar"], "₺4.184.000", "hasar biçimi")
+	t.eq(k["rekor"], "", "rekor yok")
+	t.eq(k["alt"], "Rekora ₺816.000 kaldı", "rekora kalan")
+	t.eq(k["hedef"], "Günün hedefi ECZANE: ayakta", "hedef durumu")
+	var r := MeydanModule.tur_sonu_icerik(6000000, 5, 9, 20, ["BELEDİYE", "ECZANE"], "ECZANE", true, {"tier": RecordBook.TIER_ALL, "all_best": 6000000})
+	t.eq(r["baslik"], "GÜNÜN HEDEFİ YERLE BİR", "hedef yıkıldıysa manşet onu söyler")
+	t.eq(r["rekor"], "YENİ REKOR", "rekor şeridi")
+	t.ok(r["hedef_ok"], "hedef işaretli")
+	t.eq(MeydanModule.tur_sonu_icerik(0, 0, 0, 0, [], "HAL", false, {})["baslik"], "MEYDANDA SESSİZ BİR GÜN", "hiç atış yoksa")
+	return true
