@@ -215,7 +215,7 @@ func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:
 func _menu(vs: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.45))
 	var w := minf(vs.x - 40, 440.0)
-	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.2, w, 470)
+	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.17, w, 540)
 	draw_rect(r, KAGIT)
 	draw_rect(r, MUREKKEP, false, 3.0)
 	_yazi(F_HEAD, "MENÜ", Vector2(vs.x / 2, r.position.y + 48), 34, MUREKKEP)
@@ -228,6 +228,10 @@ func _menu(vs: Vector2) -> void:
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "GRAFİK: " + ("DÜŞÜK" if mod.dusuk_grafik else "YÜKSEK"), false, func(): mod.grafik_ayarla(not mod.dusuk_grafik))
 	y += 70
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "SARSINTI · FLAŞ: " + ("AÇIK" if mod.his_acik else "KAPALI"), false, func(): mod.his_acik = not mod.his_acik)
+	y += 70
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "ÖLÇÜMÜ KOPYALA", false, func():
+		menu_acik = false
+		mod.olcum_kopyala())
 	y += 74
 	_yazi(F_BODY, "FPS %d · %s" % [Engine.get_frames_per_second(), mod.renderer_adi()], Vector2(vs.x / 2, y + 18), 19, Color(MUREKKEP, 0.7))
 	y += 40

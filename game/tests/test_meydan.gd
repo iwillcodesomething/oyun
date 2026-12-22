@@ -71,3 +71,38 @@ func test_tank_sinir_konumu() -> bool:
 	t.eq(MeydanTank.sinirli(Vector3(3, -40.0, -5)), Vector3(3, MeydanTank.ZEMIN_Y, -5), "batan tank zemine çıkar")
 	t.eq(MeydanTank.sinirli(Vector3(90, 0, -90)), Vector3(MeydanTank.SINIR, MeydanTank.ZEMIN_Y, -MeydanTank.SINIR), "harita dışı köşeye kıstırılır")
 	return true
+
+
+## M1.1 ölçüm kaydı: yüzdelikler ve %1 en düşük FPS.
+func test_olcum_ozeti() -> bool:
+	var ms := PackedFloat32Array()
+	for i in 99:
+		ms.append(16.0)
+	ms.append(40.0)   # tek takılma
+	var o := MeydanOlcum.ozet(ms)
+	t.eq(o["n"], 100, "kare sayısı")
+	t.ok(absf(o["p50"] - 16.0) < 0.01, "p50 16 ms")
+	t.ok(absf(o["p99"] - 16.0) < 0.01, "p99 16 ms (tek takılma en kötü %1'de)")
+	t.ok(absf(o["dusuk1_fps"] - 25.0) < 0.01, "%1 en düşük = en kötü karenin FPS'i (40 ms → 25)")
+	t.ok(absf(o["ort_fps"] - 1000.0 / 16.24) < 0.01, "ortalama FPS")
+	t.eq(MeydanOlcum.ozet(PackedFloat32Array())["n"], 0, "boş kayıt")
+	var k := MeydanOlcum.new()
+	k.kare(1.0 / 60.0)
+	t.eq(k.kareler().size(), 0, "ilk 2 sn (yükleme) sayılmaz")
+	for i in 200:
+		k.kare(1.0 / 60.0)
+	t.ok(k.kareler().size() > 50, "ısınmadan sonra kareler kaydedilir")
+	t.ok(k.metin({}).begins_with("MEYDAN ÖLÇÜM"), "panoya konan metin")
+	t.eq(MeydanOlcum.pil(), -1, "masaüstünde pil yok")
+	return true
+
+
+## M1.1 dinamik çözünürlük kararı.
+func test_dinamik_cozunurluk() -> bool:
+	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 15.0, 16.7, 0.6, 1.5), 0.9), "GPU yavaş → düşür")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 5.0, 25.0, 0.6, 1.5), 0.9), "kare uzun → düşür")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 6.0, 16.7, 0.6, 1.5), 1.1), "GPU boş → artır")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(1.5, 6.0, 16.7, 0.6, 1.5), 1.5), "ekranın gerçek çözünürlüğünü aşmaz")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(0.6, 20.0, 30.0, 0.6, 1.5), 0.6), "%60'ın altına inmez")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 11.0, 16.7, 0.6, 1.5), 1.0), "arada kalırsa dokunmaz")
+	return true

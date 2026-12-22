@@ -39,7 +39,7 @@ build_variant() {
   if [ "$1" = "meydan" ]; then
     # Meydan ağ kullanmaz (G2: dış sunucu/API yok): internet ve ağ izinleri kapalı. Kendi simgesi ve sürümü.
     sed -i 's/^permissions\/internet=true/permissions\/internet=false/; s/^permissions\/access_network_state=true/permissions\/access_network_state=false/; s/^permissions\/access_wifi_state=true/permissions\/access_wifi_state=false/' "$W/export_presets.cfg"
-    sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|" "$W/project.godot"
+    sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|; s|^config/version=.*|config/version=\"${MEYDAN_SURUM:-1.0.0}\"|" "$W/project.godot"
     sed -i "s/^version\/code=.*/version\/code=${MEYDAN_KOD:-1}/; s/^version\/name=.*/version\/name=\"${MEYDAN_SURUM:-1.0.0}\"/" "$W/export_presets.cfg"
     if [ "${SURUM_IMZA:-0}" = "1" ]; then
       [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ] || { echo "Sürüm anahtarı yok"; return 1; }

@@ -73,6 +73,11 @@ var his_acik := false
 var dusuk_grafik := false
 var _grafik_secildi := false
 var _fps_kotu_t := 0.0
+var olcum: MeydanOlcum            # M1.1 uygulama içi ölçüm (oturum boyu)
+var _dc_t := 0.0                   # dinamik çözünürlük pencere süresi
+var _dc_gpu := 0.0
+var _dc_kare := 0.0
+var _dc_n := 0
 var _trauma := 0.0
 var _t := 0.0
 var _ticks := 0
@@ -156,6 +161,9 @@ func _build() -> void:
 	sv.positional_shadow_atlas_size = 1024
 	svc.add_child(sv)
 	_sv = sv
+	RenderingServer.viewport_set_measure_render_time(sv.get_viewport_rid(), true)
+	if olcum == null:
+		olcum = MeydanOlcum.new()
 	if not get_viewport().size_changed.is_connected(_on_resize):
 		get_viewport().size_changed.connect(_on_resize)
 	world = Node3D.new()
@@ -893,7 +901,10 @@ func _process(delta: float) -> void:
 	if not _built or world == null:
 		return
 	_t += delta
+	if olcum:
+		olcum.kare(delta)
 	_grafik_oto(delta)
+	_dinamik_cozunurluk(delta)
 	if tank and hud:
 		var j := hud.joy
 		# Joystick ekrana göre: yukarı = kameranın baktığı yön. Basılı tutulduğu sürece bu çerçeve ve
@@ -1694,6 +1705,8 @@ func grafik_ayarla(dusuk: bool, kaydet := true) -> void:
 	if kaydet:
 		_grafik_secildi = true
 		_save_set("meydan_dusuk", dusuk)
+		if olcum:
+			olcum.olay("oyuncu grafiği %s yaptı" % ("DÜŞÜK" if dusuk else "YÜKSEK"))
 	if _sun:
 		_sun.shadow_enabled = true
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if dusuk else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -1712,6 +1725,66 @@ func _grafik_oto(delta: float) -> void:
 	_fps_kotu_t = _fps_kotu_t + delta if delta > 1.0 / 30.0 else maxf(0.0, _fps_kotu_t - delta * 2.0)
 	if _fps_kotu_t > 4.0:
 		grafik_ayarla(true, false)
+		if olcum:
+			olcum.olay("FPS 4 sn 30'un altında kaldı, düşük grafiğe geçti")
+
+
+## Dinamik çözünürlük: 3B görüntü, GPU kare süresine göre %60 ile ekranın gerçek çözünürlüğü arasında ayarlanır.
+## Ölçü 1 sn'lik ortalama: GPU > 13 ms ya da kare > 18 ms → %10 düşür; GPU < 9 ms ve kare < 17,5 ms → %10 artır.
+const DC_ALT := 0.6
+const DC_ADIM := 0.1
+func dc_ust() -> float:
+	if _sv == null or _sv.size.x <= 0:
+		return 1.0
+	var gercek := float(DisplayServer.window_get_size().x) / float(_sv.size.x)
+	return clampf(gercek, 1.0, 1.0 if dusuk_grafik else 1.5)
+
+
+static func dc_karar(olcek: float, gpu_ms: float, kare_ms: float, alt: float, ust: float) -> float:
+	if gpu_ms > 13.0 or kare_ms > 18.0:
+		return maxf(alt, olcek - DC_ADIM)
+	if gpu_ms > 0.0 and gpu_ms < 9.0 and kare_ms < 17.5:
+		return minf(ust, olcek + DC_ADIM)
+	return clampf(olcek, alt, ust)
+
+
+func _dinamik_cozunurluk(delta: float) -> void:
+	if _sv == null or delta <= 0.0 or delta > 0.5 or _t < 3.0:
+		return
+	var rid := _sv.get_viewport_rid()
+	_dc_gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	_dc_kare += delta * 1000.0
+	_dc_n += 1
+	_dc_t += delta
+	if _dc_t < 1.0:
+		return
+	var gpu := _dc_gpu / _dc_n
+	var kare := _dc_kare / _dc_n
+	_dc_t = 0.0; _dc_gpu = 0.0; _dc_kare = 0.0; _dc_n = 0
+	if gpu <= 0.0 and kare <= 18.0:
+		return   # GPU süresi ölçülemiyor (masaüstü yazılım çizici / başsız): dokunma
+	var yeni := dc_karar(_sv.scaling_3d_scale, gpu, kare, DC_ALT, dc_ust())
+	if not is_equal_approx(yeni, _sv.scaling_3d_scale):
+		_sv.scaling_3d_scale = yeni
+	if olcum:
+		olcum.olcek_kaydet(_sv.scaling_3d_scale)
+
+
+func olcum_metni() -> String:
+	var ek := {"surum": String(ProjectSettings.get_setting("application/config/version", "?")),
+		"cizici": renderer_adi(), "olcek": _sv.scaling_3d_scale if _sv else 1.0, "dusuk": dusuk_grafik,
+		"cokus": cokus_sayisi, "parca": _parcalar.size()}
+	if _sv:
+		var vp := _sv.get_viewport_rid()
+		ek["cizim"] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		ek["golge"] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	return olcum.metin(ek) if olcum else ""
+
+
+func olcum_kopyala() -> void:
+	DisplayServer.clipboard_set(olcum_metni())
+	if hud:
+		hud.manset("ÖLÇÜM KOPYALANDI · Sohbete yapıştırabilirsin")
 
 
 func kamera_sabitle(konum: Vector3, bakis: Vector3) -> void:
