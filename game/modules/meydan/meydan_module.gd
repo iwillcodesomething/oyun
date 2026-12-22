@@ -438,8 +438,7 @@ func _siluet() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 4242
 	var renkler := [Color(0.56, 0.52, 0.46), Color(0.48, 0.48, 0.47), Color(0.6, 0.48, 0.4), Color(0.52, 0.5, 0.45), Color(0.62, 0.56, 0.42), Color(0.42, 0.4, 0.38)]
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3.ONE
+	_siluet_st.clear()
 	for yon in 4:
 		var bas := Basis(Vector3.UP, yon * PI / 2.0)
 		for katman in 2:
@@ -449,13 +448,15 @@ func _siluet() -> void:
 				var H := r.randf_range(18.0, 30.0) + katman * r.randf_range(10.0, 20.0)
 				var Dp := r.randf_range(10.0, 16.0)
 				var z := 52.0 + katman * 24.0 + r.randf_range(0.0, 8.0)
-				var mi := MeshInstance3D.new()
-				mi.mesh = mesh
-				mi.material_override = _siluet_mat(renkler[r.randi() % renkler.size()], r.randi() % 3)
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var renk: Color = renkler[r.randi() % renkler.size()]
+				var tur := r.randi() % 3
 				var tepe := Transform3D(bas, Vector3.ZERO)
-				mi.transform = tepe * Transform3D(Basis.IDENTITY.scaled(Vector3(W, H, Dp)), Vector3(x + W / 2.0, H / 2.0, -(z + Dp / 2.0)))
-				world.add_child(mi)
+				_siluet_ekle(renk.to_html() + str(tur), _siluet_mat(renk, tur), tepe * Transform3D(Basis.IDENTITY, Vector3(x + W / 2.0, H / 2.0, -(z + Dp / 2.0))), Vector3(W, H, Dp))
+				# M1.1: zemin kat vitrini, tente ve kat silmesi (uzak bloklar düz kutu gibi durmasın)
+				if katman == 0:
+					_siluet_kutu(tepe, Vector3(W - 0.4, 3.4, 0.35), Vector3(x + W / 2.0, 1.7, -z + 0.12), Color(0.13, 0.14, 0.16))
+					_siluet_kutu(tepe, Vector3(W - 0.8, 0.22, 1.3), Vector3(x + W / 2.0, 3.75, -z + 0.7), TENTELER[r.randi() % TENTELER.size()])
+				_siluet_kutu(tepe, Vector3(W + 0.25, 0.45, 0.35), Vector3(x + W / 2.0, H - 0.22, -z + 0.12), renk.darkened(0.18))
 				# Çatı: korkuluk, su deposu / asansör kulesi, anten (düz kutu tepesi görünmesin)
 				_siluet_kutu(tepe, Vector3(W + 0.3, 0.9, Dp + 0.3), Vector3(x + W / 2.0, H + 0.45, -(z + Dp / 2.0)), Color(0.5, 0.49, 0.47))
 				for q in r.randi_range(1, 3):
@@ -466,6 +467,15 @@ func _siluet() -> void:
 				if r.randf() < 0.4:
 					_siluet_kutu(tepe, Vector3(0.12, 4.0, 0.12), Vector3(x + W * 0.7, H + 2.0, -(z + Dp * 0.5)), Color(0.3, 0.3, 0.3))
 				x += W + r.randf_range(0.5, 5.0)
+	# M1.1: tüm uzak blok geometrisi malzeme başına tek ağa birleşir (yüzlerce çizim çağrısı yerine ~25).
+	for key in _siluet_st:
+		var st: SurfaceTool = _siluet_st[key][0]
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _siluet_st[key][1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(mi)
+	_siluet_st.clear()
 
 
 var _siluet_mat_onbellek := {}
@@ -473,20 +483,27 @@ var _siluet_mat_onbellek := {}
 
 ## Uzak bina cephesi: 3 m'lik kat ızgarasında koyu cam pencereler (dünya ölçeğinde triplanar).
 func _siluet_kutu(tepe: Transform3D, boyut: Vector3, konum: Vector3, renk: Color) -> void:
-	var mi := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = boyut
-	mi.mesh = b
 	var key := "duz" + renk.to_html()
 	if not _siluet_mat_onbellek.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = renk
 		m.roughness = 0.9
 		_siluet_mat_onbellek[key] = m
-	mi.material_override = _siluet_mat_onbellek[key]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.transform = tepe * Transform3D(Basis.IDENTITY, konum)
-	world.add_child(mi)
+	_siluet_ekle(key, _siluet_mat_onbellek[key], tepe * Transform3D(Basis.IDENTITY, konum), boyut)
+
+
+const TENTELER := [Color(0.62, 0.16, 0.14), Color(0.2, 0.38, 0.24), Color(0.16, 0.22, 0.38), Color(0.8, 0.74, 0.6), Color(0.7, 0.45, 0.18)]
+var _siluet_st := {}   # malzeme anahtarı → [SurfaceTool, malzeme]
+
+
+func _siluet_ekle(key: String, mat: Material, xf: Transform3D, boyut: Vector3) -> void:
+	if not _siluet_st.has(key):
+		var yeni := SurfaceTool.new()
+		yeni.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_siluet_st[key] = [yeni, mat]
+	var bm := BoxMesh.new()
+	bm.size = boyut
+	(_siluet_st[key][0] as SurfaceTool).append_from(bm, 0, xf)
 
 
 ## Cephe dokusu türleri: 0 eski apartman (iki pencere), 1 dar üçlü pencere, 2 yatay şerit pencereli büro.
@@ -555,36 +572,55 @@ func _agaclar() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 515
 	var govde_mat := StandardMaterial3D.new()
-	govde_mat.albedo_color = Color(0.36, 0.3, 0.24)
+	govde_mat.albedo_color = Color(0.3, 0.25, 0.2)
 	govde_mat.roughness = 0.95
-	var yaprak := _yaprak_mat()
-	var kure := SphereMesh.new()
-	kure.radius = 1.0
-	kure.height = 2.0
-	kure.radial_segments = 12
-	kure.rings = 6
-	kure.material = yaprak
 	var yerler: Array = []
 	for sx in [-1.0, 1.0]:
 		for z in [-17.0, -10.0, 3.5, 10.5, 17.0]:
 			yerler.append(Vector3(sx * 20.6, 0.06, z + r.randf_range(-0.6, 0.6)))
 		yerler.append(Vector3(sx * 16.5, 0.06, -21.0))
+	# M1.1: tüm ağaçların gövdeleri, iç taçları ve yaprak kartları üç MultiMesh'te (3 çizim çağrısı).
+	# Yaprak kartı: kodla çizilmiş yaprak kümesi dokusu (alfa kesme), rastgele yönlü; küre taçların
+	# "çizgi film" görüntüsü yerine dağınık, ışık geçiren bir taç verir.
+	var govde_mm := MultiMesh.new()
+	govde_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var gm := CylinderMesh.new()
+	gm.top_radius = 0.12
+	gm.bottom_radius = 0.24
+	gm.height = 1.0
+	gm.radial_segments = 8
+	gm.material = govde_mat
+	govde_mm.mesh = gm
+	govde_mm.instance_count = yerler.size() * 4
+	var ic_mm := MultiMesh.new()
+	ic_mm.transform_format = MultiMesh.TRANSFORM_3D
+	ic_mm.use_colors = true
+	var kure := SphereMesh.new()
+	kure.radius = 1.0
+	kure.height = 2.0
+	kure.radial_segments = 10
+	kure.rings = 5
+	kure.material = _yaprak_mat()
+	ic_mm.mesh = kure
+	ic_mm.instance_count = yerler.size() * 3
+	const KART := 96
+	var kart_mm := MultiMesh.new()
+	kart_mm.transform_format = MultiMesh.TRANSFORM_3D
+	kart_mm.use_colors = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 1.0)
+	q.material = _yaprak_kart_mat()
+	kart_mm.mesh = q
+	kart_mm.instance_count = yerler.size() * KART
+	var gi := 0
+	var ii := 0
+	var ki := 0
 	for kok: Vector3 in yerler:
 		var sb := StaticBody3D.new()
 		sb.collision_layer = KATMAN_DUNYA
 		world.add_child(sb)
 		sb.position = kok
 		var H := r.randf_range(3.2, 4.2)
-		var gm := CylinderMesh.new()
-		gm.top_radius = 0.16
-		gm.bottom_radius = 0.26
-		gm.height = H + 1.0
-		gm.radial_segments = 8
-		gm.material = govde_mat
-		var g := MeshInstance3D.new()
-		g.mesh = gm
-		g.position = Vector3(0, (H + 1.0) / 2.0, 0)
-		sb.add_child(g)
 		var cs := CollisionShape3D.new()
 		var cy := CylinderShape3D.new()
 		cy.radius = 0.3
@@ -592,17 +628,84 @@ func _agaclar() -> void:
 		cs.shape = cy
 		cs.position = Vector3(0, H / 2.0, 0)
 		sb.add_child(cs)
-		# Taç: üst üste binen 6 yaprak kümesi, hafif basık
-		for k in 6:
-			var a := float(k) / 6.0 * TAU + r.randf() * 0.6
-			var rr := r.randf_range(1.4, 2.1)
-			var c := MeshInstance3D.new()
-			c.mesh = kure
-			var off := Vector3(cos(a) * 1.3, H + 1.2 + r.randf_range(-0.4, 0.9), sin(a) * 1.3)
-			if k == 0:
-				off = Vector3(0, H + 2.4, 0)
-			c.transform = Transform3D(Basis.IDENTITY.scaled(Vector3(rr, rr * 0.82, rr)).rotated(Vector3.UP, r.randf() * TAU), off)
-			sb.add_child(c)
+		var ton := r.randf_range(-0.06, 0.06)
+		var merkez := kok + Vector3(0, H + 1.5, 0)
+		var yaricap := Vector3(r.randf_range(2.0, 2.5), r.randf_range(1.5, 1.9), r.randf_range(2.0, 2.5))
+		# Gövde + taca uzanan üç dal
+		govde_mm.set_instance_transform(gi, Transform3D(Basis.IDENTITY.scaled(Vector3(1, H + 0.8, 1)), kok + Vector3(0, (H + 0.8) / 2.0, 0)))
+		gi += 1
+		for d in 3:
+			var a := float(d) / 3.0 * TAU + r.randf() * 0.8
+			var yon := Vector3(cos(a) * 0.8, 1.0, sin(a) * 0.8).normalized()
+			var uz := r.randf_range(1.4, 2.0)
+			var b := Basis(Quaternion(Vector3.UP, yon)).scaled(Vector3(0.45, uz, 0.45))
+			govde_mm.set_instance_transform(gi, Transform3D(b, kok + Vector3(0, H - 0.2, 0) + yon * uz * 0.5))
+			gi += 1
+		# İç taç: koyu, küçük kümeler (kartların arkası boş görünmesin)
+		for k in 3:
+			var off := Vector3(r.randf_range(-0.7, 0.7), r.randf_range(-0.3, 0.4), r.randf_range(-0.7, 0.7))
+			var rr := yaricap * r.randf_range(0.45, 0.58)
+			ic_mm.set_instance_transform(ii, Transform3D(Basis.IDENTITY.scaled(rr), merkez + off))
+			ic_mm.set_instance_color(ii, Color(0.42 + ton, 0.46 + ton, 0.4))
+			ii += 1
+		# Yaprak kartları: elipsoidin kabuğuna yakın, dışa bakan, rastgele dönük
+		for k in KART:
+			var yon := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
+			var p := merkez + yon * yaricap * r.randf_range(0.6, 1.0)
+			var bak := (yon + Vector3(r.randf_range(-0.5, 0.5), r.randf_range(-0.3, 0.6), r.randf_range(-0.5, 0.5))).normalized()
+			var yukari := Vector3.UP if absf(bak.y) < 0.95 else Vector3.RIGHT
+			var b := Basis.looking_at(-bak, yukari).rotated(bak, r.randf() * TAU)
+			var olc := r.randf_range(1.3, 2.0)
+			kart_mm.set_instance_transform(ki, Transform3D(b.scaled(Vector3(olc, olc, olc)), p))
+			var acik := clampf(0.55 + yon.y * 0.25 + r.randf_range(-0.08, 0.08), 0.3, 1.0)
+			kart_mm.set_instance_color(ki, Color(acik + ton, acik + ton * 0.5, acik * 0.9))
+			ki += 1
+	for mm in [govde_mm, ic_mm, kart_mm]:
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		world.add_child(mmi)
+
+
+## Yaprak kartı malzemesi: kodla çizilmiş 128×128 yaprak kümesi (alfa kesme, iki yüzlü, hafif ışık geçirgen).
+func _yaprak_kart_mat() -> StandardMaterial3D:
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	var renkler := [Color(0.16, 0.28, 0.08), Color(0.22, 0.36, 0.1), Color(0.3, 0.44, 0.14), Color(0.38, 0.5, 0.18)]
+	for k in 90:
+		# Kümenin içinde kalan yaprak: merkezden uzaklaştıkça seyrek
+		var a := r.randf() * TAU
+		var uz := sqrt(r.randf()) * n * 0.42
+		var c := Vector2(n / 2.0, n / 2.0) + Vector2(cos(a), sin(a)) * uz
+		var ac := r.randf() * TAU
+		var L := r.randf_range(7.0, 12.0)
+		var W := L * 0.42
+		var renk: Color = renkler[r.randi() % renkler.size()]
+		var ax := Vector2(cos(ac), sin(ac))
+		var ay := Vector2(-ax.y, ax.x)
+		for y in range(int(c.y - L), int(c.y + L) + 1):
+			for x in range(int(c.x - L), int(c.x + L) + 1):
+				if x < 0 or y < 0 or x >= n or y >= n:
+					continue
+				var d := Vector2(x, y) - c
+				var u := d.dot(ax) / L
+				var v := d.dot(ay) / W
+				if u * u + v * v <= 1.0:
+					var golge := 1.0 - 0.25 * absf(v)
+					img.set_pixel(x, y, Color(renk.r * golge, renk.g * golge, renk.b * golge, 1.0))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.85
+	m.backlight_enabled = true
+	m.backlight = Color(0.22, 0.3, 0.1)
+	return m
 
 
 ## Yaprak dokusu: gürültüden üretilmiş koyu-açık yeşil benekler, yaprak gibi pürüzlü normal.
@@ -634,6 +737,7 @@ func _yaprak_mat() -> StandardMaterial3D:
 	m.normal_scale = 1.4
 	m.roughness = 0.9
 	m.uv1_scale = Vector3(3, 2, 1)
+	m.vertex_color_use_as_albedo = true
 	return m
 
 

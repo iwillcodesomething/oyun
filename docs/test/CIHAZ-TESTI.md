@@ -30,7 +30,7 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 2. Bina çökerken ve toz bulutunun içindeyken FPS 40'ın altına uzun süre düşmüyor.
 3. Üç tur arka arkaya oyna: telefon ılık olabilir, rahatsız edecek kadar ısınmamalı; FPS ilk tura göre çok düşmemeli.
 4. Oyun FPS düşerse kendiliğinden düşük grafiğe geçer (gölge basit, glow kapalı, çözünürlük %70). Bu olduysa yaz.
-5. Bir tur sonunda pil yüzdesindeki düşüşü not et (yaklaşık bir sayı yeter).
+5. Tur bitince MENÜ → ÖLÇÜMÜ KOPYALA, sonra sohbete yapıştır. FPS, takılmalar, pil ve ısı bu metinde (1.0.1 ve sonrası).
 
 ## E · Görüntü
 1. Görüntü bulanık mı? (3B sahne ekranın yaklaşık üçte ikisi çözünürlükte çizilir; bulanıksa artırılabilir.)

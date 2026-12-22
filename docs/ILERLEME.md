@@ -250,6 +250,15 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### M1.1 BEKLEME DÖNEMİ (2026-12-22)
+- Yol haritası: `docs/YOL-HARITASI-MEYDAN.md` (M1.0 cihaz kapısı → V6 yayın hazırlığı; hedef, çıktı, kabul, tahmini süre).
+- Ölçüm kaydı (`meydan_olcum.gd`): kare süresi p50/p95/p99, %1 en düşük FPS, düşük grafiğe geçiş, pil ve ısı (Android API, masaüstünde "-"). MENÜ → ÖLÇÜMÜ KOPYALA panoya kısa metin koyar. Pil/ısı okuması gerçek telefonda doğrulanmadı.
+- Dinamik çözünürlük: 1 sn ortalama GPU süresi > 13 ms ya da kare > 18 ms → %10 düşür; GPU < 9 ms → %10 artır; aralık %60 … ekranın gerçek çözünürlüğü (en çok %150; düşük grafikte %100). GPU süresi ölçülemezse dokunmaz.
+- Görünüm: ağaç taçları kodla çizilmiş yaprak kartlarıyla (alfa kesme, 3 MultiMesh: gövde+dal, iç taç, kartlar); uzak bloklara vitrin, tente, kat silmesi ve malzeme başına tek ağ; tank boyası soluk haki. Önce/sonra: `/mnt/project-files/meydan-m11/`.
+- Çizim (Mobile, yazılım çizici): açılış 448 + 645 gölge; çöküşte 1001 + 1070; çöküş sonrası 863 + 818 (kabul ≤ 903 / ≤ 840 ✓).
+- Sürüm: `v*` etiketi kalıcı anahtar sırları yoksa reddedilir (`docs/SURUM-ANAHTARI.md`). Test derlemeleri 1.0.1, sabit test anahtarı, 1.0.0'ın üstüne kurulur.
+- Bu oturumda Poly Haven API'sine ağ izni yoktu; görünüm iyileştirmeleri kodla ve depodaki CC0 dokularla yapıldı.
+
 ### SÜRÜM HAZIRLIĞI VE MOBİL İNCELEME (2026-12-19)
 - Ayarlar: hedef SDK 36 / en düşük 24 doğru. FPS kilidi yoktu (S25+ 120 Hz): `application/run/max_fps=60`. Meydan APK'sında internet ve ağ izinleri kapalı (yalnız bildirim izni kalıyor). Meydan simgesi (`assets/meydan/simge.svg`), sürüm 1.0.0, sürüm kodu = derleme numarası.
 - Joystick: kamera tankı izledikçe joystick'in "sağ" yönü de dönüyordu; yana basılı tutunca tank 4 m yarıçaplı sonsuz daire çiziyordu. Artık basılıyken yön çerçevesi ve kamera yönü sabit, bırakınca kamera tankın arkasına geçer. `kontrol_tank.gd` yana sürüşte dönüşü ölçer (eski kod 2 sn'de 1,88 rad).

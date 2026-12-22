@@ -35,9 +35,10 @@ static func kur() -> Node3D:
 
 
 static func _boya() -> Material:
-	var m: ORMMaterial3D = MeydanVarlik.mat("green_metal_rust", 0.55, true, Color(0.72, 0.7, 0.54)).duplicate()
-	m.metallic = 0.3
-	m.roughness = 0.6
+	# M1.1: canlı yeşil yerine soluk haki/zeytin boya, daha mat (oyuncak görüntüsünü azaltır)
+	var m: ORMMaterial3D = MeydanVarlik.mat("green_metal_rust", 0.55, true, Color(0.58, 0.56, 0.44)).duplicate()
+	m.metallic = 0.22
+	m.roughness = 0.74
 	return m
 
 
