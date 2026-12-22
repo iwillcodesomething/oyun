@@ -52,6 +52,8 @@ func _process(_d: float) -> bool:
 			if hud and hud.get("kart_acik"):
 				if int(m.get("puan")) <= 0:
 					hatalar.append("tur %d atışa rağmen hasar sıfır" % tur)
+				if int(m.get("cokus_sayisi")) < 1:
+					hatalar.append("tur %d ilk atıştan sonra bina çökmedi (V5: ilk 30 sn'de ilk bina)" % tur)
 				hud.set("_kart_t", 1.0)
 				if tur >= 3:
 					return _bitir()

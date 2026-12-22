@@ -206,6 +206,14 @@ func _build() -> void:
 	get_tree().create_timer(4.0, false).timeout.connect(func():
 		if hud and not hedef_yikildi and not tur_bitti:
 			hud.manset("GÜNÜN HEDEFİ: %s · Yıkarsan +₺%s" % [hedef, MeydanHud.para(HEDEF_ODUL)]))
+	titresim_acik = bool(_save_get("meydan_titresim", true))
+	ses_duzeyi = clampi(int(_save_get("meydan_ses", 2)), 0, 2)
+	AudioServer.set_bus_volume_db(0, SES_DB[ses_duzeyi])
+	AudioServer.set_bus_mute(0, ses_duzeyi == 0)
+	# V5 · İlk atış ipucu: 9 sn içinde ateş edilmediyse
+	get_tree().create_timer(9.0, false).timeout.connect(func():
+		if hud and atis_sayisi == 0 and not tur_bitti:
+			hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, belediyeyi yık"))
 	his_acik = bool(_save_get("meydan_his", false))
 	_grafik_secildi = _save_get("meydan_dusuk", null) != null
 	grafik_ayarla(bool(_save_get("meydan_dusuk", false)), false)
@@ -245,6 +253,9 @@ func _dunya_kur() -> void:
 	cam.current = true
 	_cam_yaw = tank.rotation.y
 	_kamera(1.0)
+	# V5 · Açılış anı: kamera meydanın üstünden tankın arkasına süzülür (~1,5 sn; oyuncu hemen oynayabilir).
+	cam.global_position = tank.global_position + Vector3(10, 42, 48)
+	cam.look_at(tank.global_position + Vector3(0, 0, -30), Vector3.UP)
 	_nisan_halka = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 0.55
@@ -852,6 +863,32 @@ func su_sicrat(p: Vector3) -> void:
 
 func sars(miktar: float) -> void:
 	_trauma = minf(1.0, _trauma + miktar)
+	titret(int(60 + miktar * 120))
+
+
+## V5 · Titreşim (Android; MENÜ'den kapatılabilir) ve ses düzeyi (AÇIK / YARIM / KAPALI).
+const SES_DB := [-80.0, -9.0, 0.0]
+const SES_ADI := ["KAPALI", "YARIM", "AÇIK"]
+var titresim_acik := true
+var ses_duzeyi := 2
+
+
+func titret(ms: int) -> void:
+	if titresim_acik and OS.has_feature("mobile"):
+		Input.vibrate_handheld(clampi(ms, 10, 300), 0.6)
+
+
+func ses_ayarla(d: int) -> void:
+	ses_duzeyi = posmod(d, 3)
+	AudioServer.set_bus_volume_db(0, SES_DB[ses_duzeyi])
+	AudioServer.set_bus_mute(0, ses_duzeyi == 0)
+	_save_set("meydan_ses", ses_duzeyi)
+
+
+func titresim_ayarla(acik: bool) -> void:
+	titresim_acik = acik
+	_save_set("meydan_titresim", acik)
+	titret(40)
 
 
 func _heykel() -> void:
@@ -1158,7 +1195,8 @@ func _kamera(delta: float) -> void:
 	var chit := world.get_world_3d().direct_space_state.intersect_ray(cq)
 	if not chit.is_empty():
 		hedef = (chit["position"] as Vector3) + (cikis - hedef).normalized() * 1.2
-	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * 5.0)) if delta < 1.0 else hedef
+	var hiz := 1.8 if _t < 1.6 else 5.0   # açılışta yavaş süzülüş
+	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * hiz)) if delta < 1.0 else hedef
 	var bak := tank.global_position - geri * 24.0 + Vector3(0, 1.5, 0)
 	cam.look_at(bak, Vector3.UP)
 	if his_acik and _trauma > 0.0:
@@ -1205,6 +1243,7 @@ func ates_bas() -> void:
 	if tank.ates():
 		atis_sayisi += 1
 		ses("ates", tank.global_position, -2.0)
+		titret(25)
 		_trauma = maxf(_trauma, 0.25)
 		_namlu_alevi(tank.namlu_ucu.global_position)
 
@@ -1809,6 +1848,7 @@ func puan_ekle(p: int, konum: Vector3) -> void:
 
 
 func mansette(ad: String) -> void:
+	titret(140)
 	if not cokenler.has(ad):
 		cokenler.append(ad)
 	if ad == hedef and not hedef_yikildi and not tur_bitti:
@@ -1936,7 +1976,7 @@ func ses(ad: String, p: Vector3, db := 0.0) -> void:
 	var uz := 0.0
 	if cam and p != Vector3.INF:
 		uz = cam.global_position.distance_to(p)
-	var vol := db - 20.0 * log(maxf(1.0, uz / 14.0)) / log(10.0)
+	var vol := clampf(db - 20.0 * log(maxf(1.0, uz / 14.0)) / log(10.0), -30.0, 3.0)
 	for ap in _audio:
 		var a := ap as AudioStreamPlayer
 		if not a.playing:

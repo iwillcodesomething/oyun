@@ -250,6 +250,13 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - [x] Mobile renderer + OpenGL yedeği
 - [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
 
+### V5 CİLA, SES, İLK 30 SANİYE (2026-12-22)
+- Açılış: kamera meydanın üstünden tankın arkasına ~1,5 sn'de süzülür; oyuncu hemen oynayabilir.
+- İlk atış ipucu: 9 sn içinde ateş edilmediyse manşet ("Sağ alttaki ATEŞ'e dokun"). Tur kontrolü artık her turda ilk atıştan sonra en az bir binanın çöktüğünü de doğrular (kabul: ilk 30 sn'de ilk bina).
+- Ses: MENÜ'de SES AÇIK / YARIM / KAPALI (ana ses yolu), ses düzeyi −30…+3 dB arasında sınırlı (uzak sesler kaybolmaz, yakın patlama kulak tırmalamaz).
+- Titreşim (Android): atışta kısa, bina çöküşünde ve su kulesi düşüşünde uzun; MENÜ'den kapatılır. Dışa aktarmada titreşim izni açıldı (internet izni yine yok).
+- Telefonda doğrulanmadı: ses dengesi ve titreşim hissi.
+
 ### V4 SADE KALICI İLERLEME (2026-12-22)
 - `meydan_ilerleme.gd`: toplam hasar, tur sayısı, toplam çöküş (Save ayarları; kayıt dosyası yedekli yazılır). Toplam hasarla tank boyaları açılır: HAKİ (başta), ÇÖL ₺10 milyon, GECE ₺25 milyon, KIŞ ₺50 milyon, BELEDİYE KIRMIZISI ₺100 milyon. Bir tur ₺3–6 milyon getirdiği için ilk yeni boya 2–3 turda gelir.
 - Tur sonu kartı: yeni boya açıldıysa "YENİ TANK BOYASI", yoksa toplam ve sıradaki boyaya kalan. MENÜ: TANK BOYASI (açık boyalar arasında döner), İLERLEMEYİ SIFIRLA (iki dokunuşla onay).

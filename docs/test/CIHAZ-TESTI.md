@@ -17,6 +17,8 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 5. Sürerken aynı anda ATEŞ'e basabiliyorsun (iki parmak birlikte çalışıyor).
 6. Üstteki puan alanına dokununca menü açılıyor; menü kapanınca kontroller yine çalışıyor.
 
+7. MENÜ'de SES (AÇIK/YARIM/KAPALI) ve TİTREŞİM düğmeleri çalışıyor; atışta kısa, çöküşte uzun titreşim var.
+
 ## C · Oynanış
 1. İlk atış BELEDİYE'yi vuruyor; bina büyük parçalar hâlinde çöküyor, enkaz yere yığılıyor.
 2. Tank enkazın içine girebiliyor, parçaları itiyor; hiç havaya fırlamıyor, yere batmıyor.
