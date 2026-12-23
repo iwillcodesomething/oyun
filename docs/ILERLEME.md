@@ -254,6 +254,8 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Çizim yükü: 0,9 m'den küçük eşyalar (meyve, kasa, saksı) gölge çizmez; çarşıda tezgâhlar tek kat kasa ve yarı meyve. Çöküş sonrası ölçüm (`tests/olc_cizim.gd`, Mobile): MEYDAN 870 çizim / 631 gölge, ÇARŞI 832 / 731 (hedef ≤903 / ≤840; önce gölge 818 / 1370).
 - Boyut: küçük eşya dokuları 512 piksele indirildi (ekranda 60–150 piksel yer kaplıyorlar), başka modüllerin 3B varlıkları ve kullanılmayan iki model Meydan paketine girmiyor. Oyun paketi 155 MB → 93 MB. Paket denetimi aynı filtreyle dünyayı kuruyor.
 - `tests/olc_cizim.gd -- ÇARŞI` ile mekân seçilerek ölçülebilir.
+- Duraklatma: menü açıkken tur süresi akmıyor (önceden boya/ses değiştirirken saniye gidiyordu). Uygulama arka plana gidince ya da bildirim perdesi inince menü kendiliğinden açılıyor. `kontrol_tur.gd` her turda bunu doğruluyor.
+- Bellek (masaüstü ölçümü, 540×1170): açılışta RAM 132 MB, görüntü belleği 283 MB; bütün binalar çöktükten sonra 151 / 274 MB. Sızıntı yok, S25+ için sorun değil.
 - Açılış: dünya kurulumunun yarısı parça çarpışma şekillerinin "basitleştirilmesine" gidiyordu (1,4 sn) ve basitleştirme nokta sayısını artırıyordu (ort. 15 → 28). Basitleştirme kaldırıldı: ilk kare bu makinede 3,9 sn → 2,4 sn.
 
 ### V3b İKİNCİ MEKÂN: ÇARŞI (2026-12-23)

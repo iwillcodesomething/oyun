@@ -38,8 +38,23 @@ func _process(_d: float) -> bool:
 			if String(m.get("hedef")) == "":
 				hatalar.append("tur %d günün hedefi yok" % tur)
 			m.call("ates_bas")
-			asama = "bitir"
-			bekle = 90
+			asama = "duraklat"
+			bekle = 120
+		"duraklat":
+			# Uygulama arka plana gidince menü açılır, menü açıkken süre akmaz.
+			var hud0 = m.get("hud")
+			if bekle == 120:
+				m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+				if not hud0.get("menu_acik"):
+					hatalar.append("tur %d arka plana gidince menü açılmadı" % tur)
+				m.set_meta("_kalan", float(m.get("time_left")))
+			bekle -= 1
+			if bekle == 0:
+				if absf(float(m.get("time_left")) - float(m.get_meta("_kalan"))) > 0.001:
+					hatalar.append("tur %d menü açıkken süre aktı" % tur)
+				hud0.set("menu_acik", false)
+				asama = "bitir"
+				bekle = 90
 		"bitir":
 			bekle -= 1
 			if bekle == 0:

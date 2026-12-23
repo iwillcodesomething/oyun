@@ -153,10 +153,24 @@ func _ready() -> void:
 
 
 func _on_step(_tick: int, _actions: int) -> void:
+	if duraklatildi():
+		return   # menü açıkken tur süresi akmaz
 	_ticks += 1
 	time_left = maxf(0.0, (_duration_ticks - _ticks) / 60.0)
 	if _ticks >= _duration_ticks:
 		finish()
+
+
+## Menü açıkken tur duraklar (süre akmaz). Uygulama arka plana gidince ya da bildirim perdesi
+## inince menü kendiliğinden açılır: oyuncu döndüğünde kaldığı saniyeden devam eder.
+func duraklatildi() -> bool:
+	return hud != null and hud.menu_acik and not tur_bitti
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if hud != null and not tur_bitti and not hud.kart_acik:
+			hud.menu_acik = true
 
 
 func produce_score() -> Dictionary:

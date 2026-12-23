@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.2 (sürüm adayı, 2026-12-23)
+## 1.5.3 (sürüm adayı, 2026-12-23)
+- Menü açıkken tur süresi durur; telefon arka plana alınınca oyun kendiliğinden duraklar.
+
+## 1.5.2 (2026-12-23)
 - Oyun daha hızlı açılıyor.
 
 ## 1.5.1 (2026-12-23)
