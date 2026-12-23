@@ -265,6 +265,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Kamera: köşe dönüşlerinde yumuşatma sırasında kamera duvarın arkasına kalıp tankı birkaç kare gizliyordu (20–33 kare). Artık kamera konumu her karede tanktan ışınla denetleniyor ve gerekirse beklemeden öne alınıyor: 0–1 kare. Sürüş kontrolü ≥10 kareyi başarısız sayıyor.
 - Takılmalar (işlemci, başsız ölçüm): kare ortalaması 3–4 ms, ama en uzun kare 147 ms'ti. Üç neden bulundu ve giderildi: (1) ilk araba ya da heykel patlarken kırık modeli o an hazırlanıyordu (~140 ms), artık açılışta hazırlanıyor; (2) geniş patlamada tek karede 250+ fizik parçası kuruluyordu, artık en yakın 8 panel parçalanıyor, kalanlar tek blok düşüyor; (3) çöküşte 60 blok tek karede kuruluyordu, artık karede 12. Sonuç: en uzun kare 35 ms (meydan) / 30 ms (çarşı), p99 15–20 ms.
 - Sürüş botu ağaca takılınca 1 sn yana sapıyor (oyuncu gibi); 6 sn ilerleyemezse takıldı sayılıyor.
+- Çöküş sürerken YENİDEN KUR ya da MEKÂN: önceden ~270 "silinmiş nesne" hatası basılıyordu (zamanlayıcı ve ara geçiş geri çağrıları silinmiş blokları yakalıyordu). Artık geri çağrılar nesneyi kimlikle buluyor ya da nesneyle birlikte bitiyor: 0 hata. `tests/kontrol_yeniden.gd` test.sh içinde.
 - Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 

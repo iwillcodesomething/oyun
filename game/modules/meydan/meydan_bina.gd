@@ -797,16 +797,19 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	var dis: Vector3 = rb.global_basis.z
 	var gecikme := 0.05 + sira_min * 0.035 + randf() * 0.06
 	var yakin := clampf(1.0 - rb.global_position.distance_to(kaynak) / 18.0, 0.0, 1.0)
+	# Gövde kimlikle yakalanır: dünya yeniden kurulursa (YENİDEN KUR, mekân) silinmiş nesne yakalanmış olmaz.
+	var rb_id := rb.get_instance_id()
 	mod.get_tree().create_timer(gecikme, false).timeout.connect(func():
-		if not is_instance_valid(rb):
+		var g := instance_from_id(rb_id) as RigidBody3D
+		if g == null or not is_instance_valid(g):
 			return
-		rb.freeze = false
+		g.freeze = false
 		# Kontrollü yıkım gibi: cephe büyük ölçüde dikine çöker, bloklar az döner ve tozun içine gömülür.
-		rb.linear_velocity = dis * randf_range(0.3, 1.2 + 5.0 * yakin) + Vector3(0, -5.5 + 4.0 * yakin, 0)
-		rb.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7
+		g.linear_velocity = dis * randf_range(0.3, 1.2 + 5.0 * yakin) + Vector3(0, -5.5 + 4.0 * yakin, 0)
+		g.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7
 		# Ön cephe bloklarının bir kısmı düşerken düzensiz beton parçalarına ayrılır: düz levha gibi inmez.
 		if parcalanacak:
-			mod.get_tree().create_timer(randf_range(0.1, 0.32), false).timeout.connect(_blok_parcala.bind(rb, idx, yereller, kaynak)))
+			mod.get_tree().create_timer(randf_range(0.1, 0.32), false).timeout.connect(_blok_parcala.bind(g, idx, yereller, kaynak)))
 	mod.parca_ekle(rb)
 
 

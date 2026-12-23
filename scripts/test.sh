@@ -31,4 +31,9 @@ TD=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/surus_bot.gd -- MEYDAN enkaz < /dev/null 2>&1 | grep -E "^SÜRÜŞ MEYDAN|SÜRÜŞ .*TAKILDI|SCRIPT ERROR"
 TS=${PIPESTATUS[0]}
 [ "$TS" -eq 0 ] || echo "SÜRÜŞ KONTROL BAŞARISIZ (çıkış $TS)"
-exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 || TS != 0 ))
+# Çöküş sürerken dünya yeniden kurulur: silinmiş nesneye geri çağrı hatası olmamalı.
+YO=$(timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_yeniden.gd < /dev/null 2>&1)
+YH=$(echo "$YO" | grep -cE "was freed|freed object|SCRIPT ERROR")
+echo "$YO" | grep -E "YENİDEN KONTROL"
+if [ "$YH" -eq 0 ]; then echo "YENİDEN KONTROL GEÇTİ"; else echo "YENİDEN KONTROL BAŞARISIZ ($YH hata satırı)"; fi
+exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 || TS != 0 || YH != 0 ))

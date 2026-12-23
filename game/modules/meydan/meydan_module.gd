@@ -1668,7 +1668,7 @@ func dosemeyi_dusur(m: Node3D, gecikme: float) -> void:
 	if m is MeshInstance3D and (m as MeshInstance3D).mesh is BoxMesh and ((m as MeshInstance3D).mesh as BoxMesh).size.z < 0.5:
 		hedef = -h            # arka duvar
 	var sure := sqrt(2.0 * maxf(0.5, h - hedef) / 9.8) * 1.15
-	var tw := create_tween()
+	var tw := m.create_tween()   # döşemeyle birlikte biter: dünya yeniden kurulunca silinmiş nesneye geri çağrı olmaz
 	tw.tween_interval(gecikme)
 	tw.tween_property(m, "position:y", hedef, sure).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(m, "rotation", Vector3(randf_range(-0.12, 0.12), m.rotation.y, randf_range(-0.12, 0.12)), sure)
@@ -1861,11 +1861,15 @@ func _ates_birak(p: Vector3, sure: float) -> void:
 	d.scale_amount_curve = _egri([Vector2(0, 0.4), Vector2(1, 2.2)])
 	d.color_ramp = _renk_rampasi([Color(0.2, 0.19, 0.18, 0.0), Color(0.2, 0.19, 0.18, 0.6), Color(0.35, 0.34, 0.33, 0)], [0.0, 0.15, 1.0])
 	_efekt_ekle(d, p + Vector3(0, 1.0, 0), sure + 4.0)
+	var f_id := f.get_instance_id()
+	var d_id := d.get_instance_id()
 	var tw := create_tween()
 	tw.tween_interval(sure)
 	tw.tween_callback(func():
-		if is_instance_valid(f): f.emitting = false
-		if is_instance_valid(d): d.emitting = false)
+		for id in [f_id, d_id]:
+			var cc := instance_from_id(id)
+			if cc != null and is_instance_valid(cc):
+				cc.set("emitting", false))
 
 
 func cam_kir(p: Vector3) -> void:

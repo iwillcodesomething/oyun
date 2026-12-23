@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.13 (sürüm adayı, 2026-12-23)
+## 1.5.14 (sürüm adayı, 2026-12-23)
+- Yıkım sürerken YENİDEN KUR ya da mekân değiştirmek arka planda hata üretmiyor.
+
+## 1.5.13 (2026-12-23)
 - Bina çökerken ve araba patlarken yaşanan anlık takılmalar giderildi.
 
 ## 1.5.12 (2026-12-23)
