@@ -7,6 +7,7 @@ extends Node3D
 
 const P := 1.5                 # panel kenarı (m)
 const KALINLIK := 0.3
+var ritim := 0                 # cephe pencere ritmi (pencere_mi)
 const BLOK_KARE := 12          # çöküşte bir karede kurulan en fazla blok
 const PARCALI_SINIR := 8      # bir patlamada küçük parçalara ayrılan en fazla panel
 const SIRA_KAT := 2            # kat başına panel sırası (kat yüksekliği 3 m)
@@ -56,6 +57,8 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 	var W := genis * P
 	var D := derin * P
 	var satir := kat * SIRA_KAT
+	# Cephe ritmi binadan binaya değişir (kopya cephe görünümü kırılsın): 0 tek-boş, 1 sık, 2 ikili-boşluk.
+	ritim = posmod(hash(ad) + genis * 3 + kat, 3)
 	# yan: 0 ön (+Z), 1 sol (-X), 2 sağ (+X). Panel yerel: X genişlik, Y yükseklik, Z kalınlık (dışa +Z)
 	for yan in 3:
 		var n := genis if yan == 0 else derin
@@ -63,9 +66,9 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 			for sira in satir:
 				var tip := "duvar"
 				# Kat başına tek pencere sırası (3 m kat, üst panel): cephe 1,5 m'lik kule ızgarası gibi okunmasın.
-				if sira >= 1 and sira % 2 == 1 and sut % 2 == (1 if yan == 0 else 0):
+				if sira >= 1 and sira % 2 == 1 and pencere_mi(ritim, sut, yan, n):
 					tip = "pencere"
-				if sira == 0 and yan == 0 and sut % 3 == 1:
+				if sira == 0 and yan == 0 and sut % (2 if ritim == 1 else 3) == 1:
 					tip = "kepenk"
 				var x := -W / 2.0 + P * (sut + 0.5)
 				var y := P * (sira + 0.5)
@@ -78,6 +81,18 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 					"xf": xf, "canli": true, "mm": -1, "cs": null})
 	_cizimleri_kur()
 	_ic_kur(W, D, satir)
+
+
+## Pencere ritmi. 0: bir pencere bir duvar (eski); 1: her sütun pencere (yeni apartman); 2: iki pencere bir duvar.
+## Yan cephelerde 0 ve 2 kaydırılır, köşe sütunları (2'de) dolu kalır.
+static func pencere_mi(p_ritim: int, sut: int, yan: int, n: int) -> bool:
+	match p_ritim:
+		1:
+			return sut > 0 and sut < n - 1 or n <= 2
+		2:
+			return posmod(sut + (0 if yan == 0 else 1), 3) != 0 and sut > 0 and sut < n - 1
+		_:
+			return sut % 2 == (1 if yan == 0 else 0)
 
 
 func _panel_lib(h: Dictionary) -> Dictionary:
@@ -188,7 +203,13 @@ func _susleri_kur() -> void:
 	for sut in genis:
 		if sut % 2 == 1 and r.randf() < 0.45:
 			balkon_sut[sut] = true
-	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": [], "panjur": [], "klima": [], "kose": []}
+	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": [], "panjur": [], "klima": [], "kose": [], "cikma": []}
+	# Cumba (çıkma): bazı binalarda ön cephenin ortasında 2. kattan yukarı dışa taşan kapalı balkon.
+	var cikma_sut := {}
+	if kat >= 4 and genis >= 6 and ritim != 1 and not ad in ["BELEDİYE", "BEDESTEN"] and r.randf() < 0.6:   # pankart/saat önünü kapatmasın
+		var orta := genis / 2
+		for c in [orta - 1, orta]:
+			cikma_sut[c] = true
 	var renkler: Array = []
 	var panjur_renk: Array = []
 	var pr: Color = [Color(0.27, 0.42, 0.3), Color(0.45, 0.29, 0.17), Color(0.32, 0.4, 0.48), Color(0.62, 0.55, 0.42)][r.randi() % 4]
@@ -203,9 +224,12 @@ func _susleri_kur() -> void:
 			liste["bant"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
 		if sira == 0:
 			liste["kaide"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
-		if h["tip"] == "pencere" and h["yan"] == 0 and sira >= 3 and balkon_sut.has(h["sut"]):
+		var cumbada: bool = h["yan"] == 0 and cikma_sut.has(h["sut"]) and sira >= 3 and sira % 2 == 1
+		if cumbada:
+			liste["cikma"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])   # kat ortası
+		if not cumbada and h["tip"] == "pencere" and h["yan"] == 0 and sira >= 3 and balkon_sut.has(h["sut"]):
 			liste["balkon"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
-		if h["tip"] == "pencere" and r.randf() < panjur_oran:
+		if h["tip"] == "pencere" and not cumbada and r.randf() < panjur_oran:
 			liste["panjur"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0 + 0.05, dis))])
 			panjur_renk.append(pr.lerp(Color(0.8, 0.78, 0.72), r.randf() * 0.25).darkened(r.randf() * 0.15))
 		if h["tip"] == "duvar" and sira >= 2 and r.randf() < 0.1:

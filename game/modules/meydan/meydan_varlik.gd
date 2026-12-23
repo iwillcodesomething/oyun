@@ -59,6 +59,22 @@ static func sus_mesh(tur: String, duvar := Color.WHITE) -> ArrayMesh:
 				for b in 4:
 					k.append([Vector3(0.022, 0.9, 0.022), Vector3(yan, 0.58, 0.12 + b * 0.2)])
 			_kutular(am, k, dm)
+		"cikma":
+			# Cumba: bir kat yüksekliğinde (3 m) dışa 0,75 m taşan kutu; önünde pencere, altında konsol.
+			# Yerel: kat ortası (üst panelin alt kenarı), dış yüz z=0. Komşu sütunla birleşip tek cumba görünür.
+			var g := mat("painted_plaster_wall", 0.8, true, duvar.lightened(0.12))
+			_kutular(am, [[Vector3(1.52, 2.7, 0.75), Vector3(0, 0.05, 0.375)], [Vector3(1.6, 0.16, 0.85), Vector3(0, -1.38, 0.42)],
+				[Vector3(1.6, 0.12, 0.85), Vector3(0, 1.44, 0.42)]], g)
+			var cs := SurfaceTool.new()
+			cs.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var q := BoxMesh.new()
+			q.size = Vector3(1.0, 1.2, 0.02)
+			cs.append_from(q, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0.76)))
+			cs.commit(am)
+			am.surface_set_material(am.get_surface_count() - 1, _cumba_cam())
+			_kutular(am, [[Vector3(1.12, 0.08, 0.06), Vector3(0, 0.89, 0.77)], [Vector3(1.12, 0.1, 0.12), Vector3(0, -0.39, 0.79)],
+				[Vector3(0.07, 1.3, 0.06), Vector3(-0.53, 0.25, 0.77)], [Vector3(0.07, 1.3, 0.06), Vector3(0.53, 0.25, 0.77)],
+				[Vector3(0.05, 1.2, 0.05), Vector3(0, 0.25, 0.78)]], tas)
 		"tente":
 			var tm: ORMMaterial3D = mat("fabric_pattern_05", 1.2, true).duplicate()
 			tm.vertex_color_use_as_albedo = true
@@ -156,6 +172,18 @@ static func _kutular(am: ArrayMesh, kutular: Array, m: Material) -> void:
 	# Normaller ilkel kutudan gelir: generate_normals köşeleri yumuşatıp gölgeyi lekeli yapıyordu.
 	st.commit(am)
 	am.surface_set_material(am.get_surface_count() - 1, m)
+
+
+static func _cumba_cam() -> StandardMaterial3D:
+	if _mat.has("cumba_cam"):
+		return _mat["cumba_cam"]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.3, 0.36, 0.42)   # gökyüzünü yansıtan cam: koyu delik gibi görünmesin
+	m.roughness = 0.08
+	m.metallic = 0.35
+	m.metallic_specular = 1.0
+	_mat["cumba_cam"] = m
+	return m
 
 
 static func cam_mat() -> StandardMaterial3D:
