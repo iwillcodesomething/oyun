@@ -13,7 +13,8 @@ var son_iyilesme := 0
 var sonuc := PackedStringArray()
 var takilan := 0
 var enkaz := false
-var ic_ice := 0   # tankla iç içe geçen yaya karesi
+var ic_ice := 0
+var kapali := 0   # kamera ile tank arasında bina olan kare   # tankla iç içe geçen yaya karesi
 
 
 func _initialize() -> void:
@@ -61,7 +62,7 @@ func _process(_d: float) -> bool:
 		if i >= noktalar.size():
 			for s in sonuc:
 				print("SÜRÜŞ  " + s)
-			print("SÜRÜŞ %s%s · %d noktadan %d takıldı · tankla iç içe yaya karesi %d" % [m.mekan, " (enkaz)" if enkaz else "", noktalar.size(), takilan, ic_ice])
+			print("SÜRÜŞ %s%s · %d noktadan %d takıldı · tankla iç içe yaya karesi %d · kameranın önü binayla kapalı kare %d" % [m.mekan, " (enkaz)" if enkaz else "", noktalar.size(), takilan, ic_ice, kapali])
 			quit(0 if takilan == 0 and ic_ice < 10 else 1)
 			return true
 		return false
@@ -69,6 +70,11 @@ func _process(_d: float) -> bool:
 		var n := ins as Node3D
 		if n.get("durum") != "yerde" and Vector2(n.global_position.x - tp.x, n.global_position.z - tp.z).length() < 1.6:
 			ic_ice += 1
+	var cq := PhysicsRayQueryParameters3D.create(m.cam.global_position, tp + Vector3(0, 1.5, 0), MeydanModule.KATMAN_DUNYA)
+	cq.exclude = [m.tank.get_rid()]
+	var ch := m.world.get_world_3d().direct_space_state.intersect_ray(cq)
+	if not ch.is_empty() and (ch["collider"] as Object).has_meta("bina"):
+		kapali += 1
 	var yon := d.normalized()
 	var yaw: float = m._joy_yaw if m._joy_aktif else m._cam_yaw
 	var ileri := Vector3(-sin(yaw), 0, -cos(yaw))

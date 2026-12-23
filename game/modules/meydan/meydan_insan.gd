@@ -116,10 +116,15 @@ func _process(delta: float) -> void:
 	# Binalar |x| ≥ 34 ve |z| ≥ 34'te başlar: yaya kaçarken duvarın içine girmesin.
 	np.x = clampf(np.x, -SINIR, SINIR)
 	np.z = clampf(np.z, -SINIR, SINIR)
-	if np.x == global_position.x + v.x * delta and np.z == global_position.z + v.z * delta:
-		global_position = np
-	else:
-		global_position = np
-		_kac_yon = -_kac_yon
+	global_position = np
+	# Sınıra dayanınca geri dönmez (tankın üstüne koşardı): sınır boyunca kayar.
+	if absf(np.x) >= SINIR and durum == "kac":
+		_kac_yon.x = 0.0
+	if absf(np.z) >= SINIR and durum == "kac":
+		_kac_yon.z = 0.0
+	if durum == "kac":
+		if _kac_yon.length() < 0.1:
+			_kac_yon = Vector3(-np.x, 0, -np.z)   # köşeye sıkıştı: meydanın ortasına doğru
+		_kac_yon = _kac_yon.normalized()
 	if v.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(v.x, v.z), minf(1.0, delta * 8.0))

@@ -261,7 +261,8 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Yayalar kaçarken binaların içine giriyordu (sınır ±40 idi, binalar ±34'te başlıyor); sınır ±32. "Ölçümü kopyala" metni artık mekânı, günün hedefinin ve DÜMDÜZ'ün kaçıncı saniyede olduğunu da yazıyor (K1 ve tur süresi kararı için).
 - Simge: uyarlanabilir Android simgesi (ön katman çizim, arka katman gazete kâğıdı ve kırmızı bant). Yuvarlak ve yuvarlatılmış kare maskelerde kesilmiyor; Samsung ana ekranında beyaz çerçeve içinde küçük kalmaz. Kaynaklar `assets/meydan/simge_*.svg`, PNG'ler `tests/simge_uret.gd` ile üretilir.
 - Güvenli alan: üst şerit (hasar, süre, menü) ve alttaki joystick/ATEŞ telefonun güvenli alanına göre kayar (ön kamera deliği, hareket çubuğu). Tam ekran modunda Android içeriği zaten çentiğin altından başlattığı için S25+'ta fark çoğunlukla sıfırdır; kenardan kenara çizim açılırsa hazır.
-- Yayalar tanka yol veriyor: tank 7 m'ye yaklaşınca gidişine dik yöne kaçıyorlar. Sürüş botunda tankla iç içe geçen yaya karesi 128 → 0; sürüş kontrolü bunu da denetliyor (≥10 kare başarısız).
+- Yayalar tanka yol veriyor: tank 7 m'ye yaklaşınca gidişine dik yöne kaçıyorlar. Sürüş botunda tankla iç içe geçen yaya karesi 128 → 0; sürüş kontrolü bunu da denetliyor (≥10 kare başarısız). Sınıra dayanan yaya artık geri dönüp tankın üstüne koşmuyor, sınır boyunca kayıyor (çarşıda 21 → 0).
+- Kamera: sağlam mekânda köşelere sürerken kamera ile tank arasına bina giren kare 20–33 (yaklaşık yarım saniye, köşe dönüşlerinde). Enkazlı hâlde 0. Şimdilik bırakıldı.
 - Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 
