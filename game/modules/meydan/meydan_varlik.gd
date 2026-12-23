@@ -123,6 +123,14 @@ static func ayrinti_mesh(tur: String) -> ArrayMesh:
 			gm.albedo_color = Color(0.14, 0.14, 0.14)
 			gm.roughness = 0.7
 			_kutular(am, [[Vector3(0.44, 0.44, 0.02), Vector3(-0.12, 0.62, 0.305)], [Vector3(0.012, 0.6, 0.012), Vector3(0.34, 0.2, 0.24)]], gm)
+		"kolon":
+			# Taşıyıcı kolon: cepheden taşan beton ayak, ortasında kırmızı-beyaz uyarı bandı (vurulacak yer okunsun)
+			var bm := mat("concrete_floor_painted", 0.6, true, Color(0.62, 0.6, 0.57))
+			_kutular(am, [[Vector3(0.62, 1.5, 0.32), Vector3(0, 0.75, 0.16)], [Vector3(0.78, 0.14, 0.4), Vector3(0, 1.45, 0.2)]], bm)
+			var km := StandardMaterial3D.new()
+			km.albedo_color = Color(0.78, 0.12, 0.1)
+			km.roughness = 0.6
+			_kutular(am, [[Vector3(0.64, 0.16, 0.34), Vector3(0, 0.5, 0.165)], [Vector3(0.64, 0.16, 0.34), Vector3(0, 0.86, 0.165)]], km)
 		"kose":
 			# Köşe taşı dizisi: geniş ve dar taşlar sırayla (merkez x=0, panel alt kenarı y=0)
 			var tm := mat("plastered_stone_wall", 0.9, true, Color(0.86, 0.8, 0.7))

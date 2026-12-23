@@ -23,6 +23,8 @@ var derin := 6                 # yan cephe panel sayısı
 var kat := 4
 var renk := Color.WHITE
 var duvar_doku := "painted_plaster_wall"
+var kolon_sut: Array = []       # ön cephe zemin sırasındaki taşıyıcı kolon sütunları
+var cokus_yonu := 0             # son çöküşün yönü (-1 sol, 0 ön, +1 sağ)
 var hucre: Array = []          # {yan, sut, sira, tip, var, xf(yerel), canli, mm, cs}
 var _mm := {}                  # "tip_var" → MultiMeshInstance3D
 var _cam_mm: MultiMeshInstance3D
@@ -60,6 +62,7 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 	var satir := kat * SIRA_KAT
 	# Cephe ritmi binadan binaya değişir (kopya cephe görünümü kırılsın): 0 tek-boş, 1 sık, 2 ikili-boşluk.
 	ritim = posmod(hash(ad) + genis * 3 + kat, 3)
+	kolon_sut = kolonlar(genis)
 	# yan: 0 ön (+Z), 1 sol (-X), 2 sağ (+X). Panel yerel: X genişlik, Y yükseklik, Z kalınlık (dışa +Z)
 	for yan in 3:
 		var n := genis if yan == 0 else derin
@@ -69,7 +72,8 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 				# Kat başına tek pencere sırası (3 m kat, üst panel): cephe 1,5 m'lik kule ızgarası gibi okunmasın.
 				if sira >= 1 and sira % 2 == 1 and pencere_mi(ritim, sut, yan, n):
 					tip = "pencere"
-				if sira == 0 and yan == 0 and sut % (2 if ritim == 1 else 3) == 1:
+				var kolon: bool = sira == 0 and yan == 0 and sut in kolon_sut
+				if sira == 0 and yan == 0 and sut % (2 if ritim == 1 else 3) == 1 and not kolon:
 					tip = "kepenk"
 				var x := -W / 2.0 + P * (sut + 0.5)
 				var y := P * (sira + 0.5)
@@ -79,9 +83,38 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 					1: xf = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(-W / 2.0 + KALINLIK / 2.0, y, D / 2.0 - P * (sut + 0.5)))
 					2: xf = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(W / 2.0 - KALINLIK / 2.0, y, -D / 2.0 + P * (sut + 0.5)))
 				hucre.append({"yan": yan, "sut": sut, "sira": sira, "tip": tip, "var": r.randi() % (2 if tip == "pencere" else 3),
-					"xf": xf, "canli": true, "mm": -1, "cs": null})
+					"xf": xf, "canli": true, "mm": -1, "cs": null, "kolon": kolon})
 	_cizimleri_kur()
 	_ic_kur(W, D, satir)
+
+
+## Taşıyıcı kolonlar: ön cephe zemin sırasında köşeler dahil 2–4 sütun. Kolonun yarısı giderse bina
+## kolonu kırılan yana devrilir (Yıkım İhalesi aşama 2: yönlü çöküş).
+static func kolonlar(g: int) -> Array:
+	var n := 2 if g <= 6 else (3 if g <= 9 else 4)
+	var l: Array = []
+	for i in n:
+		l.append(int(round(float(i) * (g - 1) / float(n - 1))))
+	return l
+
+
+## Kolon durumundan çöküş kararı: [çöksün mü, yön (-1 sol, 0 ön, +1 sağ)]. sutlar: kolon sütunları,
+## canli: aynı sırayla canlı mı. Yarıdan fazlası kırıldıysa çöker; yön kırık kolonların ağırlık merkezi.
+static func kolon_karari(sutlar: Array, canli: Array, g: int) -> Array:
+	var olu := 0
+	var agirlik := 0.0
+	for i in sutlar.size():
+		if not bool(canli[i]):
+			olu += 1
+			agirlik += float(sutlar[i]) - (g - 1) / 2.0
+	# 2 kolonda biri yeter; 3'te 2, 4'te 3 kolon kırılmalı (ortadaki iki kolon tek atışla gitmesin)
+	var gerek := 1 if sutlar.size() <= 2 else sutlar.size() / 2 + 1
+	if olu < gerek:
+		return [false, 0]
+	var yon := 0
+	if absf(agirlik) > (g - 1) * 0.25:
+		yon = 1 if agirlik > 0.0 else -1
+	return [true, yon]
 
 
 ## Pencere ritmi. 0: bir pencere bir duvar (eski); 1: her sütun pencere (yeni apartman); 2: iki pencere bir duvar.
@@ -204,7 +237,7 @@ func _susleri_kur() -> void:
 	for sut in genis:
 		if sut % 2 == 1 and r.randf() < 0.45:
 			balkon_sut[sut] = true
-	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": [], "panjur": [], "klima": [], "kose": [], "cikma": []}
+	var liste := {"bant": [], "balkon": [], "tente": [], "kaide": [], "panjur": [], "klima": [], "kose": [], "cikma": [], "kolon": []}
 	# Cumba (çıkma): bazı binalarda ön cephenin ortasında 2. kattan yukarı dışa taşan kapalı balkon.
 	var cikma_sut := {}
 	if kat >= 4 and genis >= 6 and ritim != 1 and not ad in ["BELEDİYE", "BEDESTEN"] and r.randf() < 0.6:   # pankart/saat önünü kapatmasın
@@ -242,6 +275,8 @@ func _susleri_kur() -> void:
 		elif h["yan"] == 2 and h["sut"] == derin - 1: kose_x = -1.0
 		if kose_x != 0.0:
 			liste["kose"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(kose_x * (P / 2.0 - 0.3), -P / 2.0, dis))])
+		if h.get("kolon", false):
+			liste["kolon"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, -P / 2.0, dis))])
 		if h["tip"] == "kepenk":
 			liste["tente"].append([i, xf * Transform3D(Basis.IDENTITY, Vector3(0, P / 2.0 - 0.1, dis))])
 			renkler.append([Color(0.72, 0.16, 0.12), Color(0.16, 0.38, 0.22), Color(0.85, 0.62, 0.2), Color(0.18, 0.3, 0.55)][r.randi() % 4])
@@ -252,7 +287,7 @@ func _susleri_kur() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = tur == "tente" or tur == "panjur"
-		mm.mesh = MeydanVarlik.ayrinti_mesh(tur) if tur in ["panjur", "klima", "kose"] else MeydanVarlik.sus_mesh(tur, renk)
+		mm.mesh = MeydanVarlik.ayrinti_mesh(tur) if tur in ["panjur", "klima", "kose", "kolon"] else MeydanVarlik.sus_mesh(tur, renk)
 		mm.instance_count = l.size()
 		for j in l.size():
 			mm.set_instance_transform(j, l[j][1])
@@ -263,6 +298,8 @@ func _susleri_kur() -> void:
 			(hucre[l[j][0]]["sus"] as Array).append([tur, j])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
+		if tur == "kolon":
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # cepheye yapışık: gölgesi görünmez, çizim yükü olmasın
 		add_child(mmi)
 		_sus[tur] = mmi
 
@@ -586,15 +623,25 @@ func _destek_kontrol() -> int:
 		var h: Dictionary = hucre[i]
 		_bekleyen.append([_t + 0.07 * h["sira"], i, 2.0])
 		h["bekliyor"] = true
-	# Çöküş kararı: ön cephe zemin sırası
+	# Çöküş kararı: önce taşıyıcı kolonlar (yönlü), sonra ön cephe zemin sırası (öne)
 	var zemin := 0
 	var canli := 0
+	var kc: Array = []
+	var olu_x := 0.0
 	for h2 in hucre:
 		if h2["yan"] == 0 and h2["sira"] == 0:
 			zemin += 1
 			if h2["canli"]: canli += 1
-	if not cokuk and zemin > 0 and float(canli) / zemin < 0.35:
-		puan += cok()
+			else: olu_x += float(h2["sut"]) - (genis - 1) / 2.0
+			if h2.get("kolon", false):
+				kc.append(h2["canli"])
+	if cokuk:
+		return puan
+	var karar := kolon_karari(kolon_sut, kc, genis)
+	if bool(karar[0]):
+		puan += cok(false, int(karar[1]))
+	elif zemin > 0 and float(canli) / zemin < 0.35:
+		puan += cok(false, 0)
 	return puan
 
 
@@ -611,10 +658,11 @@ func _bul(yan: int, sut: int, sira: int) -> int:
 
 ## Bina çöker: kalan paneller 2×2'lik büyük bloklar halinde fiziğe geçer (parça bütçesini korur),
 ## alttan yukarı sırayla bırakılır; döşemeler, çatı, arka duvar ve tabelalar düşer, toz bulutu kalkar.
-func cok(sessiz := false) -> int:
+func cok(sessiz := false, yon := 0) -> int:
 	if cokuk:
 		return 0
 	cokuk = true
+	cokus_yonu = yon
 	_bekleyen.clear()
 	var gruplar := {}
 	var adet := 0
@@ -636,7 +684,16 @@ func cok(sessiz := false) -> int:
 	for c in _govde.get_children():
 		(c as CollisionShape3D).set_deferred("disabled", true)
 	var on := global_transform * Vector3(0, 2.0, derin * P / 2.0 + 4.0)
+	if yon != 0:
+		on = global_transform * Vector3(yon * (genis * P / 2.0 + 6.0), 2.0, 0.0)
 	_bloklari_dusur(gruplar.values(), on)
+	if yon != 0 and is_inside_tree() and mod.has_method("enkaz_komsuya"):
+		# Devrilen bina yanındakine çarpar: komşu hasar alır (domino ya da ceza).
+		var bid := get_instance_id()
+		get_tree().create_timer(0.7, false).timeout.connect(func():
+			var ben := instance_from_id(bid)
+			if ben != null and is_instance_valid(ben):
+				mod.enkaz_komsuya(ben, yon))
 	camlar.shuffle()
 	for j in mini(8, camlar.size()):
 		var dx: Transform3D = global_transform * (hucre[camlar[j]]["xf"] as Transform3D)
@@ -846,6 +903,9 @@ func _blok_dusur(idx: Array, kaynak: Vector3, parcalanabilir := true) -> void:
 	var dis: Vector3 = rb.global_basis.z
 	var gecikme := 0.05 + sira_min * 0.035 + randf() * 0.06
 	var yakin := clampf(1.0 - rb.global_position.distance_to(kaynak) / 18.0, 0.0, 1.0)
+	var yon_ := cokus_yonu if cokuk else 0
+	var yan_eks: Vector3 = global_basis.x
+	var yukseklik := merkez.y
 	# Gövde kimlikle yakalanır: dünya yeniden kurulursa (YENİDEN KUR, mekân) silinmiş nesne yakalanmış olmaz.
 	var rb_id := rb.get_instance_id()
 	mod.get_tree().create_timer(gecikme, false).timeout.connect(func():
@@ -856,6 +916,10 @@ func _blok_dusur(idx: Array, kaynak: Vector3, parcalanabilir := true) -> void:
 		# Kontrollü yıkım gibi: cephe büyük ölçüde dikine çöker, bloklar az döner ve tozun içine gömülür.
 		g.linear_velocity = dis * randf_range(0.3, 1.2 + 5.0 * yakin) + Vector3(0, -5.5 + 4.0 * yakin, 0)
 		g.angular_velocity = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.7
+		if yon_ != 0:
+			# Yönlü çöküş: üst bloklar devrilme yönüne savrulur (yükseldikçe daha çok), az da döner
+			g.linear_velocity += yan_eks * yon_ * (1.5 + yukseklik * 0.45) * randf_range(0.8, 1.2)
+			g.angular_velocity += dis * -yon_ * 0.6
 		# Ön cephe bloklarının bir kısmı düşerken düzensiz beton parçalarına ayrılır: düz levha gibi inmez.
 		if parcalanacak:
 			mod.get_tree().create_timer(randf_range(0.1, 0.32), false).timeout.connect(_blok_parcala.bind(g, idx, yereller, kaynak)))

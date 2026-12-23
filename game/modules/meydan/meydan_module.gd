@@ -88,6 +88,7 @@ var ihale_cezalar: Array = []
 var _yaralilar := {}
 var _ihale_bitis_tick := -1
 var _isaretler: Array = []        # [Label3D, Node3D] hedef/korunan etiketleri
+var _ceza_once := {}              # bina kimliği → son hesaplanan ceza (artış gösterilir)
 
 
 static func gunun_hedefi(gun: int, p_mekan := "MEYDAN") -> String:
@@ -318,7 +319,7 @@ func _build() -> void:
 	get_tree().create_timer(9.0, false).timeout.connect(func():
 		if hud and atis_sayisi == 0 and not tur_bitti:
 			if ihale_mi():
-				hud.manset("İPUCU · Zemin kata nişan al · Alt sıra gidince bina çöker, üst katlara atılan mermi boşa gider")
+				hud.manset("İPUCU · Kırmızı bantlı kolonlara nişan al · Bina, kolonu kırılan yana devrilir; üst katlara atılan mermi boşa gider")
 			else:
 				hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, %s yıkılsın" % (belediye.ad if belediye else "BELEDİYE")))
 	his_acik = bool(_save_get("meydan_his", false))
@@ -1400,10 +1401,11 @@ func _nisan_guncelle() -> void:
 		_nisan_halka.visible = false
 	if ihale_mi():
 		if atis_sayisi == 0 and int(ihale["no"]) == 1 and bot_nisan == Vector3.INF:
-			# İlk ihalenin ilk atışı öğretir: nişan hedefin zemin katına kilitli.
-			var hb := _ihale_bina(String((ihale["hedef"] as Array)[0]))
+			# İlk ihalenin ilk atışı öğretir: nişan hedefin otelden uzak (sol) köşe kolonuna kilitli,
+			# bina boş köşeye devrilir.
+			var hb := _ihale_bina(String((ihale["hedef"] as Array)[0])) as MeydanBina
 			if hb:
-				hedef = hb.global_transform * Vector3(0, 1.0, hb.derin * MeydanBina.P / 2.0)
+				hedef = hb.global_transform * Vector3(-(hb.genis * MeydanBina.P / 2.0 - 0.75), 0.7, hb.derin * MeydanBina.P / 2.0)
 	elif atis_sayisi == 0 and belediye and bot_nisan == Vector3.INF:
 		# İlk atış: belediyenin ön cephesine kilitli (garantili gösterişli çöküş, G11)
 		hedef = belediye.global_transform * Vector3(0, 4.5, belediye.derin * MeydanBina.P / 2.0)
@@ -2003,15 +2005,20 @@ func puan_ekle(p: int, konum: Vector3) -> void:
 	if p <= 0:
 		return
 	puan += p
-	if konum != Vector3.INF and world:
+	if konum != Vector3.INF and world and not ihale_mi():   # ihalede hasar değil kâr önemli: ceza ayrıca gösterilir
+		_ucan_yazi("+₺" + MeydanHud.para(p), konum, Color(0.98, 0.95, 0.86))
+
+
+func _ucan_yazi(metin: String, konum: Vector3, renk: Color) -> void:
+	if world:
 		var l := Label3D.new()
-		l.text = "+₺" + MeydanHud.para(p)
+		l.text = metin
 		l.font = MeydanHud.F_HEAD
 		l.font_size = 72
 		l.pixel_size = 0.02
 		l.outline_size = 14
 		l.outline_modulate = Color(0.06, 0.06, 0.07)
-		l.modulate = Color(0.98, 0.95, 0.86)
+		l.modulate = renk
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.fixed_size = false
@@ -2323,6 +2330,43 @@ func kamera_serbest() -> void:
 	_cam_sabit = []
 
 
+## Yönlü çöküş: devrilen binanın enkazı o yandaki komşuya çarpar. Komşu aynı sırada ve yakınsa
+## çarptığı kenardan, iki yükseklikte hasar alır; kolonu da kırılırsa o da devrilir (domino).
+func enkaz_komsuya(bina: MeydanBina, yon: int) -> void:
+	var eks: Vector3 = bina.global_basis.x * yon
+	var W := bina.genis * MeydanBina.P
+	var en: MeydanBina = null
+	var ed := INF
+	for b in binalar:
+		var k := b as MeydanBina
+		if k == bina or k.cokuk:
+			continue
+		var fark := k.global_position - bina.global_position
+		var ileri := fark.dot(eks)
+		var yanal := absf(fark.dot(bina.global_basis.z))
+		var sinir := W / 2.0 + k.genis * MeydanBina.P / 2.0 + 3.0
+		if ileri > 0.0 and ileri < sinir and yanal < 4.0 and ileri < ed:
+			ed = ileri
+			en = k
+	if en == null:
+		return
+	var H := minf(bina.kat, en.kat) * MeydanBina.P * MeydanBina.SIRA_KAT
+	var kenar := bina.global_position + eks * (W / 2.0 + 1.6)
+	var guc := 4.0 + bina.kat * 0.6
+	var kazanc := 0
+	for y in [0.8, H * 0.55]:
+		var once := en.cokuk
+		# Büyük bina küçüğü ezer, küçük bina büyüğü ancak çizer: etki yarıçapı devrilenin kat sayısıyla büyür.
+		kazanc += en.vur(kenar + Vector3(0, y, 0) + bina.global_basis.z * (bina.derin * MeydanBina.P * 0.25), 2.5 + bina.kat * 0.7, guc)
+		if en.cokuk and not once:
+			cokus_sayisi += 1
+	toz_bulutu(kenar + Vector3(0, 1.5, 0), 5.0)
+	_trauma = maxf(_trauma, 0.5)
+	puan_ekle(kazanc, kenar + Vector3(0, H * 0.5, 0))
+	if olcum:
+		olcum.olay("%s devrildi, enkaz %s üstüne düştü" % [bina.ad, en.ad])
+
+
 # --- Yıkım İhalesi ----------------------------------------------------------------------
 func ihale_mi() -> bool:
 	return oyun_modu == "ihale" and not ihale.is_empty()
@@ -2347,6 +2391,7 @@ func _mod_sec() -> void:
 	ihale_hesap = {}
 	ihale_cezalar = []
 	_yaralilar = {}
+	_ceza_once = {}
 	_ihale_bitis_tick = -1
 	_isaretler = []
 
@@ -2436,12 +2481,17 @@ func _ihale_guncelle() -> void:
 		if bina.ad in hedefler:
 			continue
 		var oran := 1.0 - bina.canli_oran()
+		var c := MeydanIhale.bina_cezasi(oran, bina.ad in korunan, bina.cokuk)
 		if bina.ad in korunan:
-			var c := MeydanIhale.bina_cezasi(oran, true, bina.cokuk)
 			if c > 0:
 				cezalar.append(["Korunan %s %%%d hasar" % [bina.ad, int(round((1.0 if bina.cokuk else oran) * 100.0))], c])
 		else:
-			komsu += MeydanIhale.bina_cezasi(oran, false, bina.cokuk)
+			komsu += c
+		# Ceza arttıysa binanın önünde kırmızı "−₺" yazısı: oyuncu neyin parasını ödediğini görsün
+		var once := int(_ceza_once.get(bina.get_instance_id(), 0))
+		if c - once >= 50000 and not tur_bitti:
+			_ucan_yazi("−₺%s CEZA" % MeydanHud.para(c - once), bina.global_transform * Vector3(0, 6.0, bina.derin * MeydanBina.P / 2.0), Color(1.0, 0.42, 0.36))
+		_ceza_once[bina.get_instance_id()] = c
 	for y in yapilar:
 		if is_instance_valid(y) and not (y as MeydanYapi).ad in hedefler and (y as MeydanYapi).yikildi:
 			komsu += MeydanIhale.YAPI_CEZA

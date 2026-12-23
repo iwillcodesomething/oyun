@@ -2,6 +2,8 @@ extends SceneTree
 ## Yıkım İhalesi kontrolü: bir ihaleyi bot oynar. Tank her hedefin önüne konur, bota göre nişan alır.
 ##   iyi:      zemin katın ortasına, sonra hedefin iç yarısına (komşudan uzak) ateş eder
 ##   savurgan: hedefin üst katlarına durmadan ateş eder (eski oyunun "hep ateş" taktiği)
+##   usta:     binayı yanındaki hedefin üstüne (yoksa korunandan uzağa) devirir: en az mermi
+##   devir:    korunan komşu tarafındaki köşe kolonunu vurur; bina komşuya devrilmeli, ceza yazılmalı
 ## Çıktı: "İHALE <no> <strateji> · mermi · ceza · kâr · yıldız · saniye". Çıkış 1: tur bitmedi ya da
 ## (iyi) bot 2 yıldızın altında kaldı / (savurgan) bot iyi botu geçti (test.sh ikisini karşılaştırır).
 ##   godot --headless --path game --fixed-fps 60 --script res://tests/kontrol_ihale.gd -- <no> <iyi|savurgan> [resim_klasoru]
@@ -16,6 +18,7 @@ var atis_bu_hedef := 0
 var hazirlik := 0
 var resim := ""
 var _kart_kare := -1
+var _ilk_atis_kare := -1
 var bitti := false
 var sonuc := {}
 
@@ -49,7 +52,10 @@ func _bitti(res: Dictionary) -> void:
 
 
 func _hedef() -> Node3D:
-	var hs: Array = m.ihale["hedef"]
+	var hs: Array = m.ihale["hedef"].duplicate()
+	if strateji == "usta":
+		# Önce yüksek bina: devrilince alçak komşusunu da ezer
+		hs.sort_custom(func(a, c): return _kat(a) > _kat(c))
 	while hedef_i < hs.size():
 		var n := m._ihale_bina(String(hs[hedef_i]))
 		if n != null and m._ayakta(n):
@@ -67,6 +73,12 @@ func _process(_d: float) -> bool:
 		return true
 	if resim != "" and kare == 25:
 		_cek("ihale-acilis.png")
+	if resim != "" and m.atis_sayisi > 0:
+		if _ilk_atis_kare < 0:
+			_ilk_atis_kare = kare
+		for d in [60, 110]:
+			if kare - _ilk_atis_kare == d:
+				_cek("ihale-cokus-%d.png" % d)
 	if bitti and resim != "" and _kart_kare < 0:
 		_kart_kare = kare
 		m.tur_sonu_goster(sonuc, {}, func(): pass)
@@ -79,7 +91,10 @@ func _process(_d: float) -> bool:
 		var y := MeydanIhale.yildiz(m.ihale, h)
 		print("İHALE %d %s · mermi %d · ceza ₺%s · kâr %s · yıldız %d · %.0f sn · cezalar %s" % [no, strateji, m.atis_sayisi, MeydanHud.para(int(h["ceza"])), MeydanIhale.para_isaretli(int(h["kar"])), y, m._ticks / 60.0, str(m.ihale_cezalar)])
 		var kod := 0
-		if strateji == "iyi" and y < 2:
+		if (strateji == "iyi" or strateji == "usta") and y < 2:
+			kod = 1
+		if strateji == "devir" and int(h["ceza"]) <= 0:
+			print("İHALE KONTROL: korunana devrilen bina ceza yazdırmadı")
 			kod = 1
 		quit(kod)
 		return true
@@ -101,7 +116,51 @@ func _process(_d: float) -> bool:
 		var W := b.genis * MeydanBina.P
 		var yx := 0.0
 		var yy := 1.0
-		if strateji == "iyi":
+		if strateji == "domino" or strateji == "usta":
+			# Usta: başka bir hedef yanındaysa binayı onun üstüne devirir; değilse korunandan uzağa devirir.
+			var yan := 0.0
+			for ha in m.ihale["hedef"]:
+				var hn := m._ihale_bina(String(ha))
+				if hn != null and hn != b and m._ayakta(hn) and hn.global_position.distance_to(b.global_position) < W + 12.0:
+					yan = signf((b.global_transform.affine_inverse() * hn.global_position).x)
+			var iki_yan := false
+			if yan == 0.0:
+				var toplam := 0.0
+				var say := 0
+				for ka in m.ihale["korunan"]:
+					var kn := m._ihale_bina(String(ka))
+					if kn != null and kn.global_position.distance_to(b.global_position) < W + 16.0:
+						toplam -= signf((b.global_transform.affine_inverse() * kn.global_position).x)
+						say += 1
+				yan = signf(toplam) if toplam != 0.0 else 1.0
+				iki_yan = say >= 2 and toplam == 0.0
+			if iki_yan:
+				# İki yanı da korunuyor: köşe kolonuna ateş komşuyu da vurur. Zemin katın ortası boşaltılır,
+				# bina dikine (öne) çöker.
+				var sira2 := [0.0, 0.2, -0.2, 0.1, -0.1]
+				yx = clampf(float(sira2[atis_bu_hedef % sira2.size()]) * W, -W / 2.0 + 3.5, W / 2.0 - 3.5)
+				yy = 1.0
+				m.bot_nisan = b.global_transform * Vector3(yx, yy, b.derin * MeydanBina.P / 2.0 + 0.3)
+				m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
+				return _ates()
+			# O yandaki iki kolonun ortası (iki kolonlu binada köşe kolonu)
+			var ks: Array = b.kolon_sut.duplicate()
+			if yan < 0.0: ks.reverse()
+			var xs := -W / 2.0 + MeydanBina.P * (float(ks[ks.size() - 1]) + 0.5)
+			if ks.size() > 2:
+				xs = (xs + (-W / 2.0 + MeydanBina.P * (float(ks[ks.size() - 2]) + 0.5))) / 2.0
+			yx = xs + (atis_bu_hedef % 2) * yan * 0.5
+			yy = 0.7
+		elif strateji == "devir":
+			# Korunan komşu tarafındaki köşe kolonunu vurur: bina korunanın üstüne devrilmeli (ceza beklenir)
+			var yan := 1.0
+			for ka in m.ihale["korunan"]:
+				var kn := m._ihale_bina(String(ka))
+				if kn != null and kn.global_position.distance_to(b.global_position) < W + 16.0:
+					yan = signf((b.global_transform.affine_inverse() * kn.global_position).x)
+			yx = yan * (W / 2.0 - 0.75)
+			yy = 0.6
+		elif strateji == "iyi":
 			# Ortadan başla, sonra iç yarıda dolaş (kenardan 3,5 m içeride kal)
 			# Korunan komşu hangi yandaysa ondan uzak yarıya nişan al (dikkatli oyuncu gibi)
 			var kac := 0.0
@@ -122,6 +181,15 @@ func _process(_d: float) -> bool:
 		m.tank.global_position = t.global_position + Vector3(0, 0, 16).rotated(Vector3.UP, 0.4)
 		m.bot_nisan = t.global_position + Vector3(0, 3.0, 0)
 	m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
+	return _ates()
+
+
+func _kat(ad: Variant) -> int:
+	var n := m._ihale_bina(String(ad))
+	return (n as MeydanBina).kat if n is MeydanBina else 0
+
+
+func _ates() -> bool:
 	# Konum ve nişan bu karede kurulur; namlu ve nişan bir sonraki fizik karesinde güncellenir, ateş sonra.
 	hazirlik += 1
 	if hazirlik < 4:

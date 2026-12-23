@@ -1,5 +1,12 @@
 # Meydan · sürüm notları
 
+## 1.5.20 (test, 2026-12-23) · Yıkım İhalesi aşama 2
+- Taşıyıcı kolonlar: her binanın zemin katında kırmızı bantlı 2–4 kolon. 2 kolonlu binada biri, 3'te 2, 4'te 3 kolon kırılınca bina çöker.
+- Yönlü çöküş: bina, kolonu kırılan yana devrilir. Enkaz yanındaki binaya çarpar; büyük bina küçüğü ezer (domino), küçük bina büyüğü çizer. Korunan komşunun üstüne düşerse ceza.
+- Ceza anında görünür: zarar gören binanın önünde kırmızı "−₺ CEZA" yazısı.
+- İhale notları ipucu veriyor (hangi yana devireceğin, ne zaman ortadan indireceğin).
+- İlk ihalenin ilk atışı soldaki köşe kolonuna kilitli: bina boş köşeye devrilir, kural ilk saniyede görünür.
+
 ## 1.5.19 (test, 2026-12-23) · Yıkım İhalesi aşama 1
 - Yeni ana mod İHALE: belediye ihaleyi verir, işaretli binaları yıkarsın. Her mermi parayla, korunan binaya ve komşulara verilen zarar ceza. Kâr = hakediş − mermi − ceza.
 - Kâra göre 1–3 yıldız; yıldızlar yeni ihaleleri açar (Meydan'da 4, Çarşı'da 4 ihale).
