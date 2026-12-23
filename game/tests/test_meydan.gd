@@ -206,3 +206,11 @@ func test_hud_olcegi() -> bool:
 		t.ok(v.y / o >= 829.0, "%s: tasarım yüksekliği ≥ 830 (%.0f)" % [v, v.y / o])
 	t.eq(MeydanHud.hud_olcegi(Vector2(1080, 2340)), 1080.0 / 420.0, "uzun telefonda genişlik ölçeği")
 	return true
+
+
+## Çentik/kamera deliği: güvenli alan yoksa üst şerit 30'da, varsa altında başlar; aşırı değerler sınırlı.
+func test_guvenli_alan() -> bool:
+	t.eq(MeydanHud.guvenli_ust_hesapla(0.0, 2.57), 30.0, "güvenli alan yoksa 30")
+	t.ok(MeydanHud.guvenli_ust_hesapla(130.0, 3.2) > 130.0 / 3.2, "kamera deliğinin altında başlar")
+	t.eq(MeydanHud.guvenli_ust_hesapla(2000.0, 1.0), 90.0, "en fazla 90")
+	return true

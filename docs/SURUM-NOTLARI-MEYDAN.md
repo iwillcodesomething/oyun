@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.9 (sürüm adayı, 2026-12-23)
+## 1.5.10 (sürüm adayı, 2026-12-23)
+- Üstteki yazılar ve alttaki düğmeler ön kamera deliğine ve hareket çubuğuna denk gelmez.
+
+## 1.5.9 (2026-12-23)
 - Ana ekran simgesi Android'in yuvarlak ve kare biçimlerine uyuyor.
 
 ## 1.5.8 (2026-12-23)

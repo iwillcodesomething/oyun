@@ -11,6 +11,8 @@ const KIRMIZI := Color(0.78, 0.1, 0.12)
 
 var mod: Node
 var olcek := 1.0
+var guvenli_ust := 30.0         # tasarım birimi; çentik/kamera deliği varsa büyür
+var guvenli_alt := 0.0
 var menu_acik := false
 var joy := Vector2.ZERO
 var _joy_id := -1
@@ -57,6 +59,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Ön kamera deliği ve yuvarlak köşeler: üst şerit telefonun güvenli alanının altında başlar (en az 30).
+static func guvenli_ust_hesapla(ust_px: float, p_olcek: float) -> float:
+	return clampf(maxf(30.0, ust_px / p_olcek + 6.0), 30.0, 90.0)
+
+
 static func hud_olcegi(v: Vector2) -> float:
 	return clampf(minf(minf(v.x, v.y) / 420.0, v.y / 830.0), 0.6, 3.2)
 
@@ -73,6 +80,11 @@ func _process(delta: float) -> void:
 	# Genişliğe göre ölçeklenir; kısa/geniş ekranlarda (tablet, 16:9 telefon) menü (770) ve kart sığsın diye
 	# yükseklik en az 830 tasarım birimi kalır.
 	olcek = hud_olcegi(v)
+	var sa := DisplayServer.get_display_safe_area()
+	var ust_px := float(sa.position.y) if sa.size.y > 0 else 0.0
+	var alt_px := (v.y - float(sa.end.y)) if sa.size.y > 0 and sa.end.y <= v.y else 0.0
+	guvenli_ust = guvenli_ust_hesapla(ust_px, olcek)
+	guvenli_alt = clampf(alt_px / olcek, 0.0, 60.0)
 	queue_redraw()
 
 
@@ -83,18 +95,17 @@ func manset(t: String) -> void:
 
 func _joy_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(96, vs.y - 116)
+	return Vector2(96, vs.y - 116 - guvenli_alt)
 
 
 func _ates_c() -> Vector2:
 	var vs := _vs()
-	return Vector2(vs.x - 86, vs.y - 120)
+	return Vector2(vs.x - 86, vs.y - 120 - guvenli_alt)
 
 
 func _skor_r() -> Rect2:
 	var vs := _vs()
-	var safe := 30.0
-	return Rect2(16, safe, vs.x - 32, 58)
+	return Rect2(16, guvenli_ust, vs.x - 32, 58)
 
 
 static var _kutu_cache := {}

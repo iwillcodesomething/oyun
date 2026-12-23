@@ -260,6 +260,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Ekran oranları: tablet (Tab S10+ oranı) ve 16:9 telefonda menünün alt düğmeleri (FPS satırı, KAPAT) ekran dışında kalıyordu; arayüz ölçeği artık yüksekliği de hesaba katıyor (tasarım yüksekliği ≥ 830). Tur sonu kartında uzun satırlar sığmazsa yazı küçülüyor. Görüntü: `/mnt/project-files/meydan-ekran/`.
 - Yayalar kaçarken binaların içine giriyordu (sınır ±40 idi, binalar ±34'te başlıyor); sınır ±32. "Ölçümü kopyala" metni artık mekânı, günün hedefinin ve DÜMDÜZ'ün kaçıncı saniyede olduğunu da yazıyor (K1 ve tur süresi kararı için).
 - Simge: uyarlanabilir Android simgesi (ön katman çizim, arka katman gazete kâğıdı ve kırmızı bant). Yuvarlak ve yuvarlatılmış kare maskelerde kesilmiyor; Samsung ana ekranında beyaz çerçeve içinde küçük kalmaz. Kaynaklar `assets/meydan/simge_*.svg`, PNG'ler `tests/simge_uret.gd` ile üretilir.
+- Güvenli alan: üst şerit (hasar, süre, menü) ve alttaki joystick/ATEŞ telefonun güvenli alanına göre kayar (ön kamera deliği, hareket çubuğu). Tam ekran modunda Android içeriği zaten çentiğin altından başlattığı için S25+'ta fark çoğunlukla sıfırdır; kenardan kenara çizim açılırsa hazır.
 - Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 
