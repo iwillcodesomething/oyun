@@ -1,5 +1,9 @@
 # Meydan · sürüm notları
 
+## 1.5.22 (test, 2026-12-23) · Yıkım İhalesi aşama 3b
+- Dört kurallı ihale (yıldızla açılır, toplam 12 ihale): Pazar Günü (kalabalık meydan, yaralı cezası üç kat), Kısıtlı Bütçe (depoda 4 mermi), Acele İş (35 saniye), Kentsel Dönüşüm (üç bina, dokuz mermi).
+- Mermi sınırlı ihalede sol üstte "Depoda N mermi"; mermi bitince ve çöküşler durulunca tur biter.
+
 ## 1.5.21 (test, 2026-12-23) · Yıkım İhalesi aşama 3a
 - GÜNÜN İHALESİ: her gün tarihten üretilen yeni ihale (herkese aynı; Meydan ve Çarşı sırayla). MENÜ > İHALE düğmesi açık ihaleler ve Günün İhalesi arasında dolaşır.
 - Seri: üst üste kaç gün en az 1 yıldızla bitirdiğin. Günün rekoru kartta.

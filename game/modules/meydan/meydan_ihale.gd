@@ -9,6 +9,11 @@ const KORUNAN_COKUS := 2500000      # korunan bina çökerse ek ceza
 const KOMSU_DEGER := 1500000        # ihale dışı binaya verilen zarar (oranla)
 const YAPI_CEZA := 900000           # ihale dışı yapı (su kulesi, üst geçit, saat kulesi) yıkılırsa
 const YARALI_CEZA := 120000         # yere düşen her vatandaş
+## İhalenin kuralı (yoksa varsayılan).
+static func kural(ih: Dictionary, ad: String, varsayilan: Variant) -> Variant:
+	return (ih.get("kural", {}) as Dictionary).get(ad, varsayilan)
+
+
 const K_YILDIZ := "meydan_ihale_yildiz"   # {"1": 3, "2": 1, ...}
 const K_NO := "meydan_ihale_no"
 const K_MOD := "meydan_oyun_modu"         # "ihale" | "santiye"
@@ -40,6 +45,19 @@ const LISTE := [
 	{"no": 8, "ad": "Batı Sırası", "mekan": "ÇARŞI", "hedef": ["BAKIRCI", "BERBER"], "korunan": ["DOKUMACI"],
 		"odeme": 5500000, "mermi": 220000, "sure": 90, "y2": 3800000, "y3": 4500000, "gerek": 13,
 		"not": "Dokumacı ortada: iki yanını ondan uzağa devir"},
+	# Kurallı ihaleler: yıldızla açılır, her biri oyunun bir kuralını değiştirir.
+	{"no": 9, "ad": "Pazar Günü", "mekan": "MEYDAN", "hedef": ["ECZANE", "PALAS"], "korunan": ["POSTANE"],
+		"odeme": 6000000, "mermi": 200000, "sure": 90, "y2": 4200000, "y3": 4900000, "gerek": 15,
+		"kural": {"kalabalik": 1.7, "yarali_kat": 3}, "not": "Meydan kalabalık: her yaralı üç kat ceza"},
+	{"no": 10, "ad": "Kısıtlı Bütçe", "mekan": "ÇARŞI", "hedef": ["SARRAF", "ÇAYCI"], "korunan": ["BEDESTEN"],
+		"odeme": 5500000, "mermi": 220000, "sure": 90, "y2": 3900000, "y3": 4600000, "gerek": 17,
+		"kural": {"mermi_siniri": 4}, "not": "Depoda yalnız 4 mermi var, fazlası yok"},
+	{"no": 11, "ad": "Acele İş", "mekan": "MEYDAN", "hedef": ["HAL", "TERZİ"], "korunan": ["OTOPARK"],
+		"odeme": 5000000, "mermi": 200000, "sure": 35, "y2": 3500000, "y3": 4200000, "gerek": 19,
+		"not": "Vali 35 saniye sonra geliyor, iş bitmiş olsun"},
+	{"no": 12, "ad": "Kentsel Dönüşüm", "mekan": "MEYDAN", "hedef": ["OTEL", "BELEDİYE", "BANKA"], "korunan": ["PASAJ", "KIRAATHANE"],
+		"odeme": 11000000, "mermi": 250000, "sure": 120, "y2": 8000000, "y3": 9200000, "gerek": 21,
+		"kural": {"mermi_siniri": 9}, "not": "Üç bina, dokuz mermi: domino şart"},
 ]
 
 

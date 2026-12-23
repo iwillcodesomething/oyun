@@ -89,7 +89,8 @@ var ihale_cezalar: Array = []
 var _yaralilar := {}
 var _ihale_bitis_tick := -1
 var _isaretler: Array = []        # [Label3D, Node3D] hedef/korunan etiketleri
-var _ceza_once := {}              # bina kimliği → son hesaplanan ceza (artış gösterilir)
+var _ceza_once := {}
+var _mermi_bitti_tick := -1              # bina kimliği → son hesaplanan ceza (artış gösterilir)
 
 
 static func gunun_hedefi(gun: int, p_mekan := "MEYDAN") -> String:
@@ -344,7 +345,8 @@ func _dunya_kur() -> void:
 	_arabalar()
 	_sokak_esyasi()
 	_yapilar_kur()
-	for i in (8 if dusuk_grafik else 15):
+	var kalabalik := float(MeydanIhale.kural(ihale, "kalabalik", 1.0)) if ihale_mi() else 1.0
+	for i in int((8 if dusuk_grafik else 15) * kalabalik):
 		var ins := MeydanInsan.new()
 		world.add_child(ins)
 		ins.kur(self, 1000 + i)
@@ -1416,6 +1418,11 @@ func _nisan_guncelle() -> void:
 func ates_bas() -> void:
 	if tank == null or not tank.hazir() or tur_bitti:
 		return
+	if mermi_kalan() == 0:
+		if hud and float(_ses_son.get("mermi_bitti", -100.0)) < _t - 2.0:
+			_ses_son["mermi_bitti"] = _t
+			hud.manset("MERMİ BİTTİ · Bu ihalede depoda başka mermi yok")
+		return
 	if tank.ates():
 		atis_sayisi += 1
 		ses("ates", tank.global_position, -2.0)
@@ -2369,6 +2376,14 @@ func enkaz_komsuya(bina: MeydanBina, yon: int) -> void:
 
 
 # --- Yıkım İhalesi ----------------------------------------------------------------------
+## Mermi sınırlı ihalede kalan mermi; sınırsızsa -1.
+func mermi_kalan() -> int:
+	if not ihale_mi():
+		return -1
+	var s := int(MeydanIhale.kural(ihale, "mermi_siniri", 0))
+	return -1 if s <= 0 else maxi(0, s - atis_sayisi)
+
+
 func ihale_mi() -> bool:
 	return oyun_modu == "ihale" and not ihale.is_empty()
 
@@ -2398,6 +2413,7 @@ func _mod_sec() -> void:
 	ihale_cezalar = []
 	_yaralilar = {}
 	_ceza_once = {}
+	_mermi_bitti_tick = -1
 	_ihale_bitis_tick = -1
 	_isaretler = []
 
@@ -2504,11 +2520,17 @@ func _ihale_guncelle() -> void:
 	if komsu > 0:
 		cezalar.append(["Komşu zararı", komsu])
 	if not _yaralilar.is_empty():
-		cezalar.append(["Yaralı vatandaş %d" % _yaralilar.size(), _yaralilar.size() * MeydanIhale.YARALI_CEZA])
+		cezalar.append(["Yaralı vatandaş %d" % _yaralilar.size(), _yaralilar.size() * MeydanIhale.YARALI_CEZA * int(MeydanIhale.kural(ihale, "yarali_kat", 1))])
 	ihale_cezalar = cezalar
 	ihale_hesap = MeydanIhale.hesap(ihale, yikilan, atis_sayisi, cezalar)
 	if bool(ihale_hesap["tamam"]) and _ihale_bitis_tick < 0 and not tur_bitti:
 		_ihale_bitis_tick = _ticks
+	# Mermi bitti, havada mermi yok, çöküşler için 4 sn beklendi: hedef kalsa da tur biter
+	if mermi_kalan() == 0 and _mermiler.is_empty() and _ihale_bitis_tick < 0 and not tur_bitti:
+		if _mermi_bitti_tick < 0:
+			_mermi_bitti_tick = _ticks
+		elif _ticks - _mermi_bitti_tick >= 240:
+			_ihale_bitis_tick = _ticks - 180
 	for e in _isaretler:
 		var l: Label3D = e[0]
 		if is_instance_valid(l) and not _ayakta(e[1]):

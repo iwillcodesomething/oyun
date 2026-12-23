@@ -233,7 +233,8 @@ func _draw() -> void:
 		var kalan: int = mod._ihale_kalan()
 		_golgeli(F_BODY, "KÂR · HEDEF %d/%d" % [(mod.ihale["hedef"] as Array).size() - kalan, (mod.ihale["hedef"] as Array).size()], Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
 		_golgeli(F_HEAD, MeydanIhale.para_isaretli(kar), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1) if kar >= 0 else Color(1.0, 0.45, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
-		_golgeli(F_BODY, "Mermi ₺%s · Ceza ₺%s" % [para(int(hs.get("mermi", 0))), para(int(hs.get("ceza", 0)))], Vector2(r.position.x + 6, r.position.y + 68), 14, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+		var mk: int = mod.mermi_kalan()
+		_golgeli(F_BODY, ("Depoda %d mermi · " % mk if mk >= 0 else "") + "Mermi ₺%s · Ceza ₺%s" % [para(int(hs.get("mermi", 0))), para(int(hs.get("ceza", 0)))], Vector2(r.position.x + 6, r.position.y + 68), 14, Color(1, 1, 1, 0.75) if mk != 0 else Color(1.0, 0.5, 0.45), HORIZONTAL_ALIGNMENT_LEFT)
 	else:
 		_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
 		_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
