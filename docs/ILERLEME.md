@@ -255,6 +255,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Boyut: küçük eşya dokuları 512 piksele indirildi (ekranda 60–150 piksel yer kaplıyorlar), başka modüllerin 3B varlıkları ve kullanılmayan iki model Meydan paketine girmiyor. Oyun paketi 155 MB → 93 MB. Paket denetimi aynı filtreyle dünyayı kuruyor.
 - `tests/olc_cizim.gd -- ÇARŞI` ile mekân seçilerek ölçülebilir.
 - Duraklatma: menü açıkken tur süresi akmıyor (önceden boya/ses değiştirirken saniye gidiyordu). Uygulama arka plana gidince ya da bildirim perdesi inince menü kendiliğinden açılıyor. `kontrol_tur.gd` her turda bunu doğruluyor.
+- OpenGL yedeği (Vulkan'ı olmayan eski telefonlar): çarşı kontrolü gl_compatibility ile hatasız geçti, görüntü Mobile ile aynı düzende.
 - Bellek (masaüstü ölçümü, 540×1170): açılışta RAM 132 MB, görüntü belleği 283 MB; bütün binalar çöktükten sonra 151 / 274 MB. Sızıntı yok, S25+ için sorun değil.
 - Açılış: dünya kurulumunun yarısı parça çarpışma şekillerinin "basitleştirilmesine" gidiyordu (1,4 sn) ve basitleştirme nokta sayısını artırıyordu (ort. 15 → 28). Basitleştirme kaldırıldı: ilk kare bu makinede 3,9 sn → 2,4 sn.
 
