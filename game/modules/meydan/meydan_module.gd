@@ -1981,7 +1981,10 @@ func mansette(ad: String) -> void:
 ## V2 · Tur sonu kartının içeriği (gazete manşeti dili). Saf işlev: testlenir.
 static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, coken: Array, hedef_: String, hedef_ok: bool, rec: Dictionary, ilerleme := {}) -> Dictionary:
 	var baslik := ""
-	if hedef_ok:
+	var dumduz := int(ilerleme.get("dumduz", 0))
+	if dumduz > 0:
+		baslik = "MEYDAN DÜMDÜZ"
+	elif hedef_ok:
 		baslik = "GÜNÜN HEDEFİ YERLE BİR"
 	elif cokus >= 4:
 		baslik = "MEYDAN TANINMAZ HÂLDE"
@@ -2006,7 +2009,7 @@ static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, co
 		"rekor": rekor,
 		"alt": alt,
 		"en_iyi": "En iyi ₺" + MeydanHud.para(maxi(en_iyi, puan_)),
-		"ozet": "Atış %d · Çöken bina %d · Kırılan eşya %d" % [atis, cokus, kirilan_],
+		"ozet": "Atış %d · Çöken bina %d · Kırılan eşya %d" % [atis, cokus, kirilan_] + ((" · Erken bitiş +₺%s" % MeydanHud.para(dumduz)) if dumduz > 0 else ""),
 		"hedef": ("Günün hedefi %s: YIKILDI" if hedef_ok else "Günün hedefi %s: ayakta") % hedef_,
 		"hedef_ok": hedef_ok,
 		"ilerleme": ilerleme_metni(ilerleme),
@@ -2031,6 +2034,7 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 	if tank:
 		tank.hedef_yon = Vector3.ZERO
 	var il := MeydanIlerleme.tur_ekle(_save_get, _save_set, puan, cokus_sayisi)
+	il["dumduz"] = dumduz_odul
 	if hud:
 		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec, il), yeni_tur)
 

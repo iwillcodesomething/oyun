@@ -135,6 +135,9 @@ func test_tur_sonu_icerik() -> bool:
 	t.eq(r["rekor"], "YENİ REKOR", "rekor şeridi")
 	t.ok(r["hedef_ok"], "hedef işaretli")
 	t.eq(MeydanModule.tur_sonu_icerik(0, 0, 0, 0, [], "HAL", false, {})["baslik"], "MEYDANDA SESSİZ BİR GÜN", "hiç atış yoksa")
+	var dz := MeydanModule.tur_sonu_icerik(25000000, 14, 31, 40, ["BELEDİYE"], "HAL", true, {}, {"dumduz": 5160000})
+	t.eq(dz["baslik"], "MEYDAN DÜMDÜZ", "her şey çökünce başlık")
+	t.ok(String(dz["ozet"]).contains("Erken bitiş +₺5.160.000"), "erken bitiş ödülü özette")
 	return true
 
 
