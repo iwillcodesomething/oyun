@@ -254,7 +254,8 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - `tests/denge_bot.gd`: tank yerinde durur, ilk atış oyuncudaki gibi belediyeye, sonra günün hedefine ve en yakın binaya zemin katını tarayarak ateş eder. test.sh içinde.
 - Bulgu 1: cepheyi tarayan biri iki mekânda da 14 binanın hepsini ~21 sn'de yıkıyor; 150 sn'lik turun ~125 sn'si boş kalıyordu. Çözüm: bütün binalar çökünce "MEYDAN DÜMDÜZ" manşeti, kalan her saniye için ₺40.000 ödül, 3 sn sonra tur biter.
 - Bulgu 2: aynı deliğe ateş eden mermi binanın içinden geçip arkada boşa patlıyordu (270 atışta bina çökmedi). Artık içeri giren mermi binanın içinde, iki kat geniş etkiyle patlıyor; bina 3 atışta çöküyor.
-- Bulgu 3: SU KULESİ ayaklarına nişan alınırsa mermiler ayakların arasından geçiyor; depoya nişan alınınca ilk atışta devriliyor. Şimdilik bırakıldı (gerçekçi), telefon testinde bakılacak.
+- Bulgu 3: SU KULESİ ayaklarına nişan alınırsa mermiler ayakların arasından geçiyordu. Artık ayakların arasında patlıyor; alçak nişanla da ilk atışta devriliyor.
+- Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 
 ### PERFORMANS VE BOYUT (2026-12-23, cihazsız)

@@ -70,7 +70,7 @@ func _process(_d: float) -> bool:
 			var W := b.genis * MeydanBina.P
 			var x := -W / 2.0 + 0.75 + fposmod(m.atis_sayisi * 1.5, maxf(1.5, W - 1.5))
 			p = b.global_transform * Vector3(x, 1.5, b.derin * MeydanBina.P / 2.0)
-		if hedef_nesne is MeydanYapi and (hedef_nesne as MeydanYapi).tur == "kule":
+		if hedef_nesne is MeydanYapi and (hedef_nesne as MeydanYapi).tur == "kule" and not OS.has_environment("DENGE_KULE_ALT"):
 			p = hedef_nesne.global_position + Vector3(0, 9.5, 0)   # oyuncu su deposuna nişan alır
 		m.bot_nisan = p
 		if kare % 600 == 0 and OS.has_environment("DENGE_AYRINTI"):

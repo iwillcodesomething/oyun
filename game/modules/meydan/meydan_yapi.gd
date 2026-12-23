@@ -244,6 +244,14 @@ func _gecit() -> void:
 
 
 ## Patlama bu yapıya ulaşıyor mu? Kule için ayaklar ve depo boyunca örnek noktalar.
+## Su kulesinin ayakları arası: mermi ayakların arasından geçip gitmesin, orada patlasın.
+func icinde(p: Vector3) -> bool:
+	if tur != "kule" or yikildi or parcalar.is_empty() or not is_instance_valid(parcalar[0]):
+		return false
+	var y := (parcalar[0] as Node3D).global_transform.affine_inverse() * p
+	return absf(y.x) < 1.9 and absf(y.z) < 1.9 and y.y > 0.3 and y.y < 8.5
+
+
 func yakin_mi(p: Vector3, r: float) -> bool:
 	for pr in parcalar:
 		if not is_instance_valid(pr):

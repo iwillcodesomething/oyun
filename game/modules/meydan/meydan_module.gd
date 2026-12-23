@@ -175,6 +175,9 @@ func _on_step(_tick: int, _actions: int) -> void:
 
 
 func bina_icinde(p: Vector3) -> bool:
+	for yp in yapilar:
+		if (yp as MeydanYapi).icinde(p):
+			return true
 	for x in binalar:
 		var bina := x as MeydanBina
 		if bina.cokuk:
