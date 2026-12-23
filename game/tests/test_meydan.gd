@@ -137,6 +137,7 @@ func test_tur_sonu_icerik() -> bool:
 	t.eq(MeydanModule.tur_sonu_icerik(0, 0, 0, 0, [], "HAL", false, {})["baslik"], "MEYDANDA SESSİZ BİR GÜN", "hiç atış yoksa")
 	var dz := MeydanModule.tur_sonu_icerik(25000000, 14, 31, 40, ["BELEDİYE"], "HAL", true, {}, {"dumduz": 5160000})
 	t.eq(dz["baslik"], "MEYDAN DÜMDÜZ", "her şey çökünce başlık")
+	t.eq(MeydanModule.tur_sonu_icerik(1, 14, 1, 1, [], "HAN", false, {}, {"dumduz": 1, "mekan": "ÇARŞI"})["baslik"], "ÇARŞI DÜMDÜZ", "çarşıda başlık çarşı")
 	t.ok(String(dz["ozet"]).contains("Erken bitiş +₺5.160.000"), "erken bitiş ödülü özette")
 	return true
 
@@ -213,4 +214,11 @@ func test_guvenli_alan() -> bool:
 	t.eq(MeydanHud.guvenli_ust_hesapla(0.0, 2.57), 30.0, "güvenli alan yoksa 30")
 	t.ok(MeydanHud.guvenli_ust_hesapla(130.0, 3.2) > 130.0 / 3.2, "kamera deliğinin altında başlar")
 	t.eq(MeydanHud.guvenli_ust_hesapla(2000.0, 1.0), 90.0, "en fazla 90")
+	return true
+
+
+## Yatay ekranda oyun düğmeleri küçülmez (menü ayrı ölçeklenir).
+func test_kontrol_olcegi() -> bool:
+	t.eq(MeydanHud.kontrol_olcegi(Vector2(1560, 720)), MeydanHud.kontrol_olcegi(Vector2(720, 1560)), "yatay ve dikeyde aynı düğme boyu")
+	t.ok(MeydanHud.hud_olcegi(Vector2(1560, 720)) < MeydanHud.kontrol_olcegi(Vector2(1560, 720)), "yatayda menü düğmelerden küçük ölçekte (sığsın)")
 	return true

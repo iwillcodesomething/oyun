@@ -531,7 +531,7 @@ func _kir(i: int, kaynak: Vector3, guc: float, parcali := true) -> int:
 	if parcali:
 		mod.parca_dok(_panel_lib(h), dunya, dis_mat(), ic_mat(), kaynak, guc)
 	else:
-		_blok_dusur([i], kaynak)
+		_blok_dusur([i], kaynak, false)   # sınırın ötesi: sonradan da parçalanmaz, çöküşün parçalanma payını yemez
 	return puan
 
 
@@ -589,11 +589,8 @@ func cok(sessiz := false) -> int:
 			continue
 		h["canli"] = false
 		adet += 1
-		var mmi: MultiMeshInstance3D = _mm[h["mmk"]]
-		mmi.multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
-		_sus_gizle(h)
+		# Panel burada gizlenmez: bloğu kurulduğu karede gizlenir (yoksa üst sıralar birkaç kare boş görünür).
 		if h.has("cam"):
-			_cam_gizle(int(h["cam"]))
 			camlar.append(i)
 		# Bloklar sütun çiftine göre yarım sıra kaydırılır: kenarlar düz ızgara değil, tuğla örgüsü gibi kırılır.
 		var kay := (int(h["sut"]) / 2) % 2
@@ -737,20 +734,36 @@ func kose_cok(nokta: Vector3, yaricap: float) -> int:
 
 ## 2×2 panelden oluşan bir blok: tek RigidBody3D, panel başına bir mesh, tek kutu çarpışma.
 ## Çöküş blokları kare başına BLOK_KARE adet kurulur: 60 bloğu tek karede kurmak ~22 ms takılma yapıyordu.
-## Alt sıradakiler önce (önce onlar düşer), gecikmeleri zaten sıraya göre.
+## Alt sıradakiler önce (önce onlar düşer), gecikmeleri zaten sıraya göre. Kuyruk binanın kendi
+## _process'inde işlenir: bina silinirse (YENİDEN KUR, mekân) kuyruk da onunla gider.
+var _blok_kuyrugu: Array = []
+var _blok_on := Vector3.ZERO
+
+
 func _bloklari_dusur(gruplar_: Array, on: Vector3) -> void:
 	gruplar_.sort_custom(func(a, c): return int(hucre[a[0]]["sira"]) < int(hucre[c[0]]["sira"]))
-	var k := 0
-	for g in gruplar_:
-		if not is_instance_valid(self) or not is_inside_tree():
-			return
-		_blok_dusur(g, on)
-		k += 1
-		if k % BLOK_KARE == 0:
-			await get_tree().process_frame
+	_blok_kuyrugu = gruplar_
+	_blok_on = on
+	_kuyrugu_isle()
 
 
-func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
+func _kuyrugu_isle() -> void:
+	for k in mini(BLOK_KARE, _blok_kuyrugu.size()):
+		var g: Array = _blok_kuyrugu.pop_front()
+		_grup_gizle(g)
+		_blok_dusur(g, _blok_on)
+
+
+func _grup_gizle(g: Array) -> void:
+	for i in g:
+		var h: Dictionary = hucre[i]
+		(_mm[h["mmk"]] as MultiMeshInstance3D).multimesh.set_instance_transform(int(h["mm"]), Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
+		_sus_gizle(h)
+		if h.has("cam"):
+			_cam_gizle(int(h["cam"]))
+
+
+func _blok_dusur(idx: Array, kaynak: Vector3, parcalanabilir := true) -> void:
 	var b0: Basis = (hucre[idx[0]]["xf"] as Transform3D).basis
 	var merkez := Vector3.ZERO
 	for i in idx:
@@ -764,7 +777,7 @@ func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	var sira_min := 99
 	var yereller: Array = []
 	var parcalanacak := false
-	if int(hucre[idx[0]]["yan"]) == 0 and _parcalanan < PARCALANAN_BLOK and randf() < 0.7:
+	if parcalanabilir and int(hucre[idx[0]]["yan"]) == 0 and _parcalanan < PARCALANAN_BLOK and randf() < 0.7:
 		parcalanacak = true
 		_parcalanan += 1
 	for i in idx:
@@ -829,6 +842,8 @@ func _blok_parcala(rb_v: Variant, idx: Array, yereller: Array, kaynak: Vector3) 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _blok_kuyrugu.is_empty():
+		_kuyrugu_isle()
 	if _bekleyen.is_empty():
 		return
 	var kalan: Array = []

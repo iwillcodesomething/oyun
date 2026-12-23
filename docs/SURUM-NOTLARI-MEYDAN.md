@@ -1,6 +1,10 @@
 # Meydan · sürüm notları
 
-## 1.5.14 (sürüm adayı, 2026-12-23)
+## 1.5.15 (sürüm adayı, 2026-12-23)
+- Telefonun alt hareket çubuğu ve ön kamera boşluğu doğru hesaplanıyor; yatay ekranda düğmeler küçülmüyor.
+- Çarşıda tur sonu kartı ve ipucu çarşıya göre yazıyor; bina çökerken üst katlar bir an boş görünmüyor.
+
+## 1.5.14 (2026-12-23)
 - Yıkım sürerken YENİDEN KUR ya da mekân değiştirmek arka planda hata üretmiyor.
 
 ## 1.5.13 (2026-12-23)

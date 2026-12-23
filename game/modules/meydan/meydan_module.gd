@@ -201,7 +201,7 @@ func dumduz_mu() -> bool:
 	return true
 
 
-## Menü açıkken tur duraklar (süre akmaz). Uygulama arka plana gidince ya da bildirim perdesi
+## Menü açıkken tur duraklar (süre akmaz). Dünya durmaz: havadaki mermi ve süren çöküş tamamlanır. Uygulama arka plana gidince ya da bildirim perdesi
 ## inince menü kendiliğinden açılır: oyuncu döndüğünde kaldığı saniyeden devam eder.
 func duraklatildi() -> bool:
 	return hud != null and hud.menu_acik and not tur_bitti
@@ -288,7 +288,7 @@ func _build() -> void:
 	# V5 · İlk atış ipucu: 9 sn içinde ateş edilmediyse
 	get_tree().create_timer(9.0, false).timeout.connect(func():
 		if hud and atis_sayisi == 0 and not tur_bitti:
-			hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, belediyeyi yık"))
+			hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, %s yıkılsın" % (belediye.ad if belediye else "BELEDİYE")))
 	his_acik = bool(_save_get("meydan_his", false))
 	_grafik_secildi = _save_get("meydan_dusuk", null) != null
 	grafik_ayarla(bool(_save_get("meydan_dusuk", false)), false)
@@ -1324,7 +1324,8 @@ func _kamera(delta: float) -> void:
 	var cq2 := PhysicsRayQueryParameters3D.create(cikis, cam.global_position, KATMAN_DUNYA)
 	cq2.exclude = [tank.get_rid()]
 	var chit2 := world.get_world_3d().direct_space_state.intersect_ray(cq2)
-	if not chit2.is_empty():
+	# Yalnız bina için: ağaç ya da direk geçerken kamera öne sıçramasın.
+	if not chit2.is_empty() and (chit2["collider"] as Object) != null and (chit2["collider"] as Object).has_meta("bina"):
 		cam.global_position = (chit2["position"] as Vector3) + (cikis - cam.global_position).normalized() * 1.2
 	var bak := tank.global_position - geri * 24.0 + Vector3(0, 1.5, 0)
 	cam.look_at(bak, Vector3.UP)
@@ -2001,7 +2002,7 @@ static func tur_sonu_icerik(puan_: int, cokus: int, atis: int, kirilan_: int, co
 	var baslik := ""
 	var dumduz := int(ilerleme.get("dumduz", 0))
 	if dumduz > 0:
-		baslik = "MEYDAN DÜMDÜZ"
+		baslik = "%s DÜMDÜZ" % String(ilerleme.get("mekan", "MEYDAN"))
 	elif hedef_ok:
 		baslik = "GÜNÜN HEDEFİ YERLE BİR"
 	elif cokus >= 4:
@@ -2053,6 +2054,7 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 		tank.hedef_yon = Vector3.ZERO
 	var il := MeydanIlerleme.tur_ekle(_save_get, _save_set, puan, cokus_sayisi)
 	il["dumduz"] = dumduz_odul
+	il["mekan"] = mekan
 	if hud:
 		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec, il), yeni_tur)
 
@@ -2145,7 +2147,9 @@ func yeniden_kur() -> void:
 	cokenler.clear()
 	hedef_yikildi = false
 	tur_bitti = false
-	mekan = String(_save_get("meydan_mekan", mekan))
+	mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", mekan))
+	if not mekan in MEKANLAR:
+		mekan = "MEYDAN"
 	_dumduz_tick = -1
 	dumduz_odul = 0
 	hedef = gunun_hedefi(DailySeed.today_index(), mekan)

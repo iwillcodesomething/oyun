@@ -10,7 +10,8 @@ const MUREKKEP := Color(0.06, 0.06, 0.07)
 const KIRMIZI := Color(0.78, 0.1, 0.12)
 
 var mod: Node
-var olcek := 1.0
+var olcek := 1.0               # oyun düğmeleri
+var olcek_m := 1.0             # menü ve tur sonu kartı
 var guvenli_ust := 30.0         # tasarım birimi; çentik/kamera deliği varsa büyür
 var guvenli_alt := 0.0
 var menu_acik := false
@@ -64,6 +65,10 @@ static func guvenli_ust_hesapla(ust_px: float, p_olcek: float) -> float:
 	return clampf(maxf(30.0, ust_px / p_olcek + 6.0), 30.0, 90.0)
 
 
+static func kontrol_olcegi(v: Vector2) -> float:
+	return clampf(minf(v.x, v.y) / 420.0, 1.0, 3.2)
+
+
 static func hud_olcegi(v: Vector2) -> float:
 	return clampf(minf(minf(v.x, v.y) / 420.0, v.y / 830.0), 0.6, 3.2)
 
@@ -77,14 +82,22 @@ func _process(delta: float) -> void:
 	_kart_t += delta
 	_manset_t = maxf(0.0, _manset_t - delta)
 	var v := get_viewport_rect().size
-	# Genişliğe göre ölçeklenir; kısa/geniş ekranlarda (tablet, 16:9 telefon) menü (770) ve kart sığsın diye
-	# yükseklik en az 830 tasarım birimi kalır.
-	olcek = hud_olcegi(v)
+	# Oyun düğmeleri (joystick, ATEŞ, üst şerit) genişliğe göre ölçeklenir; yatay ekranda da küçülmez.
+	# Menü ve tur sonu kartı ayrıca yüksekliğe göre sınırlanır: kısa/geniş ekranda (tablet, 16:9, yatay) sığar.
+	olcek = kontrol_olcegi(v)
+	olcek_m = hud_olcegi(v)
+	# Güvenli alan fiziksel piksel verir; görüntü alanı birimine (720 tabanlı esnetme) çevrilir.
 	var sa := DisplayServer.get_display_safe_area()
-	var ust_px := float(sa.position.y) if sa.size.y > 0 else 0.0
-	var alt_px := (v.y - float(sa.end.y)) if sa.size.y > 0 and sa.end.y <= v.y else 0.0
-	guvenli_ust = guvenli_ust_hesapla(ust_px, olcek)
-	guvenli_alt = clampf(alt_px / olcek, 0.0, 60.0)
+	var ws := Vector2(DisplayServer.window_get_size())
+	var wp := Vector2(DisplayServer.window_get_position())
+	var ust_vp := 0.0
+	var alt_vp := 0.0
+	if sa.size.y > 0 and ws.y > 0.0:
+		var f := v.y / ws.y
+		ust_vp = maxf(0.0, float(sa.position.y) - wp.y) * f
+		alt_vp = maxf(0.0, (wp.y + ws.y) - float(sa.end.y)) * f
+	guvenli_ust = guvenli_ust_hesapla(ust_vp, olcek)
+	guvenli_alt = clampf(alt_vp / olcek, 0.0, 60.0)
 	queue_redraw()
 
 
@@ -128,19 +141,20 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
 		var p := e.position / olcek
+		var pm := e.position / olcek_m
 		if e.pressed:
 			if kart_acik:
 				# İlk 0,6 sn dokunuş sayılmaz: tur biterken parmak ekrandaysa kart kazara kapanmasın.
 				if _kart_t > 0.6:
 					for h in _hits:
-						if (h[0] as Rect2).has_point(p):
+						if (h[0] as Rect2).has_point(pm):
 							(h[1] as Callable).call()
 							break
 				get_viewport().set_input_as_handled()
 				return
 			if menu_acik:
 				for h in _hits:
-					if (h[0] as Rect2).has_point(p):
+					if (h[0] as Rect2).has_point(pm):
 						(h[1] as Callable).call()
 						break
 				get_viewport().set_input_as_handled()
@@ -260,10 +274,13 @@ func _draw() -> void:
 		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
 		if alt != "":
 			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))
-	if kart_acik:
-		_kart(vs)
-	elif menu_acik:
-		_menu(vs)
+	if kart_acik or menu_acik:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek_m, olcek_m))
+		var vsm := get_viewport_rect().size / olcek_m
+		if kart_acik:
+			_kart(vsm)
+		else:
+			_menu(vsm)
 
 
 ## V2 · Tur sonu kartı: gazete sayfası gibi; tek büyük düğme "BİR TUR DAHA" (tur sonundan yeni tura 1 dokunuş).
