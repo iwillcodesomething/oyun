@@ -170,6 +170,8 @@ func _on_step(_tick: int, _actions: int) -> void:
 		puan_ekle(dumduz_odul, Vector3.INF)
 		if hud:
 			hud.manset("%s DÜMDÜZ · Kalan %d sn için +₺%s" % [mekan, int(ceil(time_left)), MeydanHud.para(dumduz_odul)])
+		if olcum:
+			olcum.olay("%s DÜMDÜZ, turun %d. saniyesinde" % [mekan, int(_ticks / 60)])
 	if _dumduz_tick >= 0 and _ticks - _dumduz_tick >= 180:
 		finish()
 
@@ -1973,6 +1975,8 @@ func mansette(ad: String) -> void:
 		cokenler.append(ad)
 	if ad == hedef and not hedef_yikildi and not tur_bitti:
 		hedef_yikildi = true
+		if olcum:
+			olcum.olay("günün hedefi %s yıkıldı, turun %d. saniyesinde" % [ad, int(_ticks / 60)])
 		puan_ekle(HEDEF_ODUL, Vector3.INF)
 		if hud:
 			hud.manset("GÜNÜN HEDEFİ YIKILDI · %s yerle bir, +₺%s" % [ad, MeydanHud.para(HEDEF_ODUL)])
@@ -2217,7 +2221,7 @@ func _dinamik_cozunurluk(delta: float) -> void:
 func olcum_metni() -> String:
 	var ek := {"surum": String(ProjectSettings.get_setting("application/config/version", "?")),
 		"cizici": renderer_adi(), "olcek": _sv.scaling_3d_scale if _sv else 1.0, "dusuk": dusuk_grafik,
-		"cokus": cokus_sayisi, "parca": _parcalar.size()}
+		"cokus": cokus_sayisi, "parca": _parcalar.size(), "mekan": mekan}
 	if _sv:
 		var vp := _sv.get_viewport_rid()
 		ek["cizim"] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)

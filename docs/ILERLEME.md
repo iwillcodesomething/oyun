@@ -258,6 +258,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Sürüş: `tests/surus_bot.gd` tankı joystick'le 11 noktaya sürer (köşeler, kenarlar, merkez). İki mekânda, sağlam ve bütün binalar çökmüş hâlde takılan nokta yok; en uzun yol 9,9 sn. test.sh içinde (meydan, enkaz).
 - Dokunmatik: menü ya da tur sonu kartı açılınca joystick ve ateş parmakları unutuluyor. Önceden joystick basılıyken uygulama arka plana giderse, dönüşte tank kendi kendine sürebiliyordu. `kontrol_tur.gd` bunu da doğruluyor.
 - Ekran oranları: tablet (Tab S10+ oranı) ve 16:9 telefonda menünün alt düğmeleri (FPS satırı, KAPAT) ekran dışında kalıyordu; arayüz ölçeği artık yüksekliği de hesaba katıyor (tasarım yüksekliği ≥ 830). Tur sonu kartında uzun satırlar sığmazsa yazı küçülüyor. Görüntü: `/mnt/project-files/meydan-ekran/`.
+- Yayalar kaçarken binaların içine giriyordu (sınır ±40 idi, binalar ±34'te başlıyor); sınır ±32. "Ölçümü kopyala" metni artık mekânı, günün hedefinin ve DÜMDÜZ'ün kaçıncı saniyede olduğunu da yazıyor (K1 ve tur süresi kararı için).
 - Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 

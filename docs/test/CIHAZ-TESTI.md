@@ -28,7 +28,7 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 6. Dört bina yıktıktan sonra da oyun akıcı kalıyor (enkaz birikince donma yok).
 7. MENÜ → MEKÂN: ÇARŞI açılıyor; ilk atış BEDESTEN'i yıkıyor, saat kulesi vurulunca devriliyor.
 8. Tur sırasında ana ekrana çıkıp dönünce menü açık ve süre kaldığı yerde.
-9. Bütün binaları yıkınca "DÜMDÜZ" manşeti çıkıyor ve tur birkaç saniyede bitiyor. Bunu kaç saniyede başardığını yaz.
+9. Bütün binaları yıkınca "DÜMDÜZ" manşeti çıkıyor ve tur birkaç saniyede bitiyor. Tur bitmeden MENÜ → ÖLÇÜMÜ KOPYALA ile metni yapıştırman yeter; kaçıncı saniyede olduğu içinde yazar.
 
 ## D · Performans ve ısı
 1. Menüdeki FPS sayacını aç: normal sürüşte 55–60 arası (oyun 60'a kilitli).

@@ -113,7 +113,7 @@ func metin(ek: Dictionary) -> String:
 		satir.append("Kare ms p50 %.1f · p95 %.1f · p99 %.1f" % [o["p50"], o["p95"], o["p99"]])
 	satir.append("3B çözünürlük %%%d (en düşük %%%d, en yüksek %%%d)" % [int(round(float(ek.get("olcek", 1.0)) * 100.0)),
 		int(round((olcek_min if olcek_min < 99.0 else 1.0) * 100.0)), int(round((olcek_max if olcek_max > 0.0 else 1.0) * 100.0))])
-	satir.append("Grafik %s" % ("DÜŞÜK" if ek.get("dusuk", false) else "YÜKSEK"))
+	satir.append("Grafik %s · mekân %s" % ["DÜŞÜK" if ek.get("dusuk", false) else "YÜKSEK", ek.get("mekan", "MEYDAN")])
 	var p := pil()
 	satir.append("Pil %s → %s · ısı %s → %s" % ["%%%d" % pil_bas if pil_bas >= 0 else "-", "%%%d" % p if p >= 0 else "-",
 		isi_metni(isi_bas), isi_metni(isi())])

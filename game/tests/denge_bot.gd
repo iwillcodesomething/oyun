@@ -106,6 +106,9 @@ func _process(_d: float) -> bool:
 			var ip := (ins as Node3D).global_position
 			if absf(ip.x) > 32.5 or absf(ip.z) > 32.5:
 				hata = "yaya binaların arasına kaçtı: %s" % ip
+		var om := m.olcum_metni()
+		if m.dumduz_mu() and not om.contains("DÜMDÜZ, turun"):
+			hata = "ölçüm metninde dümdüz anı yok"
 		if hata == "":
 			print("DENGE KONTROL GEÇTİ")
 		else:

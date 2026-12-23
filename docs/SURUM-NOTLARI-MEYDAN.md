@@ -1,6 +1,10 @@
 # Meydan · sürüm notları
 
-## 1.5.7 (sürüm adayı, 2026-12-23)
+## 1.5.8 (sürüm adayı, 2026-12-23)
+- Yayalar kaçarken binaların içine girmiyor.
+- "Ölçümü kopyala" metni turun önemli anlarını da yazıyor.
+
+## 1.5.7 (2026-12-23)
 - Tablette ve kısa ekranlı telefonlarda menünün tamamı görünüyor; tur sonu kartında satırlar taşmıyor.
 
 ## 1.5.6 (2026-12-23)
