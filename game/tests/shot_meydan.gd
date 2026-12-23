@@ -71,7 +71,7 @@ func _process(delta: float) -> bool:
 ## Oyun kamerasının kendisi: tankın arkasından, belediyeye bakan açı. Atış öncesi ve sonrası aynı kalsın
 ## diye sabitlenir (oyunda kamera tankı izler; tank bu sırada hareket etmez).
 func _kamera_kapi() -> void:
-	m._kamera(1.0)
+	m._kamera(1.0, true)
 	m.kamera_sabitle(m.cam.global_position, m.cam.global_position + (-m.cam.global_basis.z) * 30.0)
 
 

@@ -41,11 +41,13 @@ func girdiyi_sifirla() -> void:
 
 func menu_ac() -> void:
 	menu_acik = true
+	_sifir_onay = false   # sıfırlama onayı her açılışta baştan: tek dokunuşla ilerleme silinmesin
 	girdiyi_sifirla()
 
 
 func kart_ac(icerik: Dictionary, yeni_tur: Callable) -> void:
 	girdiyi_sifirla()
+	_sifir_onay = false
 	kart = icerik
 	_kart_cb = yeni_tur
 	kart_acik = true

@@ -71,6 +71,7 @@ var mekan := "MEYDAN"             # V3b · ikinci mekân: ÇARŞI (akşamüstü,
 const HEDEF_ODUL := 750000
 const DUMDUZ_SANIYE_ODUL := 40000       # bütün binalar çöktüğünde kalan her saniye için
 var _dumduz_tick := -1
+var _suzulus_t := 0.0
 var dumduz_odul := 0
 var hedef := ""
 var hedef_yikildi := false
@@ -203,6 +204,12 @@ func dumduz_mu() -> bool:
 
 ## Menü açıkken tur duraklar (süre akmaz). Dünya durmaz: havadaki mermi ve süren çöküş tamamlanır. Uygulama arka plana gidince ya da bildirim perdesi
 ## inince menü kendiliğinden açılır: oyuncu döndüğünde kaldığı saniyeden devam eder.
+## Ses ayarı ana ses yolunu (0) kısar: modül kapanınca geri açılır, menü ve diğer ekranlar sessiz kalmasın.
+func _exit_tree() -> void:
+	AudioServer.set_bus_mute(0, false)
+	AudioServer.set_bus_volume_db(0, 0.0)
+
+
 func duraklatildi() -> bool:
 	return hud != null and hud.menu_acik and not tur_bitti
 
@@ -330,9 +337,10 @@ func _dunya_kur() -> void:
 	world.add_child(cam)
 	cam.current = true
 	_cam_yaw = tank.rotation.y
-	_kamera(1.0)
+	_kamera(1.0, true)
 	# V5 · Açılış anı: kamera meydanın üstünden tankın arkasına süzülür (~1,5 sn; oyuncu hemen oynayabilir).
 	cam.global_position = tank.global_position + Vector3(10, 42, 48)
+	_suzulus_t = 0.0
 	cam.look_at(tank.global_position + Vector3(0, 0, -30), Vector3.UP)
 	_nisan_halka = MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -1299,7 +1307,7 @@ const KAMERA_GERI := 19.0
 const KAMERA_YUKSEK := 10.0
 
 
-func _kamera(delta: float) -> void:
+func _kamera(delta: float, aninda := false) -> void:
 	if cam == null or tank == null:
 		return
 	if not _cam_sabit.is_empty():
@@ -1318,8 +1326,12 @@ func _kamera(delta: float) -> void:
 	var chit := world.get_world_3d().direct_space_state.intersect_ray(cq)
 	if not chit.is_empty():
 		hedef = (chit["position"] as Vector3) + (cikis - hedef).normalized() * 1.2
-	var hiz := 1.8 if _t < 1.6 else 5.0   # açılışta yavaş süzülüş
-	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * hiz)) if delta < 1.0 else hedef
+	# Açılışta yavaş süzülüş. Süre kendi sayacıyla ve kare başına en çok 0,1 sn sayılır: yavaş telefonda
+	# dünya kurulumundan sonraki ilk uzun kare süzülüşü atlatmasın.
+	var dt := minf(delta, 0.1)
+	_suzulus_t += dt
+	var hiz := 1.8 if _suzulus_t < 1.6 else 5.0
+	cam.global_position = hedef if aninda else cam.global_position.lerp(hedef, minf(1.0, dt * hiz))
 	# Yumuşatma sırasında (köşe dönüşü) kamera duvarın arkasına kalırsa beklemeden öne alınır.
 	var cq2 := PhysicsRayQueryParameters3D.create(cikis, cam.global_position, KATMAN_DUNYA)
 	cq2.exclude = [tank.get_rid()]
@@ -1984,7 +1996,8 @@ func puan_ekle(p: int, konum: Vector3) -> void:
 func mansette(ad: String) -> void:
 	titret(140)
 	if not cokenler.has(ad):
-		cokenler.append(ad)
+		if ad != "":   # adsız arka binalar kart başlığında " ÇÖKTÜ" yazmasın
+			cokenler.append(ad)
 	if ad == hedef and not hedef_yikildi and not tur_bitti:
 		hedef_yikildi = true
 		if olcum:
@@ -2206,7 +2219,8 @@ func dc_ust() -> float:
 static func dc_karar(olcek: float, gpu_ms: float, kare_ms: float, alt: float, ust: float) -> float:
 	if gpu_ms > 13.0 or kare_ms > 18.0:
 		return maxf(alt, olcek - DC_ADIM)
-	if gpu_ms > 0.0 and gpu_ms < 9.0 and kare_ms < 17.5:
+	# GPU süresi 0 gelirse (OpenGL yedeği ölçmez) yalnız kare süresine bakılır; yoksa ölçek hep aşağı kayardı.
+	if gpu_ms < 9.0 and kare_ms < 17.5:
 		return minf(ust, olcek + DC_ADIM)
 	return clampf(olcek, alt, ust)
 

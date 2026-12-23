@@ -105,6 +105,7 @@ func test_dinamik_cozunurluk() -> bool:
 	t.ok(is_equal_approx(MeydanModule.dc_karar(1.5, 6.0, 16.7, 0.6, 1.5), 1.5), "ekranın gerçek çözünürlüğünü aşmaz")
 	t.ok(is_equal_approx(MeydanModule.dc_karar(0.6, 20.0, 30.0, 0.6, 1.5), 0.6), "%60'ın altına inmez")
 	t.ok(is_equal_approx(MeydanModule.dc_karar(1.0, 11.0, 16.7, 0.6, 1.5), 1.0), "arada kalırsa dokunmaz")
+	t.ok(is_equal_approx(MeydanModule.dc_karar(0.8, 0.0, 16.0, 0.6, 1.5), 0.9), "GPU ölçülmüyorsa (OpenGL) kare süresi iyiyse artır")
 	return true
 
 

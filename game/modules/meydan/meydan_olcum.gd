@@ -89,10 +89,14 @@ static func isi() -> int:
 	var ctx = Engine.get_singleton("AndroidRuntime").getApplicationContext()
 	if ctx == null:
 		return -1
+	# getCurrentThermalStatus Android 10'da (API 29) geldi; min_sdk 24: eski sürümde çağrı hata verirdi.
+	if OS.get_version().get_slice(".", 0).to_int() < 10:
+		return -1
 	var pm = ctx.getSystemService("power")
 	if pm == null:
 		return -1
-	return int(pm.getCurrentThermalStatus())
+	var d = pm.getCurrentThermalStatus()
+	return int(d) if d != null else -1
 
 
 const ISI_ADI := ["yok", "hafif", "orta", "ağır", "kritik", "acil", "kapanma"]

@@ -72,7 +72,7 @@ jobs:
       - name: APK
         env:
           ARM64_ONLY: "1"
-          MEYDAN_SURUM: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.5.15' }}
+          MEYDAN_SURUM: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.5.16' }}
           MEYDAN_KOD: ${{ github.run_number }}
           # Kalıcı sürüm anahtarı depo sırlarında varsa sürüm (release) derlemesi, yoksa hata ayıklama derlemesi.
           SURUM_ANAHTAR_B64: ${{ secrets.MEYDAN_SURUM_ANAHTAR_B64 }}
