@@ -57,6 +57,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+static func hud_olcegi(v: Vector2) -> float:
+	return clampf(minf(minf(v.x, v.y) / 420.0, v.y / 830.0), 0.6, 3.2)
+
+
 func _vs() -> Vector2:
 	return get_viewport_rect().size / olcek
 
@@ -66,7 +70,9 @@ func _process(delta: float) -> void:
 	_kart_t += delta
 	_manset_t = maxf(0.0, _manset_t - delta)
 	var v := get_viewport_rect().size
-	olcek = clampf(minf(v.x, v.y) / 420.0, 1.0, 3.2)
+	# Genişliğe göre ölçeklenir; kısa/geniş ekranlarda (tablet, 16:9 telefon) menü (770) ve kart sığsın diye
+	# yükseklik en az 830 tasarım birimi kalır.
+	olcek = hud_olcegi(v)
 	queue_redraw()
 
 
@@ -158,8 +164,12 @@ func _golgeli(f: Font, t: String, p: Vector2, sz: int, c: Color, hiza := HORIZON
 	_yazi(f, t, p, sz, c, hiza)
 
 
-func _yazi(f: Font, t: String, p: Vector2, s: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, kontur := 0) -> void:
+func _yazi(f: Font, t: String, p: Vector2, s: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, kontur := 0, en_genis := 0.0) -> void:
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+	# Sığmayan satır taşmaz: yazı boyu en fazla %60'a kadar küçülür.
+	while en_genis > 0.0 and w > en_genis and s > 10:
+		s -= 1
+		w = f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 	var x := p.x - (w / 2.0 if hiza == HORIZONTAL_ALIGNMENT_CENTER else (w if hiza == HORIZONTAL_ALIGNMENT_RIGHT else 0.0))
 	if kontur > 0:
 		draw_string_outline(f, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, kontur, MUREKKEP)
@@ -280,14 +290,14 @@ func _kart(vs: Vector2) -> void:
 		_yazi(F_BODY, alt, Vector2(cx, y + 204), 18, Color(MUREKKEP, 0.75 * a))
 	_yazi(F_BODY, String(kart.get("en_iyi", "")) if rekor != "" else "", Vector2(cx, y + 236), 17, Color(MUREKKEP, 0.7 * a))
 	draw_rect(Rect2(x0 + 16, y + 252, w - 32, 1.5), Color(MUREKKEP, 0.5 * a))
-	_yazi(F_BODY, String(kart.get("ozet", "")), Vector2(cx, y + 282), 17, Color(MUREKKEP, 0.85 * a))
+	_yazi(F_BODY, String(kart.get("ozet", "")), Vector2(cx, y + 282), 17, Color(MUREKKEP, 0.85 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	var ok: bool = kart.get("hedef_ok", false)
-	_yazi(F_BODY, String(kart.get("hedef", "")), Vector2(cx, y + 312), 18, Color(KIRMIZI if ok else MUREKKEP, (1.0 if ok else 0.7) * a))
+	_yazi(F_BODY, String(kart.get("hedef", "")), Vector2(cx, y + 312), 18, Color(KIRMIZI if ok else MUREKKEP, (1.0 if ok else 0.7) * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	var yb := String(kart.get("yeni_boya", ""))
 	if yb != "":
 		_yazi(F_HEAD, "YENİ TANK BOYASI: " + yb, Vector2(cx, y + 344), 19, Color(KIRMIZI, a))
 	else:
-		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a))
+		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	if a >= 1.0:
 		_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
 			kart_acik = false

@@ -196,3 +196,13 @@ func test_carsi_hedefleri() -> bool:
 		t.ok(MeydanModule.MANSET.has(ad), "manşet var: %s" % ad)
 	t.eq(MeydanModule.gunun_hedefi(30000), MeydanModule.gunun_hedefi(30000, "MEYDAN"), "varsayılan mekân meydan")
 	return true
+
+
+
+## Ekran oranları: menü (770) ve kart her oranda sığar; uzun telefonlarda ölçek eskisi gibi genişlikten gelir.
+func test_hud_olcegi() -> bool:
+	for v in [Vector2(1080, 2340), Vector2(1440, 3120), Vector2(720, 1280), Vector2(1752, 2800), Vector2(540, 960)]:
+		var o := MeydanHud.hud_olcegi(v)
+		t.ok(v.y / o >= 829.0, "%s: tasarım yüksekliği ≥ 830 (%.0f)" % [v, v.y / o])
+	t.eq(MeydanHud.hud_olcegi(Vector2(1080, 2340)), 1080.0 / 420.0, "uzun telefonda genişlik ölçeği")
+	return true

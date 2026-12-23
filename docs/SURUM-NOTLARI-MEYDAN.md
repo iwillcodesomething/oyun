@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.6 (sürüm adayı, 2026-12-23)
+## 1.5.7 (sürüm adayı, 2026-12-23)
+- Tablette ve kısa ekranlı telefonlarda menünün tamamı görünüyor; tur sonu kartında satırlar taşmıyor.
+
+## 1.5.6 (2026-12-23)
 - Joystick basılıyken telefon arka plana alınırsa tank dönüşte kendi kendine sürmüyor.
 
 ## 1.5.5 (2026-12-23)
