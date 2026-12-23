@@ -191,6 +191,7 @@ static func glb(yol: String) -> PackedScene:
 static func parcali(yol: String) -> Dictionary:
 	if _lib.has(yol):
 		return _lib[yol]
+	# Çarpışma şekli basitleştirilmeden kurulur: basitleştirme açılışa 1,4 sn ekliyor, nokta sayısını da artırıyordu.
 	var kok: Node = (load(yol) as PackedScene).instantiate()
 	var out := {"parcalar": [], "aabb": AABB()}
 	var st_dis := SurfaceTool.new()
@@ -210,7 +211,7 @@ static func parcali(yol: String) -> Dictionary:
 			(st_ic if ic else st_dis).append_from(m, s, xf)
 			if not ic and dis_mat == null:
 				dis_mat = sm
-		out["parcalar"].append({"mesh": m, "xf": xf, "sekil": m.create_convex_shape(true, true),
+		out["parcalar"].append({"mesh": m, "xf": xf, "sekil": m.create_convex_shape(true, false),
 			"merkez": xf * m.get_aabb().get_center(), "kutle": maxf(0.5, m.get_aabb().get_volume() * 1800.0)})
 	var butun := st_dis.commit()
 	butun = st_ic.commit(butun)

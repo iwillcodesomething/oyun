@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.1 (sürüm adayı, 2026-12-23)
+## 1.5.2 (sürüm adayı, 2026-12-23)
+- Oyun daha hızlı açılıyor.
+
+## 1.5.1 (2026-12-23)
 - Uygulama yaklaşık 60 MB küçüldü; yıkım sırasında gölge yükü azaldı.
 
 ## 1.5.0 (2026-12-23)

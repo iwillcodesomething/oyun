@@ -254,6 +254,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Çizim yükü: 0,9 m'den küçük eşyalar (meyve, kasa, saksı) gölge çizmez; çarşıda tezgâhlar tek kat kasa ve yarı meyve. Çöküş sonrası ölçüm (`tests/olc_cizim.gd`, Mobile): MEYDAN 870 çizim / 631 gölge, ÇARŞI 832 / 731 (hedef ≤903 / ≤840; önce gölge 818 / 1370).
 - Boyut: küçük eşya dokuları 512 piksele indirildi (ekranda 60–150 piksel yer kaplıyorlar), başka modüllerin 3B varlıkları ve kullanılmayan iki model Meydan paketine girmiyor. Oyun paketi 155 MB → 93 MB. Paket denetimi aynı filtreyle dünyayı kuruyor.
 - `tests/olc_cizim.gd -- ÇARŞI` ile mekân seçilerek ölçülebilir.
+- Açılış: dünya kurulumunun yarısı parça çarpışma şekillerinin "basitleştirilmesine" gidiyordu (1,4 sn) ve basitleştirme nokta sayısını artırıyordu (ort. 15 → 28). Basitleştirme kaldırıldı: ilk kare bu makinede 3,9 sn → 2,4 sn.
 
 ### V3b İKİNCİ MEKÂN: ÇARŞI (2026-12-23)
 - Ekrem: "her şey duracak muhtemelen, her şeyi devam ettir". Yayın kararı beklenirken V3b'ye geçildi.
