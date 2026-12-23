@@ -288,6 +288,33 @@ func _draw() -> void:
 		_yazi(F_HEAD, bas, Vector2(vs.x / 2, mr.position.y + 10 + s1), s1, Color(KAGIT, a))
 		if alt != "":
 			_yazi(F_BODY, alt, Vector2(vs.x / 2, mr.position.y + 18 + s1 + s2), s2, Color(KAGIT.darkened(0.12), a))
+	# İhale tamamlanınca belediye mührü: kırmızı, eğik, büyükten oturarak basılır (kart açılana kadar)
+	if mod.ihale_mi() and int(mod._ihale_bitis_tick) >= 0 and not kart_acik:
+		var dt := (int(mod._ticks) - int(mod._ihale_bitis_tick)) / 60.0
+		var k := clampf(dt / 0.22, 0.0, 1.0)
+		var buyu := lerpf(2.4, 1.0, k * k)
+		var c := Vector2(vs.x / 2, vs.y * 0.42)
+		var aci := -0.18
+		draw_set_transform(c * olcek, aci, Vector2(olcek * buyu, olcek * buyu))
+		var renk := Color(0.82, 0.1, 0.1, 0.9 * k)
+		var y: int = MeydanIhale.yildiz(mod.ihale, mod.ihale_hesap) if not (mod.ihale_hesap as Dictionary).is_empty() else 0
+		var yazi := "İHALE TAMAM"
+		var gw := F_HEAD.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x + 40
+		var rr := Rect2(-gw / 2, -44, gw, 96)
+		draw_rect(rr, renk, false, 6.0)
+		draw_rect(rr.grow(-9), renk, false, 2.0)
+		_yazi(F_HEAD, yazi, Vector2(0, 0), 46, renk)
+		for i in 3:
+			var sc := Vector2((i - 1) * 30.0, 24)
+			var pts := PackedVector2Array()
+			for j in 10:
+				pts.append(sc + Vector2.from_angle(-PI / 2.0 + j * PI / 5.0) * (11.0 if j % 2 == 0 else 5.0))
+			if i < y:
+				draw_colored_polygon(pts, renk)
+			else:
+				pts.append(pts[0])
+				draw_polyline(pts, renk, 1.5, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek, olcek))
 	if kart_acik or menu_acik:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(olcek_m, olcek_m))
 		var vsm := get_viewport_rect().size / olcek_m

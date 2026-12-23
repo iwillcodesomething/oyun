@@ -2540,6 +2540,8 @@ func _ihale_guncelle() -> void:
 	ihale_hesap = MeydanIhale.hesap(ihale, yikilan, atis_sayisi, cezalar)
 	if bool(ihale_hesap["tamam"]) and _ihale_bitis_tick < 0 and not tur_bitti:
 		_ihale_bitis_tick = _ticks
+		titret(220)
+		ses("cokus", cam.global_position if cam else Vector3.INF, -6.0)
 	# Mermi bitti, havada mermi yok, çöküşler için 4 sn beklendi: hedef kalsa da tur biter
 	if mermi_kalan() == 0 and _mermiler.is_empty() and _ihale_bitis_tick < 0 and not tur_bitti:
 		if _mermi_bitti_tick < 0:

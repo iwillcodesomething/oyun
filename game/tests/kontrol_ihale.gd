@@ -86,6 +86,8 @@ func _process(_d: float) -> bool:
 		for d in [60, 110]:
 			if kare - _ilk_atis_kare == d:
 				_cek("ihale-cokus-%d.png" % d)
+		if m._ihale_bitis_tick >= 0 and m._ticks - m._ihale_bitis_tick == 40:
+			_cek("ihale-muhur.png")
 	if bitti and resim != "" and _kart_kare < 0:
 		_kart_kare = kare
 		m.tur_sonu_goster(sonuc, {}, func(): pass)

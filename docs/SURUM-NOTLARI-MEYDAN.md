@@ -1,5 +1,8 @@
 # Meydan · sürüm notları
 
+## 1.5.24 (test, 2026-12-23)
+- İhale tamamlanınca ekrana kırmızı belediye mührü basılır ("İHALE TAMAM" ve yıldızlar), titreşim ve gürültüyle.
+
 ## 1.5.23 (test, 2026-12-23) · inceleme düzeltmeleri
 - Domino sürer: enkazı çarpan komşu çökerse aynı yöne devrilir (geri değil).
 - İhaleden Şantiye'ye geçince tur yine 150 saniye.
