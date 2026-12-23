@@ -178,6 +178,13 @@ func _on_step(_tick: int, _actions: int) -> void:
 	_ticks += 1
 	time_left = maxf(0.0, (_duration_ticks - _ticks) / 60.0)
 	if _ticks >= _duration_ticks:
+		# İhalede son mermi havadaysa ya da hedef çökmekteyse 1,5 sn beklenir: süre biterken düşen hedef sayılsın
+		if ihale_mi() and _ticks < _duration_ticks + 90 and not _mermiler.is_empty():
+			if _ticks % 15 == 0:
+				_ihale_guncelle()
+			return
+		if ihale_mi():
+			_ihale_guncelle()
 		finish()
 		return
 	if ihale_mi():
@@ -2159,6 +2166,8 @@ func ilerleme_sifirla() -> void:
 	MeydanIlerleme.sifirla(_save_set)
 	_save_set(MeydanIhale.K_YILDIZ, {})
 	_save_set(MeydanIhale.K_NO, 1)
+	if ihale_mi() and int(ihale.get("no", 1)) != 1:
+		yeniden_kur()   # açık ihale artık kilitli: tur ilk ihaleden yeniden başlar
 	if tank:
 		MeydanTankModel.boya_uygula(tank.govde, "HAKİ")
 	if hud:
@@ -2229,6 +2238,7 @@ func yeniden_kur() -> void:
 	dumduz_odul = 0
 	hedef = "" if ihale_mi() else gunun_hedefi(DailySeed.today_index(), mekan)
 	_ticks = 0
+	_duration_ticks = int(rules.get(RULE_DURATION_SECONDS, SURE)) * 60   # şantiyeye geçince ihalenin süresi kalmasın
 	if not ihale.is_empty():
 		_duration_ticks = int(ihale["sure"]) * 60
 	time_left = float(_duration_ticks) / 60.0
@@ -2362,12 +2372,14 @@ func enkaz_komsuya(bina: MeydanBina, yon: int) -> void:
 	var kenar := bina.global_position + eks * (W / 2.0 + 1.6)
 	var guc := 4.0 + bina.kat * 0.6
 	var kazanc := 0
+	en.itme_yonu = yon   # aynı sıradaki binalar aynı yöne bakar: komşu da itildiği yöne devrilir (zincir sürer)
 	for y in [0.8, H * 0.55]:
 		var once := en.cokuk
 		# Büyük bina küçüğü ezer, küçük bina büyüğü ancak çizer: etki yarıçapı devrilenin kat sayısıyla büyür.
 		kazanc += en.vur(kenar + Vector3(0, y, 0) + bina.global_basis.z * (bina.derin * MeydanBina.P * 0.25), 2.5 + bina.kat * 0.7, guc)
 		if en.cokuk and not once:
 			cokus_sayisi += 1
+	en.itme_yonu = 0
 	toz_bulutu(kenar + Vector3(0, 1.5, 0), 5.0)
 	_trauma = maxf(_trauma, 0.5)
 	puan_ekle(kazanc, kenar + Vector3(0, H * 0.5, 0))
@@ -2484,7 +2496,10 @@ func _ihale_kalan() -> int:
 	var k := 0
 	for ad in ihale["hedef"]:
 		var n := _ihale_bina(String(ad))
-		if n != null and _ayakta(n):
+		if n == null:
+			push_error("ihale hedefi dünyada yok: %s" % ad)
+			k += 1   # eksik hedef yıkılmış sayılmaz
+		elif _ayakta(n):
 			k += 1
 	return k
 
@@ -2568,7 +2583,8 @@ func _gunluk_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 	if int(g.get("gun", -1)) != gun:
 		g = {"gun": gun, "en_iyi": -2147483648, "yildiz": 0}
 	var kar := int(ihale_hesap["kar"])
-	var rekor := kar > int(g["en_iyi"]) and y >= 1
+	var ilk := int(g["en_iyi"]) == -2147483648
+	var rekor := kar > int(g["en_iyi"]) and y >= 1 and not ilk
 	if y >= 1 and kar > int(g["en_iyi"]):
 		g["en_iyi"] = kar
 	g["yildiz"] = maxi(int(g["yildiz"]), y)

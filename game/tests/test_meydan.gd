@@ -328,5 +328,6 @@ func test_seri() -> bool:
 	t.eq(MeydanIhale.seri_guncelle(s, 101, 3)["sayi"], 2, "aynı gün ikinci kez sayılmaz")
 	t.eq(MeydanIhale.seri_guncelle(s, 103, 1)["sayi"], 1, "gün atlanınca seri baştan")
 	t.eq(MeydanIhale.seri_guncelle(s, 102, 0)["sayi"], 2, "yıldızsız gün seriyi artırmaz")
+	t.eq(MeydanIhale.seri_guncelle(s, 105, 0)["sayi"], 0, "kırılmış seri sıfır görünür")
 	t.ok(MeydanIhale.paylasim_metni(MeydanIhale.gunluk(100), {"kar": 1500000}, 2, 3, 4).contains("★★☆"), "paylaşım metninde yıldızlar")
 	return true

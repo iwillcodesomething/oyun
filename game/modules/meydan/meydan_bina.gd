@@ -24,7 +24,8 @@ var kat := 4
 var renk := Color.WHITE
 var duvar_doku := "painted_plaster_wall"
 var kolon_sut: Array = []       # ön cephe zemin sırasındaki taşıyıcı kolon sütunları
-var cokus_yonu := 0             # son çöküşün yönü (-1 sol, 0 ön, +1 sağ)
+var cokus_yonu := 0
+var itme_yonu := 0              # komşunun enkazı çarparken: çökerse bu yöne devrilir (domino sürer)             # son çöküşün yönü (-1 sol, 0 ön, +1 sağ)
 var hucre: Array = []          # {yan, sut, sira, tip, var, xf(yerel), canli, mm, cs}
 var _mm := {}                  # "tip_var" → MultiMeshInstance3D
 var _cam_mm: MultiMeshInstance3D
@@ -639,7 +640,7 @@ func _destek_kontrol() -> int:
 		return puan
 	var karar := kolon_karari(kolon_sut, kc, genis)
 	if bool(karar[0]):
-		puan += cok(false, int(karar[1]))
+		puan += cok(false, itme_yonu if itme_yonu != 0 else int(karar[1]))
 	elif zemin > 0 and float(canli) / zemin < 0.35:
 		puan += cok(false, 0)
 	return puan

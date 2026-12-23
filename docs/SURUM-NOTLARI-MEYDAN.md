@@ -1,5 +1,11 @@
 # Meydan · sürüm notları
 
+## 1.5.23 (test, 2026-12-23) · inceleme düzeltmeleri
+- Domino sürer: enkazı çarpan komşu çökerse aynı yöne devrilir (geri değil).
+- İhaleden Şantiye'ye geçince tur yine 150 saniye.
+- Süre biterken havadaki son mermi ve düşen hedef sayılır.
+- Kırılmış seri kartta görünmez; günün ilk bitişi "rekor" yazmaz; ilerleme sıfırlanınca tur ilk ihaleden başlar.
+
 ## 1.5.22 (test, 2026-12-23) · Yıkım İhalesi aşama 3b
 - Dört kurallı ihale (yıldızla açılır, toplam 12 ihale): Pazar Günü (kalabalık meydan, yaralı cezası üç kat), Kısıtlı Bütçe (depoda 4 mermi), Acele İş (35 saniye), Kentsel Dönüşüm (üç bina, dokuz mermi).
 - Mermi sınırlı ihalede sol üstte "Depoda N mermi"; mermi bitince ve çöküşler durulunca tur biter.

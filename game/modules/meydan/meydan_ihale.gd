@@ -137,7 +137,7 @@ static func seri_guncelle(seri: Dictionary, gun: int, yildiz_: int) -> Dictionar
 	var son := int(seri.get("son_gun", -999))
 	var sayi := int(seri.get("sayi", 0))
 	if yildiz_ < 1 or son == gun:
-		return {"son_gun": son, "sayi": sayi}
+		return {"son_gun": son, "sayi": sayi if son >= gun - 1 else 0}   # kırılmış seri kartta görünmesin
 	return {"son_gun": gun, "sayi": sayi + 1 if son == gun - 1 else 1}
 
 
