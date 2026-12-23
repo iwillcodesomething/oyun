@@ -1031,6 +1031,7 @@ func _esya(ad: String, konum: Vector3, yaw := 0.0, olcek := 1.0, kutle := 20.0, 
 	rb.set_meta("puan", p)
 	rb.set_meta("ad", ad)
 	esyalar.append(rb)
+	_kucuk_golge.call_deferred(rb)   # küçük eşya (meyve, kasa, saksı) gölge çizmez
 	return rb
 
 
@@ -1047,11 +1048,16 @@ func _tezgahlar() -> void:
 		# Masa: üst üste kasalar
 		for j in 3:
 			var ofs := bz * Vector3(-0.9 + j * 0.9, 0, 0)
-			_esya("wooden_crate_01", p + ofs, yaw, 1.0, 12.0, "ahsap", 2500)
-			_esya("wooden_crate_01", p + ofs + Vector3(0, 0.36, 0), yaw, 1.0, 12.0, "ahsap", 2500)
+			# Çarşıda tek kat kasa: 10 tezgâhla çizim bütçesi (≤903) korunur.
+			var kat := 1 if mekan == "ÇARŞI" else 2
+			for z in kat:
+				_esya("wooden_crate_01", p + ofs + Vector3(0, 0.36 * z, 0), yaw, 1.0, 12.0, "ahsap", 2500)
 			var meyve := "food_apple_01" if (j + k) % 2 == 0 else "bananas"
-			for q in (4 if meyve == "food_apple_01" else 2):
-				_esya(meyve, p + ofs + bz * Vector3(-0.25 + q * 0.17, 0.72, 0.05 * (q % 2)), rng.randf() * TAU, 1.0, 0.3, "meyve", 300)
+			var adet := 4 if meyve == "food_apple_01" else 2
+			if mekan == "ÇARŞI":
+				adet = adet / 2   # çarşıda 10 tezgâh var: meyveyi yarıya indir, çizim bütçesi (≤903) korunsun
+			for q in adet:
+				_esya(meyve, p + ofs + bz * Vector3(-0.25 + q * 0.17, 0.36 * kat, 0.05 * (q % 2)), rng.randf() * TAU, 1.0, 0.3, "meyve", 300)
 		_esya("plastic_crate_01", p + bz * Vector3(1.9, 0, 0.3), yaw, 1.0, 3.0, "ahsap", 800)
 		_esya("plastic_crate_01", p + bz * Vector3(1.9, 0.27, 0.3), yaw + 0.3, 1.0, 3.0, "ahsap", 800)
 		if k % 2 == 0:

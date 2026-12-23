@@ -41,6 +41,8 @@ build_variant() {
     sed -i 's/^permissions\/internet=true/permissions\/internet=false/; s/^permissions\/access_network_state=true/permissions\/access_network_state=false/; s/^permissions\/access_wifi_state=true/permissions\/access_wifi_state=false/' "$W/export_presets.cfg"
     sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|; s|^config/version=.*|config/version=\"${MEYDAN_SURUM:-1.0.0}\"|" "$W/project.godot"
     sed -i "s/^version\/code=.*/version\/code=${MEYDAN_KOD:-1}/; s/^version\/name=.*/version\/name=\"${MEYDAN_SURUM:-1.0.0}\"/" "$W/export_presets.cfg"
+    # Boyut: başka modüllerin 3B varlıkları ve kullanılmayan modeller pakete girmez (155 MB → 93 MB oyun paketi).
+    sed -i 's|^exclude_filter=.*|exclude_filter="tests/*, assets/kenney3d/*, assets/cc0/models/wooden_barrels_01/*, assets/cc0/models/rollershutter_window_01/*"|' "$W/export_presets.cfg"
     if [ "${SURUM_IMZA:-0}" = "1" ]; then
       [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] && [ -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" ] || { echo "Sürüm anahtarı yok"; return 1; }
       KIP="--export-release"

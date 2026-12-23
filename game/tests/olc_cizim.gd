@@ -10,6 +10,9 @@ func _initialize() -> void:
 	r = RoundRunner.new()
 	root.add_child(r)
 	m = MeydanModule.new()
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		m.mekan_zorla = args[0]   # ör. -- ÇARŞI
 	root.add_child(m)
 	r.begin(m, 42, {})
 

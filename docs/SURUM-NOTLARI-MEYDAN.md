@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.0 (sürüm adayı, 2026-12-23)
+## 1.5.1 (sürüm adayı, 2026-12-23)
+- Uygulama yaklaşık 60 MB küçüldü; yıkım sırasında gölge yükü azaldı.
+
+## 1.5.0 (2026-12-23)
 - **İkinci mekân: ÇARŞI** (MENÜ → MEKÂN): akşamüstü ışığında tuğla dükkânlar, saat kulesi, tezgâhlar; kendi günün hedefi.
 
 ## 1.4.0 (2026-12-22)
