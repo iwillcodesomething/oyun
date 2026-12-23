@@ -8,6 +8,7 @@ extends Node3D
 const P := 1.5                 # panel kenarı (m)
 const KALINLIK := 0.3
 var ritim := 0                 # cephe pencere ritmi (pencere_mi)
+var cati_tipi := -1            # -1 düz teras; 0/1/2 kiremit çatı biçimi
 const BLOK_KARE := 12          # çöküşte bir karede kurulan en fazla blok
 const PARCALI_SINIR := 8      # bir patlamada küçük parçalara ayrılan en fazla panel
 const SIRA_KAT := 2            # kat başına panel sırası (kat yüksekliği 3 m)
@@ -353,9 +354,20 @@ func _ic_kur(W: float, D: float, satir: int) -> void:
 		_cati.material_override = MeydanVarlik.mat("concrete_floor_painted", 0.35, true, Color(0.62, 0.6, 0.56))
 		_cati.position = Vector3(0, satir * P + 0.1, 0)
 	else:
-		var cb := PrismMesh.new()
-		cb.size = Vector3(W + 0.6, 2.2, D + 0.6)
-		_cati.mesh = cb
+		# Kiremit çatı silueti binadan binaya değişir: 0 alın cepheye bakan beşik, 1 sırtı caddeye paralel beşik, 2 kırma (dört etek).
+		cati_tipi = 0 if ad == "BELEDİYE" else posmod(hash(ad + "çatı"), 3)
+		match cati_tipi:
+			1:
+				var cb := PrismMesh.new()
+				cb.size = Vector3(D + 0.6, 2.2, W + 0.6)
+				_cati.mesh = cb
+				_cati.rotation.y = PI / 2.0
+			2:
+				_cati.mesh = MeydanVarlik.kirma_cati(W + 0.6, D + 0.6, 2.2)
+			_:
+				var cb := PrismMesh.new()
+				cb.size = Vector3(W + 0.6, 2.2, D + 0.6)
+				_cati.mesh = cb
 		_cati.material_override = MeydanVarlik.mat("clay_roof_tiles", 0.5, true)
 		_cati.position = Vector3(0, satir * P + 1.1, 0)
 	add_child(_cati)

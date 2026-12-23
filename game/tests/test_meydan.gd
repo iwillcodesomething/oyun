@@ -223,3 +223,16 @@ func test_kontrol_olcegi() -> bool:
 	t.eq(MeydanHud.kontrol_olcegi(Vector2(1560, 720)), MeydanHud.kontrol_olcegi(Vector2(720, 1560)), "yatay ve dikeyde aynı düğme boyu")
 	t.ok(MeydanHud.hud_olcegi(Vector2(1560, 720)) < MeydanHud.kontrol_olcegi(Vector2(1560, 720)), "yatayda menü düğmelerden küçük ölçekte (sığsın)")
 	return true
+
+
+func test_pencere_ritmi() -> bool:
+	# Her ritimde ön cephede en az iki pencere sütunu olmalı; 1 (sık) köşe sütunlarını boş bırakır.
+	for rt in 3:
+		var say := 0
+		for s in 8:
+			if MeydanBina.pencere_mi(rt, s, 0, 8):
+				say += 1
+		if say < 2:
+			return false
+	return not MeydanBina.pencere_mi(1, 0, 0, 8) and MeydanBina.pencere_mi(1, 3, 0, 8)
+

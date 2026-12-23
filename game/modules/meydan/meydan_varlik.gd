@@ -174,6 +174,53 @@ static func _kutular(am: ArrayMesh, kutular: Array, m: Material) -> void:
 	am.surface_set_material(am.get_surface_count() - 1, m)
 
 
+## Kırma çatı: dört eğimli etek, kısa kenara göre sırt. Merkez taban ortası değil yükseklik ortası (PrismMesh gibi).
+static func kirma_cati(W: float, D: float, H: float) -> ArrayMesh:
+	var key := "kirma_%.2f_%.2f_%.2f" % [W, D, H]
+	if _mesh.has(key):
+		return _mesh[key]
+	var y0 := -H / 2.0
+	var y1 := H / 2.0
+	var k := minf(W, D) / 2.0
+	var sx := maxf(W / 2.0 - k, 0.0)   # sırt yarı boyu (X boyunca)
+	var sz := maxf(D / 2.0 - k, 0.0)
+	var a := Vector3(-W / 2.0, y0, D / 2.0)
+	var b := Vector3(W / 2.0, y0, D / 2.0)
+	var c := Vector3(W / 2.0, y0, -D / 2.0)
+	var d := Vector3(-W / 2.0, y0, -D / 2.0)
+	var r1 := Vector3(-sx, y1, sz)
+	var r2 := Vector3(sx, y1, -sz) if sx == 0.0 else Vector3(sx, y1, sz)
+	if sx == 0.0:
+		r1 = Vector3(0, y1, sz)
+		r2 = Vector3(0, y1, -sz)
+	var yuzler: Array = []
+	if sx > 0.0:
+		yuzler = [[a, b, r2, r1], [c, d, r1, r2], [d, a, r1], [b, c, r2]]
+	else:
+		yuzler = [[a, b, r1], [c, d, r2], [d, a, r1, r2], [b, c, r2, r1]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in yuzler:
+		var n: Vector3 = ((f[1] as Vector3) - (f[0] as Vector3)).cross((f[2] as Vector3) - (f[0] as Vector3)).normalized()
+		if n.y < 0.0:
+			n = -n
+		var tris: Array = [[f[0], f[1], f[2]]]
+		if f.size() == 4:
+			tris.append([f[0], f[2], f[3]])
+		for t in tris:
+			# Dışa bakan yüz saat yönünün tersine (Godot ön yüzü): normale göre sırayı düzelt
+			var tn: Vector3 = ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3))
+			var sira: Array = t if tn.dot(n) < 0.0 else [t[0], t[2], t[1]]
+			for v in sira:
+				st.set_normal(n)
+				st.set_uv(Vector2((v as Vector3).x, (v as Vector3).z))
+				st.add_vertex(v)
+	st.generate_tangents()
+	var am := st.commit()
+	_mesh[key] = am
+	return am
+
+
 static func _cumba_cam() -> StandardMaterial3D:
 	if _mat.has("cumba_cam"):
 		return _mat["cumba_cam"]

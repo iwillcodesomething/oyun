@@ -5,6 +5,7 @@ extends SceneTree
 ## kapi: 1-once.png (atış öncesi) · 2-an-1.png (çarpma + 0,35 sn) · 3-an-2.png (+1,6 sn, çöküş sürerken)
 ##       · 4-sonra.png (aynı açı, toz dağıldıktan sonra). 1 ile 4 aynı kamera açısındandır.
 ## bak:  tek görüntü (varsayılan oyun kamerası), görsel ayar için.
+## kus:  tek görüntü, yüksekten eğik açı (çatı ve cephe çeşitliliği).
 var m: MeydanModule
 var r: RoundRunner
 var out := "/tmp"
@@ -35,7 +36,10 @@ func _process(delta: float) -> bool:
 	_t = Engine.get_physics_frames() / 60.0   # benzetim zamanı (yavaş yazılım çiziciden bağımsız)
 	if frame == 10:
 		_kamera_kapi()
-	if mod == "bak":
+	if mod == "kus" and frame == 12:
+		# Kuşbakışı: çatı siluetlerini görmek için yüksek, eğik açı
+		m.kamera_sabitle(Vector3(-30, 48, 38), Vector3(0, 8, -8))
+	if mod == "bak" or mod == "kus":
 		if frame == 40:
 			_cek("bak.png")
 			return true
