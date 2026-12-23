@@ -81,7 +81,9 @@ var tur_bitti := false
 var mod_zorla := ""
 static var test_mod := ""
 var ihale_zorla := 0              # testler için: kayıttan bağımsız ihale no
-var ihale_gun := -1               # testler için: Günün İhalesi bu günden üretilir         # ana sahne üzerinden çalışan testler için (kontrol_tur)
+var ihale_gun := -1               # testler için: Günün İhalesi bu günden üretilir
+var sezon_tohum := -1             # testler için: yeni sezonun tohumu
+var sezon: Dictionary = {}        # Taşeron Sezonu durumu (no == -1)         # ana sahne üzerinden çalışan testler için (kontrol_tur)
 var oyun_modu := "ihale"
 var ihale: Dictionary = {}
 var ihale_hesap: Dictionary = {}
@@ -2166,6 +2168,8 @@ func ilerleme_sifirla() -> void:
 	MeydanIlerleme.sifirla(_save_set)
 	_save_set(MeydanIhale.K_YILDIZ, {})
 	_save_set(MeydanIhale.K_NO, 1)
+	_save_set(MeydanIhale.K_SEZON, {})
+	_save_set("meydan_sezon_en_iyi", 0)
 	if ihale_mi() and int(ihale.get("no", 1)) != 1:
 		yeniden_kur()   # açık ihale artık kilitli: tur ilk ihaleden yeniden başlar
 	if tank:
@@ -2405,10 +2409,19 @@ func _mod_sec() -> void:
 	oyun_modu = mod_zorla if mod_zorla != "" else (test_mod if test_mod != "" else String(_save_get(MeydanIhale.K_MOD, "ihale")))
 	if oyun_modu == "ihale":
 		var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
-		var no := ihale_zorla if ihale_zorla > 0 else int(_save_get(MeydanIhale.K_NO, 1))
+		var no := ihale_zorla if ihale_zorla != 0 else int(_save_get(MeydanIhale.K_NO, 1))
 		if ihale_gun >= 0:
 			no = 0
-		if no == 0:
+		if no == -1 and MeydanIhale.toplam_yildiz(kayit) < MeydanIhale.SEZON_GEREK and ihale_zorla == 0:
+			no = 1
+		if no == -1:
+			var sz: Dictionary = (_save_get(MeydanIhale.K_SEZON, {}) as Dictionary)
+			if not bool(sz.get("aktif", false)):
+				sz = MeydanIhale.sezon_yeni(int(Time.get_unix_time_from_system()) % 100000 if sezon_tohum < 0 else sezon_tohum)
+				_save_set(MeydanIhale.K_SEZON, sz)
+			sezon = sz
+			ihale = MeydanIhale.sezon_ihalesi(sz)
+		elif no == 0:
 			ihale = MeydanIhale.gunluk(ihale_gun if ihale_gun >= 0 else DailySeed.today_index())
 		else:
 			if ihale_zorla == 0 and not MeydanIhale.acik_mi(no, kayit):
@@ -2421,6 +2434,8 @@ func _mod_sec() -> void:
 		mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", "MEYDAN"))
 	if not mekan in MEKANLAR:
 		mekan = "MEYDAN"
+	if ihale.is_empty() or int(ihale.get("no", 1)) != -1:
+		sezon = {}
 	ihale_hesap = {}
 	ihale_cezalar = []
 	_yaralilar = {}
@@ -2441,7 +2456,7 @@ func _ihale_kur() -> void:
 	for ad in ihale["korunan"]:
 		_isaret_ekle(String(ad), false)
 	_ihale_guncelle()
-	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else String(ihale["ad"]).to_upper(), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
+	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (String(ihale["ad"]).to_upper() + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
 	if hud:
 		hud.manset(metin)
 	if is_inside_tree():
@@ -2562,6 +2577,9 @@ func _ihale_kart(yeni_tur: Callable, il: Dictionary) -> void:
 	if int(ihale["no"]) == 0:
 		_gunluk_kart(yeni_tur, il, y)
 		return
+	if int(ihale["no"]) == -1:
+		_sezon_kart(yeni_tur, il, y)
+		return
 	var key := str(int(ihale["no"]))
 	if y > int(kayit.get(key, 0)):
 		kayit[key] = y
@@ -2611,15 +2629,67 @@ func _gunluk_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 				hud.manset("KOPYALANDI · Sonucu istediğin yere yapıştırabilirsin"))
 
 
-## Menü: açık ihaleler ve Günün İhalesi (0) arasında sıradakine geçer (dünya yeniden kurulur).
+## Taşeron Sezonu ihalesi bitti: kasa güncellenir; sezon sürüyorsa üç maddeden biri seçilir.
+func _sezon_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
+	var kar := int(ihale_hesap["kar"])
+	var son := MeydanIhale.sezon_sonu(sezon, kar)
+	var sz: Dictionary = son["sezon"]
+	var sonuc := String(son["sonuc"])
+	var icerik := MeydanIhale.kart_icerik(ihale, ihale_hesap, y, ihale_cezalar, {}, 0, atis_sayisi)
+	icerik["gazete"] = "TAŞERON SEZONU · İHALE %d/%d" % [int(sz["tur"]), MeydanIhale.SEZON_TUR]
+	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
+	var en_iyi := int(_save_get("meydan_sezon_en_iyi", 0))
+	if olcum:
+		olcum.olay("sezon ihalesi %d bitti: kâr %d, kasa %d, %s" % [int(sz["tur"]), kar, int(sz["kasa"]), sonuc])
+	match sonuc:
+		"batti":
+			icerik["baslik"] = "ŞİRKET BATTI"
+			icerik["ilerleme"] = "Kasa %s · Sezon bitti" % MeydanIhale.para_isaretli(int(sz["kasa"]))
+			icerik["dipnot"] = "Yeni sezon ₺%s sermayeyle başlar" % MeydanHud.para(MeydanIhale.SEZON_SERMAYE)
+			icerik["birinci"] = "YENİ SEZON"
+			_save_set(MeydanIhale.K_SEZON, sz)
+			if hud:
+				hud.kart_ac(icerik, yeni_tur)
+		"bitti":
+			var rekor := int(sz["kasa"]) > en_iyi
+			if rekor:
+				_save_set("meydan_sezon_en_iyi", int(sz["kasa"]))
+			icerik["baslik"] = "SEZON KAPANDI"
+			icerik["alt"] = "YENİ SEZON REKORU" if rekor else "En iyi sezon %s" % MeydanIhale.para_isaretli(maxi(en_iyi, int(sz["kasa"])))
+			icerik["ilerleme"] = "Sezon sonu kasa %s" % MeydanIhale.para_isaretli(int(sz["kasa"]))
+			icerik["dipnot"] = "Yeni sezon yeni ihalelerle başlar"
+			icerik["birinci"] = "YENİ SEZON"
+			_save_set(MeydanIhale.K_SEZON, sz)
+			if hud:
+				hud.kart_ac(icerik, yeni_tur)
+		_:
+			icerik["ilerleme"] = "Kasa %s · Sıradaki ihale için bir madde seç" % MeydanIhale.para_isaretli(int(sz["kasa"]))
+			var secenekler: Array = []
+			var idler := MeydanIhale.madde_secenekleri(sz)
+			for k in idler:
+				secenekler.append(MeydanIhale.MADDELER[k])
+			icerik["secenekler"] = secenekler
+			icerik["dipnot"] = "Seçtiğin madde sezon boyunca geçerli"
+			if hud:
+				hud.kart_ac(icerik, Callable(), Callable(), func(i: int):
+					var yeni: Dictionary = sz.duplicate(true)
+					(yeni["maddeler"] as Array).append(idler[i])
+					yeni["tur"] = int(yeni["tur"]) + 1
+					_save_set(MeydanIhale.K_SEZON, yeni)
+					yeni_tur.call())
+
+
+## Menü: açık ihaleler, Günün İhalesi (0) ve Taşeron Sezonu (-1) arasında sıradakine geçer.
 func ihale_degistir() -> void:
 	var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
 	var simdi := int(ihale.get("no", 1))
 	var no := 0
-	if simdi != 0:
+	if simdi > 0:
 		no = MeydanIhale.sonraki_acik(simdi, kayit)
 		if no <= simdi:
-			no = 0   # açık ihalelerin sonu: Günün İhalesi, ondan sonra baştan
+			no = 0   # açık ihalelerin sonu: Günün İhalesi, sonra sezon, ondan sonra baştan
+	elif simdi == 0:
+		no = -1 if MeydanIhale.toplam_yildiz(kayit) >= MeydanIhale.SEZON_GEREK else 1
 	else:
 		no = 1
 	_save_set(MeydanIhale.K_NO, no)
@@ -2637,6 +2707,8 @@ func mod_degistir() -> void:
 func ihale_adi() -> String:
 	if not ihale_mi():
 		return ""
+	if int(ihale["no"]) == -1:
+		return "SEZON %d/%d · Kasa %s" % [int(sezon.get("tur", 1)), MeydanIhale.SEZON_TUR, MeydanIhale.para_isaretli(int(sezon.get("kasa", 0)))]
 	return "GÜNÜN İHALESİ" if int(ihale["no"]) == 0 else "İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]
 
 

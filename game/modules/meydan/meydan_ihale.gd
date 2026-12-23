@@ -132,6 +132,85 @@ static func _kalip_sec(sira: Array, r: RandomNumberGenerator) -> Array:
 			return [[sira[i - 1][0], sira[i + 1][0]], [sira[i][0]]]
 
 
+# --- Taşeron Sezonu (aşama 4) --------------------------------------------------------------
+## Beş ihale arka arkaya; kasa ihaleden ihaleye taşınır, eksiye düşerse sezon batar. Her ihaleden
+## sonra üç sözleşme maddesinden biri seçilir: oyuncuyu güçlendirmekten çok oyunu değiştirir.
+const K_SEZON := "meydan_sezon"
+const SEZON_TUR := 5
+const SEZON_SERMAYE := 1000000
+const SEZON_GEREK := 6
+const MADDELER := {
+	"toptan": ["TOPTAN MERMİ", "Mermi %30 ucuz"],
+	"sigorta": ["SİGORTA", "Cezalar %40 az"],
+	"mesai": ["FAZLA MESAİ", "Her ihaleye +25 saniye"],
+	"riskli": ["RİSKLİ İŞ", "Hakediş %30 fazla, ceza 1,5 kat"],
+	"bedava": ["DEPO FAZLASI", "Her ihalede ilk 2 mermi bedava"],
+	"kalabalik": ["PAZAR MESAİSİ", "Hakediş %20 fazla, meydan kalabalık"],
+}
+
+
+static func sezon_yeni(tohum: int) -> Dictionary:
+	return {"aktif": true, "tur": 1, "kasa": SEZON_SERMAYE, "tohum": tohum, "maddeler": []}
+
+
+static func sezon_ihalesi(sezon: Dictionary) -> Dictionary:
+	var ih := gunluk(int(sezon["tohum"]) * 13 + int(sezon["tur"]))
+	var m: Array = sezon.get("maddeler", [])
+	ih["no"] = -1
+	ih["ad"] = "Taşeron Sezonu %d/%d" % [int(sezon["tur"]), SEZON_TUR]
+	var odeme := float(ih["odeme"])
+	var ceza_kat := 1.0
+	var kural := {}
+	for x in m:
+		match String(x):
+			"toptan": ih["mermi"] = int(round(int(ih["mermi"]) * 0.7))
+			"sigorta": ceza_kat *= 0.6
+			"mesai": ih["sure"] = int(ih["sure"]) + 25
+			"riskli":
+				odeme *= 1.3
+				ceza_kat *= 1.5
+			"bedava": ih["bedava_mermi"] = int(ih.get("bedava_mermi", 0)) + 2
+			"kalabalik":
+				odeme *= 1.2
+				kural["kalabalik"] = 1.6
+	ih["odeme"] = int(round(odeme))
+	ih["ceza_kat"] = ceza_kat
+	ih["kural"] = kural
+	# Sezonda yıldız eşikleri ödemeyle aynı oranda ölçeklenir (kartta yıldız gösterilir)
+	var oran := odeme / maxf(1.0, float(gunluk(int(sezon["tohum"]) * 13 + int(sezon["tur"]))["odeme"]))
+	ih["y2"] = int(round(int(ih["y2"]) * oran))
+	ih["y3"] = int(round(int(ih["y3"]) * oran))
+	return ih
+
+
+## Seçilmemiş maddelerden üçü (sezon ve tura göre sabit: tekrar denemede aynı seçenekler).
+static func madde_secenekleri(sezon: Dictionary) -> Array:
+	var kalan: Array = []
+	for k in MADDELER:
+		if not k in (sezon.get("maddeler", []) as Array):
+			kalan.append(k)
+	var r := RandomNumberGenerator.new()
+	r.seed = int(sezon["tohum"]) * 31 + int(sezon["tur"])
+	for i in range(kalan.size() - 1, 0, -1):
+		var j := r.randi() % (i + 1)
+		var t = kalan[i]; kalan[i] = kalan[j]; kalan[j] = t
+	return kalan.slice(0, mini(3, kalan.size()))
+
+
+## İhale bitti: kasa güncellenir. Döner: yeni sezon durumu ve sonuç ("devam" | "batti" | "bitti").
+static func sezon_sonu(sezon: Dictionary, kar: int) -> Dictionary:
+	var s := sezon.duplicate(true)
+	s["kasa"] = int(s["kasa"]) + kar
+	var sonuc := "devam"
+	if int(s["kasa"]) < 0:
+		sonuc = "batti"
+		s["aktif"] = false
+	elif int(s["tur"]) >= SEZON_TUR:
+		sonuc = "bitti"
+		s["aktif"] = false
+	return {"sezon": s, "sonuc": sonuc}
+
+
 ## Seri: üst üste kaç gün Günün İhalesi en az 1 yıldızla bitti.
 static func seri_guncelle(seri: Dictionary, gun: int, yildiz_: int) -> Dictionary:
 	var son := int(seri.get("son_gun", -999))
@@ -188,10 +267,11 @@ static func bina_cezasi(oran: float, korunan: bool, cokuk: bool) -> int:
 static func hesap(ih: Dictionary, yikilan: int, mermi_sayisi: int, cezalar: Array) -> Dictionary:
 	var hedef_n := maxi(1, (ih["hedef"] as Array).size())
 	var hakedis := int(round(float(ih["odeme"]) * clampi(yikilan, 0, hedef_n) / hedef_n))
-	var mermi := mermi_sayisi * int(ih["mermi"])
+	var mermi := maxi(0, mermi_sayisi - int(ih.get("bedava_mermi", 0))) * int(ih["mermi"])
 	var ceza := 0
 	for c in cezalar:
 		ceza += int(c[1])
+	ceza = int(round(ceza * float(ih.get("ceza_kat", 1.0))))
 	return {"hakedis": hakedis, "mermi": mermi, "ceza": ceza, "kar": hakedis - mermi - ceza, "tamam": yikilan >= hedef_n}
 
 

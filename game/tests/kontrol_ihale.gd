@@ -16,6 +16,7 @@ var strateji := "iyi"
 var hedef_i := 0
 var atis_bu_hedef := 0
 var hazirlik := 0
+var sezon_t := -1
 var resim := ""
 var _kart_kare := -1
 var _ilk_atis_kare := -1
@@ -27,7 +28,10 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	var gun := -1
 	if a.size() > 0:
-		if a[0].begins_with("g"):
+		if a[0].begins_with("s"):
+			no = -1
+			sezon_t = int(a[0].substr(1))
+		elif a[0].begins_with("g"):
 			gun = int(a[0].substr(1))
 			no = 0
 		else:
@@ -49,6 +53,7 @@ func _initialize() -> void:
 	m.mod_zorla = "ihale"
 	m.ihale_zorla = no
 	m.ihale_gun = gun
+	m.sezon_tohum = sezon_t
 	root.add_child(m)
 	r.begin(m, 42, {})
 
@@ -100,6 +105,13 @@ func _process(_d: float) -> bool:
 		var y := MeydanIhale.yildiz(m.ihale, h)
 		print("İHALE %d %s · mermi %d · ceza ₺%s · kâr %s · yıldız %d · %.0f sn · cezalar %s" % [no, strateji, m.atis_sayisi, MeydanHud.para(int(h["ceza"])), MeydanIhale.para_isaretli(int(h["kar"])), y, m._ticks / 60.0, str(m.ihale_cezalar)])
 		var kod := 0
+		if no == -1:
+			# Sezon: kart madde seçeneği göstermeli (kasa eksiye düşmediyse)
+			m.tur_sonu_goster(sonuc, {}, func(): pass)
+			var sec: Array = m.hud.kart.get("secenekler", [])
+			print("SEZON kasa %s · seçenek %s" % [MeydanIhale.para_isaretli(int(m.sezon["kasa"]) + int(h["kar"])), str(sec)])
+			if sec.size() != 3:
+				kod = 1
 		if (strateji == "iyi" or strateji == "usta") and y < 2:
 			kod = 1
 		if strateji == "devir" and int(h["ceza"]) <= 0:

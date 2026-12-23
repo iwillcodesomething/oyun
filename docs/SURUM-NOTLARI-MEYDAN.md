@@ -1,5 +1,10 @@
 # Meydan · sürüm notları
 
+## 1.5.25 (test, 2026-12-23) · Yıkım İhalesi aşama 4
+- TAŞERON SEZONU (6 yıldızla açılır, MENÜ > İHALE düğmesiyle): beş ihale arka arkaya, ₺1.000.000 sermaye. Kâr ve zarar kasaya taşınır, kasa eksiye düşerse şirket batar.
+- Her ihaleden sonra üç sözleşme maddesinden biri seçilir (toptan mermi, sigorta, fazla mesai, riskli iş, depo fazlası, pazar mesaisi); madde sezon boyunca geçerli.
+- Sezon sonu kasa ve en iyi sezon kaydedilir.
+
 ## 1.5.24 (test, 2026-12-23)
 - İhale tamamlanınca ekrana kırmızı belediye mührü basılır ("İHALE TAMAM" ve yıldızlar), titreşim ve gürültüyle.
 

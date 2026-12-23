@@ -28,6 +28,7 @@ var kart_acik := false           # V2 · tur sonu kartı
 var kart: Dictionary = {}
 var _kart_cb: Callable
 var _kart_cb2: Callable          # ihale kartı: SONRAKİ İHALE
+var _kart_sec: Callable          # sezon kartı: madde seçimi (dizin)
 var _kart_t := 0.0
 var _sifir_onay := false
 
@@ -46,12 +47,13 @@ func menu_ac() -> void:
 	girdiyi_sifirla()
 
 
-func kart_ac(icerik: Dictionary, yeni_tur: Callable, sonraki := Callable()) -> void:
+func kart_ac(icerik: Dictionary, yeni_tur: Callable, sonraki := Callable(), secim := Callable()) -> void:
 	girdiyi_sifirla()
 	_sifir_onay = false
 	kart = icerik
 	_kart_cb = yeni_tur
 	_kart_cb2 = sonraki
+	_kart_sec = secim
 	kart_acik = true
 	menu_acik = false
 	_kart_t = 0.0
@@ -329,7 +331,8 @@ func _kart(vs: Vector2) -> void:
 	var a := clampf(_kart_t / 0.35, 0.0, 1.0)
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.5 * a))
 	var w := minf(vs.x - 36, 460.0)
-	var h := 500.0
+	var secenekler: Array = kart.get("secenekler", [])
+	var h := 500.0 if secenekler.is_empty() else 640.0
 	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.16 + (1.0 - a) * 40.0, w, h)
 	draw_rect(Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.35 * a))
 	draw_rect(r, Color(KAGIT, a))
@@ -373,11 +376,26 @@ func _kart(vs: Vector2) -> void:
 		_yazi(F_HEAD, "YENİ TANK BOYASI: " + yb, Vector2(cx, y + 344), 19, Color(KIRMIZI, a))
 	else:
 		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
-	if a >= 1.0:
+	if a >= 1.0 and not secenekler.is_empty():
+		# Sezon: üç sözleşme maddesinden biri (başlık + açıklama), seçince sıradaki ihale başlar
+		for i in secenekler.size():
+			var rr := Rect2(x0 + 20, y + 372 + i * 74, w - 40, 64)
+			draw_rect(Rect2(rr.position + Vector2(3, 4), rr.size), Color(0, 0, 0, 0.4))
+			draw_rect(rr, KAGIT)
+			draw_rect(rr, MUREKKEP, false, 2.5)
+			_yazi(F_HEAD, String(secenekler[i][0]), Vector2(rr.get_center().x, rr.position.y + 28), 22, KIRMIZI, HORIZONTAL_ALIGNMENT_CENTER, 0, rr.size.x - 16)
+			_yazi(F_BODY, String(secenekler[i][1]), Vector2(rr.get_center().x, rr.position.y + 52), 16, MUREKKEP, HORIZONTAL_ALIGNMENT_CENTER, 0, rr.size.x - 16)
+			var idx := i
+			_hits.append([rr, func():
+				kart_acik = false
+				if _kart_sec.is_valid():
+					_kart_sec.call(idx)])
+		_yazi(F_BODY, String(kart.get("dipnot", "")), Vector2(cx, y + h - 18), 15, Color(MUREKKEP, 0.55))
+	elif a >= 1.0:
 		if bool(kart.get("ihale", false)):
 			var iki := _kart_cb2.is_valid()
 			var bw := (w - 52) / 2.0 if iki else w - 40
-			_dugme(Rect2(x0 + 20, y + h - 132, bw, 72), "TEKRAR DENE", not iki, func():
+			_dugme(Rect2(x0 + 20, y + h - 132, bw, 72), String(kart.get("birinci", "TEKRAR DENE")), not iki, func():
 				kart_acik = false
 				if _kart_cb.is_valid():
 					_kart_cb.call())

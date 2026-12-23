@@ -331,3 +331,31 @@ func test_seri() -> bool:
 	t.eq(MeydanIhale.seri_guncelle(s, 105, 0)["sayi"], 0, "kırılmış seri sıfır görünür")
 	t.ok(MeydanIhale.paylasim_metni(MeydanIhale.gunluk(100), {"kar": 1500000}, 2, 3, 4).contains("★★☆"), "paylaşım metninde yıldızlar")
 	return true
+
+
+func test_taseron_sezonu() -> bool:
+	var sz := MeydanIhale.sezon_yeni(42)
+	var ih := MeydanIhale.sezon_ihalesi(sz)
+	t.eq(int(ih["no"]), -1, "sezon ihalesi numarası -1")
+	t.eq(MeydanIhale.madde_secenekleri(sz).size(), 3, "üç madde seçeneği")
+	t.eq(MeydanIhale.madde_secenekleri(sz), MeydanIhale.madde_secenekleri(sz), "seçenekler aynı sezonda sabit")
+	var sz2 := sz.duplicate(true)
+	(sz2["maddeler"] as Array).append("toptan")
+	(sz2["maddeler"] as Array).append("bedava")
+	sz2["tur"] = 2
+	var ih2 := MeydanIhale.sezon_ihalesi(sz2)
+	t.ok(not "toptan" in MeydanIhale.madde_secenekleri(sz2), "seçilen madde tekrar çıkmaz")
+	var h := MeydanIhale.hesap(ih2, (ih2["hedef"] as Array).size(), 3, [])
+	t.eq(int(h["mermi"]), int(ih2["mermi"]), "depo fazlası: 3 mermiden 2'si bedava")
+	t.ok(int(ih2["mermi"]) < int(MeydanIhale.gunluk(42 * 13 + 2)["mermi"]), "toptan mermi ucuzlatır")
+	var batti := MeydanIhale.sezon_sonu(sz, -2000000)
+	t.eq(batti["sonuc"], "batti", "kasa eksiye düşünce şirket batar")
+	var son := sz.duplicate(true)
+	son["tur"] = MeydanIhale.SEZON_TUR
+	t.eq(MeydanIhale.sezon_sonu(son, 100)["sonuc"], "bitti", "beşinci ihaleden sonra sezon kapanır")
+	t.eq(int(MeydanIhale.sezon_sonu(sz, 500)["sezon"]["kasa"]), MeydanIhale.SEZON_SERMAYE + 500, "kâr kasaya eklenir")
+	var sg := sz.duplicate(true)
+	sg["maddeler"] = ["sigorta"]
+	var ihs := MeydanIhale.sezon_ihalesi(sg)
+	t.eq(int(MeydanIhale.hesap(ihs, 1, 0, [["x", 1000000]])["ceza"]), 600000, "sigorta cezayı %40 azaltır")
+	return true
