@@ -17,6 +17,7 @@ var hedef := Vector3.ZERO
 var durum := "yuru"            # yuru | kac | yerde
 var _t := 0.0
 var _kac_yon := Vector3.ZERO
+var _tanktan := false
 var _cur := ""
 var rng := RandomNumberGenerator.new()
 
@@ -80,6 +81,23 @@ func _process(delta: float) -> void:
 	if mod == null or durum == "yerde":
 		return
 	_t -= delta
+	# Tank yaklaşınca yol verir: yana kaçar (tank yayaların içinden geçmesin).
+	if mod.tank != null and (durum == "yuru" or (durum == "kac" and _tanktan)):
+		var tf: Vector3 = global_position - mod.tank.global_position
+		tf.y = 0.0
+		if tf.length() < 7.0:
+			# Tankın gidişine dik yöne, bulunduğu taraftan kaçar (önünden aynı yöne koşmaz).
+			var ileri: Vector3 = -mod.tank.global_basis.z
+			ileri.y = 0.0
+			var yan := ileri.cross(Vector3.UP).normalized()
+			if yan.dot(tf) < 0.0:
+				yan = -yan
+			durum = "kac"
+			_tanktan = true
+			_kac_yon = (yan * 0.8 + tf.normalized() * 0.6).normalized()
+			_t = rng.randf_range(1.2, 2.0)
+	if durum == "yuru":
+		_tanktan = false
 	var v := Vector3.ZERO
 	if durum == "kac":
 		v = _kac_yon * KOS

@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.10 (sürüm adayı, 2026-12-23)
+## 1.5.11 (sürüm adayı, 2026-12-23)
+- Yayalar tanka yol veriyor; tank artık insanların içinden geçmiyor.
+
+## 1.5.10 (2026-12-23)
 - Üstteki yazılar ve alttaki düğmeler ön kamera deliğine ve hareket çubuğuna denk gelmez.
 
 ## 1.5.9 (2026-12-23)
