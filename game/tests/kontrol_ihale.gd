@@ -25,7 +25,13 @@ var sonuc := {}
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
-	if a.size() > 0: no = int(a[0])
+	var gun := -1
+	if a.size() > 0:
+		if a[0].begins_with("g"):
+			gun = int(a[0].substr(1))
+			no = 0
+		else:
+			no = int(a[0])
 	if a.size() > 1: strateji = a[1]
 	if a.size() > 2: resim = a[2]
 	seed(42)
@@ -42,6 +48,7 @@ func _initialize() -> void:
 	m = MeydanModule.new()
 	m.mod_zorla = "ihale"
 	m.ihale_zorla = no
+	m.ihale_gun = gun
 	root.add_child(m)
 	r.begin(m, 42, {})
 
@@ -143,13 +150,15 @@ func _process(_d: float) -> bool:
 				m.bot_nisan = b.global_transform * Vector3(yx, yy, b.derin * MeydanBina.P / 2.0 + 0.3)
 				m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
 				return _ates()
-			# O yandaki iki kolonun ortası (iki kolonlu binada köşe kolonu)
+			# O yandan içe doğru ilk sağlam kolona nişan al (bina o yana devrilir)
 			var ks: Array = b.kolon_sut.duplicate()
-			if yan < 0.0: ks.reverse()
-			var xs := -W / 2.0 + MeydanBina.P * (float(ks[ks.size() - 1]) + 0.5)
-			if ks.size() > 2:
-				xs = (xs + (-W / 2.0 + MeydanBina.P * (float(ks[ks.size() - 2]) + 0.5))) / 2.0
-			yx = xs + (atis_bu_hedef % 2) * yan * 0.5
+			if yan > 0.0: ks.reverse()
+			var hedef_sut: int = ks[0]
+			for ksut in ks:
+				if b.kolon_canli_mi(int(ksut)):
+					hedef_sut = int(ksut)
+					break
+			yx = -W / 2.0 + MeydanBina.P * (hedef_sut + 0.5)
 			yy = 0.7
 		elif strateji == "devir":
 			# Korunan komşu tarafındaki köşe kolonunu vurur: bina korunanın üstüne devrilmeli (ceza beklenir)

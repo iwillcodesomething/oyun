@@ -354,10 +354,10 @@ func _kart(vs: Vector2) -> void:
 				if _kart_cb.is_valid():
 					_kart_cb.call())
 			if iki:
-				_dugme(Rect2(x0 + 32 + bw, y + h - 132, bw, 72), "SONRAKİ İHALE", true, func():
+				_dugme(Rect2(x0 + 32 + bw, y + h - 132, bw, 72), String(kart.get("ikinci", "SONRAKİ İHALE")), true, func():
 					kart_acik = false
 					_kart_cb2.call())
-			_yazi(F_BODY, "Yıldızlar yeni ihaleleri açar", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+			_yazi(F_BODY, String(kart.get("dipnot", "Yıldızlar yeni ihaleleri açar")), Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
 		else:
 			_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
 				kart_acik = false
@@ -417,7 +417,7 @@ func _menu(vs: Vector2) -> void:
 		mod.mod_degistir())
 	y += 70
 	if mod.ihale_mi():
-		_dugme(Rect2(r.position.x + 20, y, bw, 58), "İHALE " + mod.ihale_adi(), false, func():
+		_dugme(Rect2(r.position.x + 20, y, bw, 58), mod.ihale_adi(), false, func():
 			menu_acik = false
 			mod.ihale_degistir())
 	else:

@@ -1,5 +1,10 @@
 # Meydan · sürüm notları
 
+## 1.5.21 (test, 2026-12-23) · Yıkım İhalesi aşama 3a
+- GÜNÜN İHALESİ: her gün tarihten üretilen yeni ihale (herkese aynı; Meydan ve Çarşı sırayla). MENÜ > İHALE düğmesi açık ihaleler ve Günün İhalesi arasında dolaşır.
+- Seri: üst üste kaç gün en az 1 yıldızla bitirdiğin. Günün rekoru kartta.
+- SONUCU KOPYALA: yıldızlar, kâr, mermi ve seri panoya kopyalanır (internet izni yok, istediğin yere yapıştırırsın).
+
 ## 1.5.20 (test, 2026-12-23) · Yıkım İhalesi aşama 2
 - Taşıyıcı kolonlar: her binanın zemin katında kırmızı bantlı 2–4 kolon. 2 kolonlu binada biri, 3'te 2, 4'te 3 kolon kırılınca bina çöker.
 - Yönlü çöküş: bina, kolonu kırılan yana devrilir. Enkaz yanındaki binaya çarpar; büyük bina küçüğü ezer (domino), küçük bina büyüğü çizer. Korunan komşunun üstüne düşerse ceza.

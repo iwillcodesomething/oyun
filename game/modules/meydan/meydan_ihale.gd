@@ -43,6 +43,94 @@ const LISTE := [
 ]
 
 
+## Günün İhalesi için sıralar (meydandan bakınca soldan sağa) ve genişlikler (sütun). Modülün
+## _binalar() yerleşimiyle aynı: değişirse test (test_gunluk_ihale_binalari) uyarır.
+const SIRALAR := {
+	"MEYDAN": [[["PASAJ", 6], ["OTEL", 8], ["BELEDİYE", 12], ["BANKA", 8], ["KIRAATHANE", 6]],
+		[["ECZANE", 6], ["PALAS", 8], ["POSTANE", 7]], [["HAL", 7], ["OTOPARK", 8], ["TERZİ", 6]]],
+	"ÇARŞI": [[["KUYUMCU", 6], ["HAN", 8], ["BEDESTEN", 12], ["SARRAF", 7], ["ÇAYCI", 6]],
+		[["BAKKAL", 6], ["KASAP", 7], ["MANAV", 6]], [["BAKIRCI", 7], ["DOKUMACI", 8], ["BERBER", 6]]],
+}
+const K_GUNLUK := "meydan_gunluk"         # {"gun": int, "en_iyi": int, "yildiz": int}
+const K_SERI := "meydan_seri"             # {"son_gun": int, "sayi": int}
+
+
+## Tarihten üretilen ihale (herkese aynı gün aynı ihale). Üç kalıp: tek hedef ve yanında korunan;
+## yan yana iki hedef ve bir korunan; iki hedef arasında korunan. Eşikler tahmini en az mermiden.
+static func gunluk(gun: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = gun * 7919 + 17
+	var mekan: String = ["MEYDAN", "ÇARŞI"][posmod(gun, 2)]
+	var siralar: Array = SIRALAR[mekan]
+	var sira: Array = []
+	var hedef: Array = []
+	var korunan: Array = []
+	for deneme in 12:
+		sira = siralar[r.randi() % siralar.size()]
+		var sonuc := _kalip_sec(sira, r)
+		hedef = sonuc[0]
+		korunan = sonuc[1]
+		var engelli := false
+		for h in hedef:
+			if h in ENGELLI:
+				engelli = true
+		if not engelli:
+			break
+	var en_az := 0
+	var buyukluk := 0
+	for x in sira:
+		if x[0] in hedef:
+			en_az += 1 if int(x[1]) <= 6 else 2
+			buyukluk += int(x[1])
+	var mermi := 200000 + (r.randi() % 3) * 20000
+	var odeme := 2000000 + buyukluk * 250000
+	var y3 := odeme - (en_az + 1) * mermi
+	var y2 := odeme - (en_az * 2 + 2) * mermi - 400000
+	var notlar := ["Belediye bütçesi kısıtlı, mermiyi say", "Komşular şikâyetçi, dikkatli ol",
+		"Basın burada, temiz iş istiyoruz", "Seçim yaklaşıyor, gösterişli ama ucuz olsun"]
+	return {"no": 0, "gun": gun, "ad": "Günün İhalesi #%d" % DailySeed.challenge_number(gun), "mekan": mekan,
+		"hedef": hedef, "korunan": korunan, "odeme": odeme, "mermi": mermi, "sure": 90,
+		"y2": y2, "y3": y3, "gerek": 0, "not": notlar[r.randi() % notlar.size()]}
+
+
+## Önü üst geçitle kapalı binalar: günlük ihalede hedef olmaz (mermi geçide takılır), korunan olabilir.
+const ENGELLI := ["OTOPARK", "DOKUMACI"]
+
+
+## Üç kalıp: tek hedef ve yanında korunan; yan yana iki hedef ve bir korunan; iki hedef arasında korunan.
+static func _kalip_sec(sira: Array, r: RandomNumberGenerator) -> Array:
+	var n := sira.size()
+	match r.randi() % 3:
+		0:
+			var i := r.randi() % n
+			var k := i + (1 if i < n - 1 and (i == 0 or r.randf() < 0.5) else -1)
+			return [[sira[i][0]], [sira[k][0]]]
+		1:
+			var i := r.randi() % (n - 1)
+			var k := i - 1 if i > 0 else i + 2
+			return [[sira[i][0], sira[i + 1][0]], [sira[k][0]]]
+		_:
+			var i := 1 + r.randi() % (n - 2)
+			return [[sira[i - 1][0], sira[i + 1][0]], [sira[i][0]]]
+
+
+## Seri: üst üste kaç gün Günün İhalesi en az 1 yıldızla bitti.
+static func seri_guncelle(seri: Dictionary, gun: int, yildiz_: int) -> Dictionary:
+	var son := int(seri.get("son_gun", -999))
+	var sayi := int(seri.get("sayi", 0))
+	if yildiz_ < 1 or son == gun:
+		return {"son_gun": son, "sayi": sayi}
+	return {"son_gun": gun, "sayi": sayi + 1 if son == gun - 1 else 1}
+
+
+## Paylaşılacak sonuç metni (panoya kopyalanır; internet izni yok).
+static func paylasim_metni(ih: Dictionary, h: Dictionary, yildiz_: int, mermi_sayisi: int, seri_: int) -> String:
+	var y := ""
+	for k in 3:
+		y += "★" if k < yildiz_ else "☆"
+	return "Meydan · %s %s\nKâr %s · %d mermi · seri %d gün" % [ih["ad"], y, para_isaretli(int(h["kar"])), mermi_sayisi, seri_]
+
+
 static func bul(no: int) -> Dictionary:
 	for ih in LISTE:
 		if int(ih["no"]) == no:

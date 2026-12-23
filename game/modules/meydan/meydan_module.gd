@@ -80,7 +80,8 @@ var tur_bitti := false
 ## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
 var mod_zorla := ""
 static var test_mod := ""
-var ihale_zorla := 0              # testler için: kayıttan bağımsız ihale no         # ana sahne üzerinden çalışan testler için (kontrol_tur)
+var ihale_zorla := 0              # testler için: kayıttan bağımsız ihale no
+var ihale_gun := -1               # testler için: Günün İhalesi bu günden üretilir         # ana sahne üzerinden çalışan testler için (kontrol_tur)
 var oyun_modu := "ihale"
 var ihale: Dictionary = {}
 var ihale_hesap: Dictionary = {}
@@ -2378,9 +2379,14 @@ func _mod_sec() -> void:
 	if oyun_modu == "ihale":
 		var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
 		var no := ihale_zorla if ihale_zorla > 0 else int(_save_get(MeydanIhale.K_NO, 1))
-		if ihale_zorla == 0 and not MeydanIhale.acik_mi(no, kayit):
-			no = 1
-		ihale = MeydanIhale.bul(no)
+		if ihale_gun >= 0:
+			no = 0
+		if no == 0:
+			ihale = MeydanIhale.gunluk(ihale_gun if ihale_gun >= 0 else DailySeed.today_index())
+		else:
+			if ihale_zorla == 0 and not MeydanIhale.acik_mi(no, kayit):
+				no = 1
+			ihale = MeydanIhale.bul(no)
 		mekan = String(ihale["mekan"]) if mekan_zorla == "" else mekan_zorla
 	else:
 		oyun_modu = "santiye"
@@ -2407,7 +2413,7 @@ func _ihale_kur() -> void:
 	for ad in ihale["korunan"]:
 		_isaret_ekle(String(ad), false)
 	_ihale_guncelle()
-	var metin := "İHALE %d · %s · %s yıkılacak, %s korunacak" % [int(ihale["no"]), ihale["ad"], ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
+	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else String(ihale["ad"]).to_upper(), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
 	if hud:
 		hud.manset(metin)
 	if is_inside_tree():
@@ -2514,6 +2520,9 @@ func _ihale_kart(yeni_tur: Callable, il: Dictionary) -> void:
 	var kayit: Dictionary = (_save_get(MeydanIhale.K_YILDIZ, {}) as Dictionary).duplicate()
 	var once := MeydanIhale.toplam_yildiz(kayit)
 	var y := MeydanIhale.yildiz(ihale, ihale_hesap)
+	if int(ihale["no"]) == 0:
+		_gunluk_kart(yeni_tur, il, y)
+		return
 	var key := str(int(ihale["no"]))
 	if y > int(kayit.get(key, 0)):
 		kayit[key] = y
@@ -2530,10 +2539,49 @@ func _ihale_kart(yeni_tur: Callable, il: Dictionary) -> void:
 		hud.kart_ac(icerik, yeni_tur, sonraki if bool(icerik["sonraki_acik"]) else Callable())
 
 
-## Menü: açık ihaleler arasında sıradakine geçer (dünya yeniden kurulur).
+## Günün İhalesi bitti: günün en iyisi ve seri kaydedilir, sonuç panoya kopyalanabilir.
+func _gunluk_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
+	var gun := int(ihale["gun"])
+	var g: Dictionary = (_save_get(MeydanIhale.K_GUNLUK, {}) as Dictionary).duplicate()
+	if int(g.get("gun", -1)) != gun:
+		g = {"gun": gun, "en_iyi": -2147483648, "yildiz": 0}
+	var kar := int(ihale_hesap["kar"])
+	var rekor := kar > int(g["en_iyi"]) and y >= 1
+	if y >= 1 and kar > int(g["en_iyi"]):
+		g["en_iyi"] = kar
+	g["yildiz"] = maxi(int(g["yildiz"]), y)
+	_save_set(MeydanIhale.K_GUNLUK, g)
+	var seri := MeydanIhale.seri_guncelle(_save_get(MeydanIhale.K_SERI, {}), gun, y)
+	_save_set(MeydanIhale.K_SERI, seri)
+	var icerik := MeydanIhale.kart_icerik(ihale, ihale_hesap, y, ihale_cezalar, {}, 0, atis_sayisi)
+	icerik["gazete"] = "BELEDİYE HAKEDİŞ MAKBUZU · %s" % String(ihale["ad"]).to_upper()
+	icerik["ilerleme"] = "Seri %d gün · Bugünün en iyisi %s" % [int(seri["sayi"]), MeydanIhale.para_isaretli(int(g["en_iyi"])) if int(g["en_iyi"]) > -2147483648 else "yok"]
+	icerik["alt"] = "BUGÜNÜN REKORU" if rekor else String(ihale["not"])
+	icerik["ikinci"] = "SONUCU KOPYALA"
+	icerik["dipnot"] = "Yarın yeni ihale"
+	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
+	var metin := MeydanIhale.paylasim_metni(ihale, ihale_hesap, y, atis_sayisi, int(seri["sayi"]))
+	if olcum:
+		olcum.olay("günün ihalesi %d bitti: %d yıldız, kâr %d" % [gun, y, kar])
+	if hud:
+		hud.kart_ac(icerik, yeni_tur, func():
+			DisplayServer.clipboard_set(metin)
+			if hud:
+				hud.kart_acik = true
+				hud.manset("KOPYALANDI · Sonucu istediğin yere yapıştırabilirsin"))
+
+
+## Menü: açık ihaleler ve Günün İhalesi (0) arasında sıradakine geçer (dünya yeniden kurulur).
 func ihale_degistir() -> void:
 	var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
-	var no := MeydanIhale.sonraki_acik(int(ihale.get("no", 1)), kayit)
+	var simdi := int(ihale.get("no", 1))
+	var no := 0
+	if simdi != 0:
+		no = MeydanIhale.sonraki_acik(simdi, kayit)
+		if no <= simdi:
+			no = 0   # açık ihalelerin sonu: Günün İhalesi, ondan sonra baştan
+	else:
+		no = 1
 	_save_set(MeydanIhale.K_NO, no)
 	yeniden_kur()
 
@@ -2547,7 +2595,9 @@ func mod_degistir() -> void:
 
 
 func ihale_adi() -> String:
-	return "%d · %s" % [int(ihale["no"]), ihale["ad"]] if ihale_mi() else ""
+	if not ihale_mi():
+		return ""
+	return "GÜNÜN İHALESİ" if int(ihale["no"]) == 0 else "İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]
 
 
 func _save_get(key: String, def: Variant) -> Variant:

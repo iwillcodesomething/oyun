@@ -962,6 +962,13 @@ func _process(delta: float) -> void:
 		mod.puan_ekle(puan + _destek_kontrol(), Vector3.INF)
 
 
+func kolon_canli_mi(sut: int) -> bool:
+	for h in hucre:
+		if h["yan"] == 0 and h["sira"] == 0 and h["sut"] == sut:
+			return h["canli"]
+	return false
+
+
 func canli_oran() -> float:
 	var c := 0
 	for h in hucre:

@@ -299,3 +299,34 @@ func test_kolon_karari() -> bool:
 	t.eq(MeydanBina.kolon_karari([0, 4, 7, 11], [true, false, false, true], 12), [false, 0], "ortadaki iki kolon tek başına çökertmez")
 	t.eq(MeydanBina.kolon_karari([0, 4, 7, 11], [false, false, false, true], 12)[0], true, "dörtte üç kolon: çöker")
 	return true
+
+
+func test_gunluk_ihale() -> bool:
+	var a := MeydanIhale.gunluk(20500)
+	t.eq(a, MeydanIhale.gunluk(20500), "aynı gün aynı ihale")
+	var farkli := 0
+	for g in range(20500, 20530):
+		var ih := MeydanIhale.gunluk(g)
+		if str(ih["hedef"]) != str(a["hedef"]):
+			farkli += 1
+		t.ok((ih["hedef"] as Array).size() >= 1 and (ih["korunan"] as Array).size() >= 1, "hedef ve korunan var")
+		for h in ih["hedef"]:
+			t.ok(not h in ih["korunan"], "hedef korunan olamaz")
+		t.ok(int(ih["odeme"]) > int(ih["y3"]) and int(ih["y3"]) > int(ih["y2"]) and int(ih["y2"]) > 0, "eşikler sıralı (gün %d)" % g)
+		t.eq(int(ih["no"]), 0, "günlük ihale numarası 0")
+		for h in ih["hedef"]:
+			t.ok(not h in MeydanIhale.ENGELLI, "önü geçitle kapalı bina hedef olmaz")
+	t.ok(farkli >= 15, "otuz günde ihaleler değişiyor (%d farklı)" % farkli)
+	return true
+
+
+func test_seri() -> bool:
+	var s := MeydanIhale.seri_guncelle({}, 100, 2)
+	t.eq(s["sayi"], 1, "ilk gün seri 1")
+	s = MeydanIhale.seri_guncelle(s, 101, 1)
+	t.eq(s["sayi"], 2, "ertesi gün seri 2")
+	t.eq(MeydanIhale.seri_guncelle(s, 101, 3)["sayi"], 2, "aynı gün ikinci kez sayılmaz")
+	t.eq(MeydanIhale.seri_guncelle(s, 103, 1)["sayi"], 1, "gün atlanınca seri baştan")
+	t.eq(MeydanIhale.seri_guncelle(s, 102, 0)["sayi"], 2, "yıldızsız gün seriyi artırmaz")
+	t.ok(MeydanIhale.paylasim_metni(MeydanIhale.gunluk(100), {"kar": 1500000}, 2, 3, 4).contains("★★☆"), "paylaşım metninde yıldızlar")
+	return true
