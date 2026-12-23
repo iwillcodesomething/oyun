@@ -87,7 +87,7 @@ static func _kutu_mesh(boyut: Vector3) -> BoxMesh:
 
 func _mesh_ekle(rb: RigidBody3D, st: SurfaceTool, mat: Material) -> void:
 	var mi := MeshInstance3D.new()
-	st.generate_normals()
+	# Normaller ilkel kutu/silindirden gelir: generate_normals köşeleri yumuşatıp gölgeyi lekeli yapıyordu.
 	mi.mesh = st.commit()
 	mi.material_override = mat
 	rb.add_child(mi)

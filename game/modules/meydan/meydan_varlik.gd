@@ -16,7 +16,7 @@ static var _duman: Texture2D
 
 ## Poly Haven dokusundan ORM malzeme. triplanar: nesne uzayında (parçalar kırılınca doku kaymaz).
 static func mat(ad: String, olcek := 1.0, triplanar := false, renk := Color.WHITE, keskin := 6.0) -> ORMMaterial3D:
-	var key := "%s|%s|%s|%s" % [ad, olcek, triplanar, renk.to_html()]
+	var key := "%s|%s|%s|%s|%s" % [ad, olcek, triplanar, renk.to_html(), keskin]
 	if _mat.has(key):
 		return _mat[key]
 	var m := ORMMaterial3D.new()
@@ -70,7 +70,6 @@ static func sus_mesh(tur: String, duvar := Color.WHITE) -> ArrayMesh:
 			var e := BoxMesh.new()
 			e.size = Vector3(1.46, 0.22, 0.03)
 			st.append_from(e, 0, Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0.98)))
-			st.generate_normals()
 			st.commit(am)
 			am.surface_set_material(am.get_surface_count() - 1, tm)
 	_mesh[key] = am
@@ -154,7 +153,7 @@ static func _kutular(am: ArrayMesh, kutular: Array, m: Material) -> void:
 		var b := BoxMesh.new()
 		b.size = k[0]
 		st.append_from(b, 0, Transform3D(Basis.IDENTITY, k[1]))
-	st.generate_normals()
+	# Normaller ilkel kutudan gelir: generate_normals köşeleri yumuşatıp gölgeyi lekeli yapıyordu.
 	st.commit(am)
 	am.surface_set_material(am.get_surface_count() - 1, m)
 

@@ -1,6 +1,10 @@
 # Meydan · sürüm notları
 
-## 1.5.16 (sürüm adayı, 2026-12-23)
+## 1.5.17 (sürüm adayı, 2026-12-23)
+- Tankla binaya çarpmak artık puan veriyor; duvara sürtünmek takılma yapmıyor.
+- Balkon, korniş ve pencere çerçevelerinin gölgesi düzgün.
+
+## 1.5.16 (2026-12-23)
 - SES ayarı oyundan çıkınca diğer ekranlara taşmıyor; ilerleme sıfırlama onayı her açılışta baştan istenir.
 - Eski Android sürümlerinde "Ölçümü kopyala" çalışıyor; OpenGL'li telefonlarda görüntü çözünürlüğü kendini toparlıyor.
 

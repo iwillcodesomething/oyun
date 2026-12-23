@@ -76,7 +76,14 @@ func _physics_process(delta: float) -> void:
 		var c := get_slide_collision(i)
 		var o := c.get_collider()
 		if o is StaticBody3D and (o as Node).has_meta("bina") and mevcut.length() > 4.0:
-			((o as Node).get_meta("bina") as MeydanBina).vur(c.get_position() + Vector3(0, 0.6, 0), 1.3, 6.0)
+			# Bina başına 0,3 sn arayla: duvara sürtünürken her karede panel kırılmasın (takılma, aşırı hasar).
+			var bid := (o as Node).get_instance_id()
+			if _zaman - float(_itildi.get(bid, -10.0)) < 0.3:
+				continue
+			_itildi[bid] = _zaman
+			var kazanc := ((o as Node).get_meta("bina") as MeydanBina).vur(c.get_position() + Vector3(0, 0.6, 0), 1.3, 6.0)
+			if kazanc > 0 and mod:
+				mod.puan_ekle(kazanc, c.get_position() + Vector3(0, 2.0, 0))
 	_esya_temas(mevcut)
 	# Taret nişanı
 	_dolum = maxf(0.0, _dolum - delta)
@@ -100,6 +107,11 @@ func sinirla() -> void:
 	var q := sinirli(p)
 	if not p.is_equal_approx(q):
 		global_position = q
+		# Kenarda duran tank hızını taşımasın (eşyaları hızlıymış gibi itmesin, dönünce kaymasın).
+		if not is_equal_approx(p.x, q.x):
+			velocity.x = 0.0
+		if not is_equal_approx(p.z, q.z):
+			velocity.z = 0.0
 	if absf(rotation.x) > 0.0001 or absf(rotation.z) > 0.0001:
 		rotation = Vector3(0.0, rotation.y, 0.0)
 	velocity.y = 0.0
@@ -124,7 +136,7 @@ func _esya_temas(mevcut: Vector3) -> void:
 		var rb := s["collider"] as RigidBody3D
 		if rb == null:
 			continue
-		var rid := rb.get_rid()
+		var rid := rb.get_instance_id()   # RID yeniden kullanılabilir; kimlik kullanılmaz
 		if _zaman - float(_itildi.get(rid, -10.0)) < ITME_ARALIK:
 			continue
 		if rb.has_meta("yapi"):
@@ -143,12 +155,21 @@ func _esya_temas(mevcut: Vector3) -> void:
 			rb.freeze = false
 		var yon := rb.global_position - global_position
 		yon.y = 0.0
-		yon = (yon.normalized() if yon.length() > 0.01 else -global_transform.basis.z) * 0.5 + mevcut.normalized() * 0.5
+		var ileri_yon := mevcut.normalized() if hiz > 0.5 else -global_transform.basis.z
+		# Arkada ya da yanda kalan eşya, tank ondan uzaklaşırken itilmez.
+		if hiz > 0.5 and yon.length() > 0.01 and yon.normalized().dot(ileri_yon) < -0.2:
+			continue
+		yon = (yon.normalized() if yon.length() > 0.01 else ileri_yon) * 0.5 + ileri_yon * 0.5
+		if yon.length() < 0.05:
+			yon = ileri_yon
 		rb.apply_central_impulse(yon.normalized() * rb.mass * minf(6.0, 1.5 + hiz * 0.4) + Vector3.UP * rb.mass * 0.6)
 		if mod:
 			mod.carpti(rb)
 	if _itildi.size() > 256:
-		_itildi.clear()
+		# Hepsini silmek bekleme sürelerini de sıfırlıyordu: yalnız 1 sn'den eskiler atılır.
+		for k in _itildi.keys():
+			if _zaman - float(_itildi[k]) > 1.0:
+				_itildi.erase(k)
 
 
 func hazir() -> bool:
@@ -162,6 +183,10 @@ func ates() -> bool:
 	_dolum = DOLUM
 	_geri_tepme = 1.0
 	var bas := namlu_ucu.global_position
-	var yon := (nisan - bas).normalized() if nisan != Vector3.INF else (namlu_ucu.global_position - (global_position + Vector3(0, MeydanTankModel.NAMLU_Y, 0))).normalized()
+	var namlu_yon := (namlu_ucu.global_position - (global_position + Vector3(0, MeydanTankModel.NAMLU_Y, 0))).normalized()
+	var yon := namlu_yon
+	# Nişan namlunun önündeyse oraya; dibinde ya da arkasındaysa namlu doğrultusunda (kendi üstüne atmaz).
+	if nisan != Vector3.INF and (nisan - bas).length() > 1.0 and (nisan - bas).dot(namlu_yon) > 0.0:
+		yon = (nisan - bas).normalized()
 	mod.mermi_at(bas, yon * MERMI_HIZ, self)
 	return true

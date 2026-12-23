@@ -69,10 +69,14 @@ func patlama(p: Vector3, yaricap: float) -> void:
 		var it := (global_position - p)
 		it.y = 0
 		var tw := create_tween()
-		tw.tween_property(self, "global_position", global_position + it.normalized() * 2.5, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var son := global_position + it.normalized() * 2.5
+		son.x = clampf(son.x, -SINIR, SINIR)
+		son.z = clampf(son.z, -SINIR, SINIR)
+		tw.tween_property(self, "global_position", son, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		mod.insan_dustu(self)
 	elif d < 30.0:
 		durum = "kac"
+		_tanktan = false   # patlamadan kaçış tankın yol verme kaçışından önce gelir
 		_kac_yon = Vector3(global_position.x - p.x, 0, global_position.z - p.z).normalized()
 		_t = rng.randf_range(5.0, 8.0)
 

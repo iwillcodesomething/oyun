@@ -276,7 +276,7 @@ static func _cerceve_mesh() -> ArrayMesh:
 		var b := BoxMesh.new()
 		b.size = p[0]
 		st.append_from(b, 0, Transform3D(Basis.IDENTITY, p[1]))
-	st.generate_normals()
+	# Normaller ilkel kutu/silindirden gelir: generate_normals köşeleri yumuşatıp gölgeyi lekeli yapıyordu.
 	_cerceve = st.commit()
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.9, 0.88, 0.84)
