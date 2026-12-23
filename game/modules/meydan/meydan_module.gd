@@ -69,6 +69,9 @@ const MEKANLAR := ["MEYDAN", "ÇARŞI"]
 var mekan_zorla := ""             # testler için: kayıttan bağımsız mekân
 var mekan := "MEYDAN"             # V3b · ikinci mekân: ÇARŞI (akşamüstü, arnavut kaldırımı, tezgâhlar, saat kulesi)
 const HEDEF_ODUL := 750000
+const DUMDUZ_SANIYE_ODUL := 40000       # bütün binalar çöktüğünde kalan her saniye için
+var _dumduz_tick := -1
+var dumduz_odul := 0
 var hedef := ""
 var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
@@ -159,6 +162,38 @@ func _on_step(_tick: int, _actions: int) -> void:
 	time_left = maxf(0.0, (_duration_ticks - _ticks) / 60.0)
 	if _ticks >= _duration_ticks:
 		finish()
+		return
+	# Bütün binalar çöktüyse tur boşa akmaz: kalan saniyeler ödüle döner, 3 sn sonra tur biter.
+	if _dumduz_tick < 0 and _ticks % 30 == 0 and dumduz_mu():
+		_dumduz_tick = _ticks
+		dumduz_odul = int(ceil(time_left)) * DUMDUZ_SANIYE_ODUL
+		puan_ekle(dumduz_odul, Vector3.INF)
+		if hud:
+			hud.manset("%s DÜMDÜZ · Kalan %d sn için +₺%s" % [mekan, int(ceil(time_left)), MeydanHud.para(dumduz_odul)])
+	if _dumduz_tick >= 0 and _ticks - _dumduz_tick >= 180:
+		finish()
+
+
+func bina_icinde(p: Vector3) -> bool:
+	for x in binalar:
+		var bina := x as MeydanBina
+		if bina.cokuk:
+			continue
+		var y := bina.global_transform.affine_inverse() * p
+		var W := bina.genis * MeydanBina.P / 2.0
+		var D := bina.derin * MeydanBina.P / 2.0
+		if absf(y.x) < W - 0.2 and absf(y.z) < D - 0.4 and y.y > 0.0 and y.y < bina.kat * MeydanBina.SIRA_KAT * MeydanBina.P:
+			return true
+	return false
+
+
+func dumduz_mu() -> bool:
+	if binalar.is_empty():
+		return false
+	for b in binalar:
+		if not (b as MeydanBina).cokuk:
+			return false
+	return true
 
 
 ## Menü açıkken tur duraklar (süre akmaz). Uygulama arka plana gidince ya da bildirim perdesi
@@ -1234,13 +1269,18 @@ func _physics_process(delta: float) -> void:
 			if col == null or not col.has_meta("bina"):
 				hit = {}   # ilk mermi kaideden/bordürden geçer, yalnızca binada patlar
 		m["omur"] = float(m.get("omur", 0.0)) + delta
+		# Cephedeki delikten içeri giren mermi binanın içinde patlar (arkada, boşlukta değil).
+		var ic := false
+		if hit.is_empty() and not bool(m["ilk"]) and bina_icinde(b):
+			hit = {"position": b}
+			ic = true   # kapalı alanda patlama: etkisi daha geniş
 		if not hit.is_empty() or b.y < 0.0 or float(m["omur"]) > 2.5:
 			var p: Vector3 = hit.get("position", b)
 			n.queue_free()
 			if bool(m["ilk"]):
 				_ilk_patlama(p)
 			else:
-				patlama(p, MERMI_YARICAP, MERMI_GUC, true)
+				patlama(p, MERMI_YARICAP * (2.0 if ic else 1.0), MERMI_GUC, true)
 			continue
 		n.global_position = b
 		n.look_at(b + v, Vector3.UP)
@@ -2084,6 +2124,8 @@ func yeniden_kur() -> void:
 	hedef_yikildi = false
 	tur_bitti = false
 	mekan = String(_save_get("meydan_mekan", mekan))
+	_dumduz_tick = -1
+	dumduz_odul = 0
 	hedef = gunun_hedefi(DailySeed.today_index(), mekan)
 	_ticks = 0
 	time_left = float(_duration_ticks) / 60.0

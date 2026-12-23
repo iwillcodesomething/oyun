@@ -1,6 +1,10 @@
 # Meydan · sürüm notları
 
-## 1.5.3 (sürüm adayı, 2026-12-23)
+## 1.5.4 (sürüm adayı, 2026-12-23)
+- Bütün binaları yıkınca tur bekletmez: "MEYDAN DÜMDÜZ", kalan her saniye için ödül.
+- Cephedeki delikten içeri giren mermi binanın içinde patlar.
+
+## 1.5.3 (2026-12-23)
 - Menü açıkken tur süresi durur; telefon arka plana alınınca oyun kendiliğinden duraklar.
 
 ## 1.5.2 (2026-12-23)

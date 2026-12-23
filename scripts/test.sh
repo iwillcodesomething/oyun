@@ -23,4 +23,8 @@ TY=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_carsi.gd < /dev/null 2>&1 | grep -E "ÇARŞI KONTROL|SCRIPT ERROR"
 TC=${PIPESTATUS[0]}
 [ "$TC" -eq 0 ] || echo "ÇARŞI KONTROL BAŞARISIZ (çıkış $TC)"
-exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 ))
+# Denge botu: bir tur otomatik oynanır; günün hedefi yıkılmalı, her şey çökerse tur ödülle erken bitmeli.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/denge_bot.gd -- MEYDAN 30001 < /dev/null 2>&1 | grep -E "DENGE (MEYDAN|KONTROL)|DENGE  çöküş|SCRIPT ERROR"
+TD=${PIPESTATUS[0]}
+[ "$TD" -eq 0 ] || echo "DENGE KONTROL BAŞARISIZ (çıkış $TD)"
+exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 ))
