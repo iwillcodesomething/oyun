@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+  <!-- Meydan uyarlanabilir simge ön katmanı: simge.svg'deki çizim, güvenli alana (ortadaki %61) sığacak biçimde. CC0. -->
+  <g transform="translate(216 222) scale(0.8) translate(-278 -259)">
+  <g transform="translate(56 40) scale(0.78)">
+  <!-- yıkılan bina -->
+  <path d="M120 400 L120 170 L200 130 L280 170 L280 230 L250 250 L280 280 L280 400 Z" fill="#c9c1ad"/>
+  <g fill="#3a3f47">
+    <rect x="140" y="190" width="30" height="34"/><rect x="190" y="190" width="30" height="34"/>
+    <rect x="240" y="190" width="24" height="34"/><rect x="140" y="250" width="30" height="34"/>
+    <rect x="190" y="250" width="30" height="34"/><rect x="140" y="310" width="30" height="34"/>
+  </g>
+  <!-- kopan parçalar -->
+  <g fill="#9e9682">
+    <rect x="300" y="228" width="26" height="20" transform="rotate(25 313 238)"/>
+    <rect x="330" y="270" width="18" height="16" transform="rotate(-20 339 278)"/>
+    <rect x="292" y="300" width="22" height="18" transform="rotate(40 303 309)"/>
+  </g>
+  <!-- toz -->
+  <circle cx="300" cy="380" r="46" fill="#ddd5c2"/><circle cx="350" cy="392" r="34" fill="#e6dfcd"/>
+  <!-- tank -->
+  <g fill="#1a1c1e">
+    <rect x="250" y="388" width="200" height="44" rx="20"/>
+    <rect x="276" y="350" width="140" height="44" rx="8"/>
+    <rect x="312" y="326" width="72" height="34" rx="10"/>
+    <rect x="200" y="336" width="122" height="14" rx="6" transform="rotate(-12 322 343)"/>
+  </g>
+  <g fill="#f5f0e1"><circle cx="280" cy="410" r="9"/><circle cx="320" cy="410" r="9"/><circle cx="360" cy="410" r="9"/><circle cx="400" cy="410" r="9"/><circle cx="436" cy="410" r="7"/></g>
+  <!-- namlu alevi -->
+  <circle cx="190" cy="356" r="22" fill="#c8191f"/><circle cx="190" cy="356" r="10" fill="#ffb03a"/>
+  </g>
+</g>
+</svg>

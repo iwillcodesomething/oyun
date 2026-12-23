@@ -41,6 +41,8 @@ build_variant() {
     sed -i 's/^permissions\/internet=true/permissions\/internet=false/; s/^permissions\/access_network_state=true/permissions\/access_network_state=false/; s/^permissions\/access_wifi_state=true/permissions\/access_wifi_state=false/' "$W/export_presets.cfg"
     sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|; s|^config/version=.*|config/version=\"${MEYDAN_SURUM:-1.0.0}\"|" "$W/project.godot"
     sed -i "s/^version\/code=.*/version\/code=${MEYDAN_KOD:-1}/; s/^version\/name=.*/version\/name=\"${MEYDAN_SURUM:-1.0.0}\"/" "$W/export_presets.cfg"
+    # Simge: uyarlanabilir Android simgesi (ön + arka katman); yuvarlak ve kare maskelerde kesilmez.
+    sed -i 's|^\[preset.0.options\]|[preset.0.options]\n\nlauncher_icons/main_192x192="res://assets/meydan/simge_192.png"\nlauncher_icons/adaptive_foreground_432x432="res://assets/meydan/simge_on_432.png"\nlauncher_icons/adaptive_background_432x432="res://assets/meydan/simge_arka_432.png"|' "$W/export_presets.cfg"
     # Boyut: başka modüllerin 3B varlıkları ve kullanılmayan modeller pakete girmez (155 MB → 93 MB oyun paketi).
     sed -i 's|^exclude_filter=.*|exclude_filter="tests/*, assets/kenney3d/*, assets/cc0/models/wooden_barrels_01/*, assets/cc0/models/rollershutter_window_01/*"|' "$W/export_presets.cfg"
     if [ "${SURUM_IMZA:-0}" = "1" ]; then
@@ -99,5 +101,6 @@ for f in "$ROOT"/build/prototip-*.apk; do
   echo "== $(basename "$f") ($(du -h "$f" | cut -f1))"
   "${BT}aapt2" dump badging "$f" | grep -E "^package:|minSdkVersion|targetSdkVersion|application-label:" | sed 's/ platformBuild.*//'
   "${BT}aapt2" dump badging "$f" | grep -E "^uses-permission:" | sed "s/uses-permission: name=/izin: /"
+  echo "simge: $(unzip -l "$f" 2>/dev/null | grep -cE 'res/mipmap[^ ]*(foreground|background)') uyarlanabilir katman dosyası"
   echo "bildirim alıcısı: $("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver) · imza: $("${BT}apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -o 'CN=[^,]*' || echo YOK)"
 done
