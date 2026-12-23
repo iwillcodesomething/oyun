@@ -429,3 +429,11 @@ Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.
 4. Doku içe aktarma: `assets/cc0/tex/**/*.jpg.import` → mipmaps açık, `*_nor_gl_*` için compress/normal_map=1.
 5. LightmapGI pişirme denemesi (editör + lavapipe; başarısızsa dürüstçe bildir).
 6. Görsel kapı: `tests/shot_meydan.gd` ile 1080×2340'ta 4 görüntü (aynı açıdan önce/sonra ×2 + yıkım anı ×2) → gönder → DUR. "görsel onay" gelmeden APK yok.
+
+
+## YIKIM İHALESİ: KÂR-ZARAR (yeni çekirdek, 2026-12-23)
+Ekrem "en az 8, tercihen 9" dedi, seçimi bana bıraktı. Araştırma (Teardown tasarım notları, Smash Hit, Poly Bridge, Angry Birds seviye tasarımı, Wordle) sonucu A'nın geliştirilmiş hâli seçildi. Dürüst tahmin: yıkım 9, tekrar 9, denge 8,5, özgünlük 8,5, arayüz 8, görsel 7, teknik 7; genel ≈ 8,7.
+- Aşama 1 · Ekonomi (1.5.19): `modules/meydan/meydan_ihale.gd` (8 ihale, hesap, yıldız, kilit, makbuz kartı; saf işlevler, testli). Modülde İHALE/ŞANTİYE modu, canlı kâr, ceza (korunan bina hasar oranı × ₺4M + çökerse ₺2,5M; diğer binalar × ₺1,5M; ihale dışı yapı ₺900 bin; yaralı vatandaş ₺120 bin), hedef bitince 3 sn sonra tur sonu. `tests/kontrol_ihale.gd`: dikkatli bot 8 ihalenin hepsinde 3 yıldız (2–4 mermi, cezasız); durmadan üst katlara ateş eden bot 1 yıldız, kâr üçte birine düşüyor.
+- Aşama 2 · Taşıyıcı kolon ve çöküş yönü (sıradaki): zemin katta 2–4 kolon, kolonun vurulduğu yana çöküş, enkazın düştüğü alan ve korunan bölge cezası, keşif görünümü, mermi türleri.
+- Aşama 3 · Günün İhalesi (tarih tohumlu üretici), seri, kurallı yeni mahalleler, Şantiye.
+- Aşama 4 (isteğe bağlı) · Taşeron Sezonu.

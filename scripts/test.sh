@@ -31,6 +31,15 @@ TD=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/surus_bot.gd -- MEYDAN enkaz < /dev/null 2>&1 | grep -E "^SÜRÜŞ MEYDAN|SÜRÜŞ .*TAKILDI|SCRIPT ERROR"
 TS=${PIPESTATUS[0]}
 [ "$TS" -eq 0 ] || echo "SÜRÜŞ KONTROL BAŞARISIZ (çıkış $TS)"
+# Yıkım İhalesi: dikkatli bot en az 2 yıldız almalı; durmadan ateş eden bot 3 yıldız alamamalı.
+for IH in 3 7; do
+	timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_ihale.gd -- $IH iyi < /dev/null 2>&1 | grep -E "^İHALE|SCRIPT ERROR"
+	TI=${PIPESTATUS[0]}
+	[ "$TI" -eq 0 ] || { echo "İHALE KONTROL BAŞARISIZ (ihale $IH, çıkış $TI)"; KOD=1; }
+done
+SV=$(timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_ihale.gd -- 4 savurgan < /dev/null 2>&1 | grep -E "^İHALE|SCRIPT ERROR")
+echo "$SV"
+echo "$SV" | grep -qE "yıldız [012] " || { echo "İHALE KONTROL BAŞARISIZ (savurgan bot 3 yıldız aldı)"; KOD=1; }
 # Çöküş sürerken dünya yeniden kurulur: silinmiş nesneye geri çağrı hatası olmamalı.
 YO=$(timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_yeniden.gd < /dev/null 2>&1)
 YH=$(echo "$YO" | grep -cE "was freed|freed object|SCRIPT ERROR")

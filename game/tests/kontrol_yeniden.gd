@@ -7,7 +7,9 @@ var m: MeydanModule
 var k := 0
 func _initialize():
 	r = RoundRunner.new(); root.add_child(r)
-	m = MeydanModule.new(); root.add_child(m)
+	m = MeydanModule.new()
+	m.mod_zorla = "santiye"   # eski serbest oyun (ilk atış zinciri, günün hedefi)
+	root.add_child(m)
 	r.begin(m, 42, {})
 func _process(_d) -> bool:
 	k += 1

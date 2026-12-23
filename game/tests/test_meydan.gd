@@ -5,6 +5,7 @@ var t
 
 func test_tur_150_saniye_headless() -> bool:
 	var m := MeydanModule.new()
+	m.mod_zorla = "santiye"
 	var r := RoundRunner.simulate(m, 7, {}, InputLog.new())
 	t.eq(m.module_id(), "meydan", "modül kimliği")
 	t.ok(m.is_3d(), "3B modül")
@@ -18,6 +19,7 @@ func test_tur_150_saniye_headless() -> bool:
 
 func test_sure_kurali_uygulanir() -> bool:
 	var m := MeydanModule.new()
+	m.mod_zorla = "santiye"
 	var r := RoundRunner.simulate(m, 7, {RoundModule.RULE_DURATION_SECONDS: 30}, InputLog.new())
 	t.eq(r["ticks"], 30 * 60, "süre kuralı tick'e çevrilir")
 	m.free()
@@ -26,6 +28,7 @@ func test_sure_kurali_uygulanir() -> bool:
 
 func test_puan_ozeti() -> bool:
 	var m := MeydanModule.new()
+	m.mod_zorla = "santiye"
 	m.puan = 1250000
 	m.atis_sayisi = 4
 	m.cokus_sayisi = 2
@@ -236,3 +239,49 @@ func test_pencere_ritmi() -> bool:
 			return false
 	return not MeydanBina.pencere_mi(1, 0, 0, 8) and MeydanBina.pencere_mi(1, 3, 0, 8)
 
+
+
+func test_ihale_hesap_ve_yildiz() -> bool:
+	var ih := MeydanIhale.bul(3)
+	var h := MeydanIhale.hesap(ih, 2, 4, [])
+	t.eq(h["hakedis"], int(ih["odeme"]), "iki hedef yıkılınca hakedişin tamamı")
+	t.eq(h["kar"], int(ih["odeme"]) - 4 * int(ih["mermi"]), "kâr = hakediş − mermi")
+	t.eq(MeydanIhale.yildiz(ih, h), 3, "az mermi, cezasız: 3 yıldız")
+	var yarim := MeydanIhale.hesap(ih, 1, 2, [])
+	t.eq(MeydanIhale.yildiz(ih, yarim), 0, "hedef kaldıysa yıldız yok")
+	t.eq(yarim["hakedis"], int(ih["odeme"]) / 2, "yarım iş yarım hakediş")
+	var savurgan := MeydanIhale.hesap(ih, 2, 14, [["Korunan PALAS %30 hasar", MeydanIhale.bina_cezasi(0.3, true, false)]])
+	t.eq(MeydanIhale.yildiz(ih, savurgan), 1, "çok mermi ve ceza: 1 yıldız")
+	t.eq(MeydanIhale.bina_cezasi(0.5, true, true), MeydanIhale.KORUNAN_DEGER + MeydanIhale.KORUNAN_COKUS, "çöken korunan: tam ceza + çöküş cezası")
+	return true
+
+
+func test_ihale_kilitleri() -> bool:
+	t.ok(MeydanIhale.acik_mi(1, {}), "ilk ihale hep açık")
+	t.ok(not MeydanIhale.acik_mi(2, {}), "ikinci ihale yıldızsız kapalı")
+	t.ok(MeydanIhale.acik_mi(2, {"1": 1}), "bir yıldız ikinciyi açar")
+	t.eq(MeydanIhale.toplam_yildiz({"1": 3, "2": 5}), 6, "yıldız ihale başına en fazla 3")
+	t.eq(MeydanIhale.sonraki_acik(1, {"1": 1}), 2, "menüde sıradaki açık ihale")
+	t.eq(MeydanIhale.sonraki_acik(2, {"1": 1}), 1, "kapalıları atlayıp başa döner")
+	var no_onceki := 0
+	for x in MeydanIhale.LISTE:
+		t.ok(int(x["no"]) == no_onceki + 1, "ihale numaraları sıralı")
+		no_onceki = int(x["no"])
+		t.ok(int(x["y3"]) > int(x["y2"]) and int(x["y2"]) > 0 and int(x["y3"]) < int(x["odeme"]), "yıldız eşikleri sıralı: %d" % no_onceki)
+		t.ok(String(x["mekan"]) in MeydanModule.MEKANLAR, "ihale mekânı geçerli")
+	return true
+
+
+func test_ihale_makbuz_karti() -> bool:
+	var ih := MeydanIhale.bul(1)
+	var h := MeydanIhale.hesap(ih, 1, 2, [["Korunan OTEL %10 hasar", 400000]])
+	var k := MeydanIhale.kart_icerik(ih, h, MeydanIhale.yildiz(ih, h), [["Korunan OTEL %10 hasar", 400000]], {"1": 2}, 0, 2)
+	t.eq(k["etiket"], "KÂR", "kâr etiketi")
+	t.ok(String(k["ozet"]).contains("Mermi 2 × ₺200.000"), "makbuzda mermi gideri")
+	t.ok(String(k["hedef"]).contains("OTEL"), "en büyük ceza kalemi yazılır")
+	t.ok(not bool(k["hedef_ok"]), "korunan hasarlı")
+	t.ok(bool(k["sonraki_acik"]), "2 yıldız ikinci ihaleyi açar")
+	t.ok(String(k["ilerleme"]).contains("İhale 2 açıldı"), "açılan ihale kartta: %s" % k["ilerleme"])
+	var z := MeydanIhale.hesap(ih, 1, 20, [])
+	t.eq(MeydanIhale.kart_icerik(ih, z, 1, [], {"1": 1}, 1, 20)["etiket"], "ZARAR", "eksi kâr zarar yazar")
+	return true

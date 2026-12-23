@@ -77,6 +77,17 @@ var hedef := ""
 var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
 var tur_bitti := false
+## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
+var mod_zorla := ""
+static var test_mod := ""
+var ihale_zorla := 0              # testler için: kayıttan bağımsız ihale no         # ana sahne üzerinden çalışan testler için (kontrol_tur)
+var oyun_modu := "ihale"
+var ihale: Dictionary = {}
+var ihale_hesap: Dictionary = {}
+var ihale_cezalar: Array = []
+var _yaralilar := {}
+var _ihale_bitis_tick := -1
+var _isaretler: Array = []        # [Label3D, Node3D] hedef/korunan etiketleri
 
 
 static func gunun_hedefi(gun: int, p_mekan := "MEYDAN") -> String:
@@ -145,6 +156,8 @@ func is_3d() -> bool:
 
 func _on_start() -> void:
 	_duration_ticks = int(rules.get(RULE_DURATION_SECONDS, SURE)) * 60
+	if not ihale.is_empty():
+		_duration_ticks = int(ihale["sure"]) * 60
 	_ticks = 0
 	rng.seed = seed_value if seed_value != 0 else 1
 	if is_inside_tree() and not _built:
@@ -163,6 +176,13 @@ func _on_step(_tick: int, _actions: int) -> void:
 	time_left = maxf(0.0, (_duration_ticks - _ticks) / 60.0)
 	if _ticks >= _duration_ticks:
 		finish()
+		return
+	if ihale_mi():
+		if _ticks % 15 == 0:
+			_ihale_guncelle()
+		if _ihale_bitis_tick >= 0 and _ticks - _ihale_bitis_tick >= 180:
+			_ihale_guncelle()
+			finish()
 		return
 	# Bütün binalar çöktüyse tur boşa akmaz: kalan saniyeler ödüle döner, 3 sn sonra tur biter.
 	if _dumduz_tick < 0 and _ticks % 30 == 0 and dumduz_mu():
@@ -226,6 +246,9 @@ func produce_score() -> Dictionary:
 	lines.append("Hasar ₺%s" % MeydanHud.para(puan))
 	lines.append("Atış %d · Çöken bina %d · Kırılan eşya %d" % [atis_sayisi, cokus_sayisi, kirilan])
 	s["summary"] = "\n".join(lines)
+	if ihale_mi():
+		_ihale_guncelle()
+		return {"score": maxi(0, int(ihale_hesap.get("kar", 0))), "stats": s}
 	return {"score": puan, "stats": s}
 
 
@@ -264,9 +287,7 @@ func _build() -> void:
 		get_viewport().size_changed.connect(_on_resize)
 	world = Node3D.new()
 	sv.add_child(world)
-	mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", "MEYDAN"))
-	if not mekan in MEKANLAR:
-		mekan = "MEYDAN"
+	_mod_sec()
 	_dunya_kur()
 	for k in SES:
 		for f in SES[k]:
@@ -284,9 +305,10 @@ func _build() -> void:
 		hud = MeydanHud.new()
 		hud.mod = self
 		layer.add_child(hud)
-	hedef = gunun_hedefi(DailySeed.today_index(), mekan)
+	_ihale_kur()   # HUD kurulduktan sonra: açılış manşeti görünsün
+	hedef = "" if ihale_mi() else gunun_hedefi(DailySeed.today_index(), mekan)
 	get_tree().create_timer(4.0, false).timeout.connect(func():
-		if hud and not hedef_yikildi and not tur_bitti:
+		if hud and not hedef_yikildi and not tur_bitti and not ihale_mi():
 			hud.manset("GÜNÜN HEDEFİ: %s · Yıkarsan +₺%s" % [hedef, MeydanHud.para(HEDEF_ODUL)]))
 	titresim_acik = bool(_save_get("meydan_titresim", true))
 	ses_duzeyi = clampi(int(_save_get("meydan_ses", 2)), 0, 2)
@@ -295,7 +317,10 @@ func _build() -> void:
 	# V5 · İlk atış ipucu: 9 sn içinde ateş edilmediyse
 	get_tree().create_timer(9.0, false).timeout.connect(func():
 		if hud and atis_sayisi == 0 and not tur_bitti:
-			hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, %s yıkılsın" % (belediye.ad if belediye else "BELEDİYE")))
+			if ihale_mi():
+				hud.manset("İPUCU · Zemin kata nişan al · Alt sıra gidince bina çöker, üst katlara atılan mermi boşa gider")
+			else:
+				hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, %s yıkılsın" % (belediye.ad if belediye else "BELEDİYE")))
 	his_acik = bool(_save_get("meydan_his", false))
 	_grafik_secildi = _save_get("meydan_dusuk", null) != null
 	grafik_ayarla(bool(_save_get("meydan_dusuk", false)), false)
@@ -1373,7 +1398,13 @@ func _nisan_guncelle() -> void:
 			_nisan_halka.global_basis = Basis(yan, yukari, yan.cross(yukari)).orthonormalized()
 	else:
 		_nisan_halka.visible = false
-	if atis_sayisi == 0 and belediye and bot_nisan == Vector3.INF:
+	if ihale_mi():
+		if atis_sayisi == 0 and int(ihale["no"]) == 1 and bot_nisan == Vector3.INF:
+			# İlk ihalenin ilk atışı öğretir: nişan hedefin zemin katına kilitli.
+			var hb := _ihale_bina(String((ihale["hedef"] as Array)[0]))
+			if hb:
+				hedef = hb.global_transform * Vector3(0, 1.0, hb.derin * MeydanBina.P / 2.0)
+	elif atis_sayisi == 0 and belediye and bot_nisan == Vector3.INF:
 		# İlk atış: belediyenin ön cephesine kilitli (garantili gösterişli çöküş, G11)
 		hedef = belediye.global_transform * Vector3(0, 4.5, belediye.derin * MeydanBina.P / 2.0)
 	tank.nisan = hedef
@@ -1406,7 +1437,7 @@ func mermi_at(bas: Vector3, hiz: Vector3, sahip: Node) -> void:
 	world.add_child(n)
 	n.global_position = bas
 	n.look_at(bas + hiz, Vector3.UP)
-	_mermiler.append({"n": n, "v": hiz, "ilk": not _ilk_bitti, "sahip": sahip})
+	_mermiler.append({"n": n, "v": hiz, "ilk": not _ilk_bitti and not ihale_mi(), "sahip": sahip})
 	_ilk_bitti = true
 
 
@@ -1998,6 +2029,17 @@ func mansette(ad: String) -> void:
 	if not cokenler.has(ad):
 		if ad != "":   # adsız arka binalar kart başlığında " ÇÖKTÜ" yazmasın
 			cokenler.append(ad)
+	if ihale_mi():
+		_ihale_guncelle()
+		if hud and not tur_bitti:
+			if ad in (ihale["hedef"] as Array):
+				var kalan := _ihale_kalan()
+				hud.manset(("%s YIKILDI · " % ad) + ("İhale tamam, hakediş hazırlanıyor" if kalan == 0 else "%d hedef kaldı" % kalan))
+			elif ad in (ihale["korunan"] as Array):
+				hud.manset("KORUNAN %s ÇÖKTÜ · Belediye ceza yazdı: −₺%s" % [ad, MeydanHud.para(MeydanIhale.KORUNAN_DEGER + MeydanIhale.KORUNAN_COKUS)])
+			elif ad != "" and ad != "BİNA":
+				hud.manset("%s İHALE DIŞIYDI · Komşu zararı cezaya yazıldı" % ad)
+		return
 	if ad == hedef and not hedef_yikildi and not tur_bitti:
 		hedef_yikildi = true
 		if olcum:
@@ -2066,6 +2108,9 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 	if tank:
 		tank.hedef_yon = Vector3.ZERO
 	var il := MeydanIlerleme.tur_ekle(_save_get, _save_set, puan, cokus_sayisi)
+	if ihale_mi():
+		_ihale_kart(yeni_tur, il)
+		return
 	il["dumduz"] = dumduz_odul
 	il["mekan"] = mekan
 	if hud:
@@ -2091,16 +2136,18 @@ func mekan_degistir() -> void:
 	_save_set("meydan_mekan", yeni)
 	mekan = yeni
 	yeniden_kur()
-	if hud:
+	if hud and not ihale_mi():
 		hud.manset("%s · Günün hedefi: %s" % [mekan, hedef])
 
 
 func ilerleme_sifirla() -> void:
 	MeydanIlerleme.sifirla(_save_set)
+	_save_set(MeydanIhale.K_YILDIZ, {})
+	_save_set(MeydanIhale.K_NO, 1)
 	if tank:
 		MeydanTankModel.boya_uygula(tank.govde, "HAKİ")
 	if hud:
-		hud.manset("İLERLEME SIFIRLANDI · Boyalar yeniden kilitli")
+		hud.manset("İLERLEME SIFIRLANDI · Boyalar ve ihale yıldızları sıfırlandı")
 
 
 func carpti(rb: RigidBody3D) -> void:
@@ -2122,6 +2169,8 @@ func carpti(rb: RigidBody3D) -> void:
 
 
 func insan_dustu(_i: Node) -> void:
+	if ihale_mi() and not tur_bitti and is_instance_valid(_i):
+		_yaralilar[_i.get_instance_id()] = true
 	if float(_ses_son.get("kalabalik", -100.0)) < _t - 6.0:
 		ses("kalabalik", _i.global_position, -8.0)
 
@@ -2160,19 +2209,20 @@ func yeniden_kur() -> void:
 	cokenler.clear()
 	hedef_yikildi = false
 	tur_bitti = false
-	mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", mekan))
-	if not mekan in MEKANLAR:
-		mekan = "MEYDAN"
+	_mod_sec()
 	_dumduz_tick = -1
 	dumduz_odul = 0
-	hedef = gunun_hedefi(DailySeed.today_index(), mekan)
+	hedef = "" if ihale_mi() else gunun_hedefi(DailySeed.today_index(), mekan)
 	_ticks = 0
+	if not ihale.is_empty():
+		_duration_ticks = int(ihale["sure"]) * 60
 	time_left = float(_duration_ticks) / 60.0
 	if world:
 		world.queue_free()
 	world = Node3D.new()
 	_sv.add_child(world)
 	_dunya_kur()
+	_ihale_kur()
 	grafik_ayarla(dusuk_grafik, false)
 
 
@@ -2271,6 +2321,183 @@ func kamera_sabitle(konum: Vector3, bakis: Vector3) -> void:
 
 func kamera_serbest() -> void:
 	_cam_sabit = []
+
+
+# --- Yıkım İhalesi ----------------------------------------------------------------------
+func ihale_mi() -> bool:
+	return oyun_modu == "ihale" and not ihale.is_empty()
+
+
+## Mod ve mekân: ihalede mekânı ihale belirler, şantiyede kayıtlı mekân.
+func _mod_sec() -> void:
+	oyun_modu = mod_zorla if mod_zorla != "" else (test_mod if test_mod != "" else String(_save_get(MeydanIhale.K_MOD, "ihale")))
+	if oyun_modu == "ihale":
+		var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
+		var no := ihale_zorla if ihale_zorla > 0 else int(_save_get(MeydanIhale.K_NO, 1))
+		if ihale_zorla == 0 and not MeydanIhale.acik_mi(no, kayit):
+			no = 1
+		ihale = MeydanIhale.bul(no)
+		mekan = String(ihale["mekan"]) if mekan_zorla == "" else mekan_zorla
+	else:
+		oyun_modu = "santiye"
+		ihale = {}
+		mekan = mekan_zorla if mekan_zorla != "" else String(_save_get("meydan_mekan", "MEYDAN"))
+	if not mekan in MEKANLAR:
+		mekan = "MEYDAN"
+	ihale_hesap = {}
+	ihale_cezalar = []
+	_yaralilar = {}
+	_ihale_bitis_tick = -1
+	_isaretler = []
+
+
+## Dünya kurulduktan sonra: süre, hedef/korunan etiketleri ve açılış manşeti.
+func _ihale_kur() -> void:
+	if not ihale_mi():
+		return
+	_duration_ticks = int(ihale["sure"]) * 60
+	time_left = float(ihale["sure"])
+	for ad in ihale["hedef"]:
+		_isaret_ekle(String(ad), true)
+	for ad in ihale["korunan"]:
+		_isaret_ekle(String(ad), false)
+	_ihale_guncelle()
+	var metin := "İHALE %d · %s · %s yıkılacak, %s korunacak" % [int(ihale["no"]), ihale["ad"], ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
+	if hud:
+		hud.manset(metin)
+	if is_inside_tree():
+		get_tree().create_timer(4.0, false).timeout.connect(func():
+			if hud and not tur_bitti and ihale_mi():
+				hud.manset("%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [String(ihale["not"]).to_upper(), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]))
+
+
+func _ihale_bina(ad: String) -> Node3D:
+	for b in binalar:
+		if (b as MeydanBina).ad == ad:
+			return b
+	for y in yapilar:
+		if is_instance_valid(y) and (y as MeydanYapi).ad == ad:
+			return y
+	return null
+
+
+func _isaret_ekle(ad: String, yikilacak: bool) -> void:
+	var n := _ihale_bina(ad)
+	if n == null:
+		return
+	var l := Label3D.new()
+	l.text = ("YIKILACAK" if yikilacak else "KORUNACAK")
+	l.font = MeydanHud.F_HEAD
+	l.font_size = 64
+	l.pixel_size = 0.022
+	l.outline_size = 16
+	l.outline_modulate = Color(0.05, 0.05, 0.06)
+	l.modulate = Color(1.0, 0.36, 0.25) if yikilacak else Color(0.45, 0.9, 0.55)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	world.add_child(l)
+	var yuk := 12.0
+	if n is MeydanBina:
+		yuk = (n as MeydanBina).kat * MeydanBina.P * MeydanBina.SIRA_KAT + 4.0
+	l.global_position = n.global_position + Vector3(0, yuk, 0)
+	_isaretler.append([l, n])
+
+
+func _ayakta(n: Node) -> bool:
+	if not is_instance_valid(n):
+		return false
+	if n is MeydanBina:
+		return not (n as MeydanBina).cokuk
+	if n is MeydanYapi:
+		return not (n as MeydanYapi).yikildi
+	return false
+
+
+func _ihale_kalan() -> int:
+	var k := 0
+	for ad in ihale["hedef"]:
+		var n := _ihale_bina(String(ad))
+		if n != null and _ayakta(n):
+			k += 1
+	return k
+
+
+## Hakediş, ceza kalemleri ve kâr güncellenir; bütün hedefler yıkılınca tur 3 sn sonra biter.
+func _ihale_guncelle() -> void:
+	if not ihale_mi():
+		return
+	var hedefler: Array = ihale["hedef"]
+	var korunan: Array = ihale["korunan"]
+	var yikilan := hedefler.size() - _ihale_kalan()
+	var cezalar: Array = []
+	var komsu := 0
+	for b in binalar:
+		var bina := b as MeydanBina
+		if bina.ad in hedefler:
+			continue
+		var oran := 1.0 - bina.canli_oran()
+		if bina.ad in korunan:
+			var c := MeydanIhale.bina_cezasi(oran, true, bina.cokuk)
+			if c > 0:
+				cezalar.append(["Korunan %s %%%d hasar" % [bina.ad, int(round((1.0 if bina.cokuk else oran) * 100.0))], c])
+		else:
+			komsu += MeydanIhale.bina_cezasi(oran, false, bina.cokuk)
+	for y in yapilar:
+		if is_instance_valid(y) and not (y as MeydanYapi).ad in hedefler and (y as MeydanYapi).yikildi:
+			komsu += MeydanIhale.YAPI_CEZA
+	if komsu > 0:
+		cezalar.append(["Komşu zararı", komsu])
+	if not _yaralilar.is_empty():
+		cezalar.append(["Yaralı vatandaş %d" % _yaralilar.size(), _yaralilar.size() * MeydanIhale.YARALI_CEZA])
+	ihale_cezalar = cezalar
+	ihale_hesap = MeydanIhale.hesap(ihale, yikilan, atis_sayisi, cezalar)
+	if bool(ihale_hesap["tamam"]) and _ihale_bitis_tick < 0 and not tur_bitti:
+		_ihale_bitis_tick = _ticks
+	for e in _isaretler:
+		var l: Label3D = e[0]
+		if is_instance_valid(l) and not _ayakta(e[1]):
+			l.visible = false
+
+
+func _ihale_kart(yeni_tur: Callable, il: Dictionary) -> void:
+	_ihale_guncelle()
+	var kayit: Dictionary = (_save_get(MeydanIhale.K_YILDIZ, {}) as Dictionary).duplicate()
+	var once := MeydanIhale.toplam_yildiz(kayit)
+	var y := MeydanIhale.yildiz(ihale, ihale_hesap)
+	var key := str(int(ihale["no"]))
+	if y > int(kayit.get(key, 0)):
+		kayit[key] = y
+		_save_set(MeydanIhale.K_YILDIZ, kayit)
+	var icerik := MeydanIhale.kart_icerik(ihale, ihale_hesap, y, ihale_cezalar, kayit, once, atis_sayisi)
+	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
+	if olcum:
+		olcum.olay("ihale %d bitti: %d yıldız, kâr %d, mermi %d" % [int(ihale["no"]), y, int(ihale_hesap["kar"]), atis_sayisi])
+	var no := int(ihale["no"])
+	var sonraki := func():
+		_save_set(MeydanIhale.K_NO, no + 1)
+		yeni_tur.call()
+	if hud:
+		hud.kart_ac(icerik, yeni_tur, sonraki if bool(icerik["sonraki_acik"]) else Callable())
+
+
+## Menü: açık ihaleler arasında sıradakine geçer (dünya yeniden kurulur).
+func ihale_degistir() -> void:
+	var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
+	var no := MeydanIhale.sonraki_acik(int(ihale.get("no", 1)), kayit)
+	_save_set(MeydanIhale.K_NO, no)
+	yeniden_kur()
+
+
+func mod_degistir() -> void:
+	_save_set(MeydanIhale.K_MOD, "santiye" if ihale_mi() else "ihale")
+	mod_zorla = ""
+	yeniden_kur()
+	if hud:
+		hud.manset("ŞANTİYE · Serbest yıkım, para hesabı yok" if not ihale_mi() else "İHALE · Belediye ihaleleri, kâr ve yıldız")
+
+
+func ihale_adi() -> String:
+	return "%d · %s" % [int(ihale["no"]), ihale["ad"]] if ihale_mi() else ""
 
 
 func _save_get(key: String, def: Variant) -> Variant:

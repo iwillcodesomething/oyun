@@ -10,6 +10,7 @@ func _initialize() -> void:
 	r = RoundRunner.new()
 	root.add_child(r)
 	m = MeydanModule.new()
+	m.mod_zorla = "santiye"   # eski serbest oyun (ilk atış zinciri, günün hedefi)
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		m.mekan_zorla = args[0]   # ör. -- ÇARŞI

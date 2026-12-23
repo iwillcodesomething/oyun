@@ -27,6 +27,7 @@ var dpi_override := 0.0
 var kart_acik := false           # V2 · tur sonu kartı
 var kart: Dictionary = {}
 var _kart_cb: Callable
+var _kart_cb2: Callable          # ihale kartı: SONRAKİ İHALE
 var _kart_t := 0.0
 var _sifir_onay := false
 
@@ -45,11 +46,12 @@ func menu_ac() -> void:
 	girdiyi_sifirla()
 
 
-func kart_ac(icerik: Dictionary, yeni_tur: Callable) -> void:
+func kart_ac(icerik: Dictionary, yeni_tur: Callable, sonraki := Callable()) -> void:
 	girdiyi_sifirla()
 	_sifir_onay = false
 	kart = icerik
 	_kart_cb = yeni_tur
+	_kart_cb2 = sonraki
 	kart_acik = true
 	menu_acik = false
 	_kart_t = 0.0
@@ -224,8 +226,17 @@ func _draw() -> void:
 	# 1) Skor (dokun → MENÜ): kutusuz, gölgeli beyaz yazı; sol üstte hasar, sağ üstte süre ve menü.
 	var r := _skor_r()
 	var golge := Color(0, 0, 0, 0.55)
-	_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
-	_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+	if mod.ihale_mi():
+		# İhale: canlı kâr (hakediş − mermi − ceza) ve kalan hedef
+		var hs: Dictionary = mod.ihale_hesap
+		var kar := int(hs.get("kar", 0))
+		var kalan: int = mod._ihale_kalan()
+		_golgeli(F_BODY, "KÂR · HEDEF %d/%d" % [(mod.ihale["hedef"] as Array).size() - kalan, (mod.ihale["hedef"] as Array).size()], Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_HEAD, MeydanIhale.para_isaretli(kar), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1) if kar >= 0 else Color(1.0, 0.45, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_BODY, "Mermi ₺%s · Ceza ₺%s" % [para(int(hs.get("mermi", 0))), para(int(hs.get("ceza", 0)))], Vector2(r.position.x + 6, r.position.y + 68), 14, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 	var sr := Rect2(r.end.x - 118, r.position.y + 12, 70, 30)
 	_kutu(sr, Color(0, 0, 0, 0.35), 15.0)
 	_yazi(F_HEAD, mod.sure_metni(), Vector2(sr.get_center().x, sr.position.y + 23), 19, Color(1, 1, 1, 0.95))
@@ -298,17 +309,23 @@ func _kart(vs: Vector2) -> void:
 	var x0 := r.position.x
 	var cx := vs.x / 2
 	var y := r.position.y
-	_yazi(F_BODY, "MEYDAN GAZETESİ · SON BASKI", Vector2(cx, y + 30), 16, Color(MUREKKEP, 0.7 * a))
+	_yazi(F_BODY, String(kart.get("gazete", "MEYDAN GAZETESİ · SON BASKI")), Vector2(cx, y + 30), 16, Color(MUREKKEP, 0.7 * a))
 	draw_rect(Rect2(x0 + 16, y + 40, w - 32, 2), Color(MUREKKEP, a))
 	var bas: String = kart.get("baslik", "")
 	var s1 := 34
 	while s1 > 18 and F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x > w - 40:
 		s1 -= 1
 	_yazi(F_HEAD, bas, Vector2(cx, y + 84), s1, Color(MUREKKEP, a))
-	_yazi(F_BODY, "HASAR", Vector2(cx, y + 120), 16, Color(MUREKKEP, 0.6 * a))
+	_yazi(F_BODY, String(kart.get("etiket", "HASAR")), Vector2(cx, y + 120), 16, Color(MUREKKEP, 0.6 * a))
 	_yazi(F_HEAD, String(kart.get("hasar", "")), Vector2(cx, y + 168), 46, Color(KIRMIZI, a))
 	var rekor: String = kart.get("rekor", "")
-	if rekor != "":
+	if kart.has("yildiz"):
+		# İhale: üç yıldız (dolu/boş) ve ihalenin adı
+		var n := int(kart["yildiz"])
+		for k in 3:
+			_yildiz(Vector2(cx + (k - 1) * 44.0, y + 198), 18.0, k < n, a)
+		_yazi(F_BODY, String(kart.get("alt", "")), Vector2(cx, y + 240), 17, Color(MUREKKEP, 0.75 * a))
+	elif rekor != "":
 		var rw := F_HEAD.get_string_size(rekor, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28
 		var rr := Rect2(cx - rw / 2, y + 182, rw, 30)
 		draw_rect(rr, Color(KIRMIZI, a))
@@ -329,18 +346,43 @@ func _kart(vs: Vector2) -> void:
 	else:
 		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	if a >= 1.0:
-		_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
-			kart_acik = false
-			if _kart_cb.is_valid():
-				_kart_cb.call())
-		_yazi(F_BODY, "Yarın yeni hedef", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+		if bool(kart.get("ihale", false)):
+			var iki := _kart_cb2.is_valid()
+			var bw := (w - 52) / 2.0 if iki else w - 40
+			_dugme(Rect2(x0 + 20, y + h - 132, bw, 72), "TEKRAR DENE", not iki, func():
+				kart_acik = false
+				if _kart_cb.is_valid():
+					_kart_cb.call())
+			if iki:
+				_dugme(Rect2(x0 + 32 + bw, y + h - 132, bw, 72), "SONRAKİ İHALE", true, func():
+					kart_acik = false
+					_kart_cb2.call())
+			_yazi(F_BODY, "Yıldızlar yeni ihaleleri açar", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+		else:
+			_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
+				kart_acik = false
+				if _kart_cb.is_valid():
+					_kart_cb.call())
+			_yazi(F_BODY, "Yarın yeni hedef", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+
+
+## Beş köşeli yıldız (kartta ihale puanı).
+func _yildiz(c: Vector2, r: float, dolu: bool, a: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var ang := -PI / 2.0 + i * PI / 5.0
+		pts.append(c + Vector2.from_angle(ang) * (r if i % 2 == 0 else r * 0.45))
+	if dolu:
+		draw_colored_polygon(pts, Color(KIRMIZI, a))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(MUREKKEP, a), 2.0, true)
 
 
 func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:
 	draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.4))
 	draw_rect(r, KIRMIZI if birincil else KAGIT)
 	draw_rect(r, MUREKKEP, false, 2.5)
-	_yazi(F_HEAD, t, Vector2(r.get_center().x, r.get_center().y + 10), 24, KAGIT if birincil else MUREKKEP)
+	_yazi(F_HEAD, t, Vector2(r.get_center().x, r.get_center().y + 10), 24, KAGIT if birincil else MUREKKEP, HORIZONTAL_ALIGNMENT_CENTER, 0, r.size.x - 16.0)
 	_hits.append([r, cb])
 
 
@@ -369,11 +411,19 @@ func _menu(vs: Vector2) -> void:
 		menu_acik = false
 		mod.olcum_kopyala())
 	y += 70
-	_dugme(Rect2(r.position.x + 20, y, bw, 58), "TANK BOYASI: " + mod.boya(), false, func(): mod.boya_degistir())
-	y += 70
-	_dugme(Rect2(r.position.x + 20, y, bw, 58), "MEKÂN: " + mod.mekan, false, func():
+	_dugme(Rect2(r.position.x + 20, y, yari, 58), "BOYA: " + mod.boya(), false, func(): mod.boya_degistir())
+	_dugme(Rect2(r.position.x + 32 + yari, y, yari, 58), "MOD: " + ("İHALE" if mod.ihale_mi() else "ŞANTİYE"), false, func():
 		menu_acik = false
-		mod.mekan_degistir())
+		mod.mod_degistir())
+	y += 70
+	if mod.ihale_mi():
+		_dugme(Rect2(r.position.x + 20, y, bw, 58), "İHALE " + mod.ihale_adi(), false, func():
+			menu_acik = false
+			mod.ihale_degistir())
+	else:
+		_dugme(Rect2(r.position.x + 20, y, bw, 58), "MEKÂN: " + mod.mekan, false, func():
+			menu_acik = false
+			mod.mekan_degistir())
 	y += 70
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "EMİN MİSİN? TEKRAR DOKUN" if _sifir_onay else "İLERLEMEYİ SIFIRLA", _sifir_onay, func():
 		if _sifir_onay:

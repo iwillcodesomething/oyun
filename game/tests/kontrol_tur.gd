@@ -12,6 +12,8 @@ var onceki: Node = null
 
 
 func _initialize() -> void:
+	# Bu kontrol eski serbest turu (günün hedefi) sınar; İhale modu kontrol_ihale.gd'de.
+	MeydanModule.test_mod = "santiye"
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 

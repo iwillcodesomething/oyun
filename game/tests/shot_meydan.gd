@@ -26,6 +26,7 @@ func _initialize() -> void:
 	r = RoundRunner.new()
 	root.add_child(r)
 	m = MeydanModule.new()
+	m.mod_zorla = "santiye"   # eski serbest oyun (ilk atış zinciri, günün hedefi)
 	root.add_child(m)
 	r.begin(m, 42, {})
 	print("renderer: ", RenderingServer.get_current_rendering_method(), " / ", RenderingServer.get_current_rendering_driver_name())

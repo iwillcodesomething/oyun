@@ -1,6 +1,14 @@
 # Meydan · sürüm notları
 
-## 1.5.18 (sürüm adayı, 2026-12-23)
+## 1.5.19 (test, 2026-12-23) · Yıkım İhalesi aşama 1
+- Yeni ana mod İHALE: belediye ihaleyi verir, işaretli binaları yıkarsın. Her mermi parayla, korunan binaya ve komşulara verilen zarar ceza. Kâr = hakediş − mermi − ceza.
+- Kâra göre 1–3 yıldız; yıldızlar yeni ihaleleri açar (Meydan'da 4, Çarşı'da 4 ihale).
+- Tur sonunda gazete kartı yerine hakediş makbuzu: kâr, yıldızlar, en büyük ceza kalemi, açılan ihale; TEKRAR DENE ve SONRAKİ İHALE.
+- Binaların üstünde YIKILACAK / KORUNACAK etiketleri. Zemin kat taşıyıcıdır: alt sıra gidince bina çöker, üst katlara atılan mermi boşa gider.
+- Eski serbest oyun MENÜ > MOD: ŞANTİYE ile duruyor (para hesabı yok, günün hedefi ve DÜMDÜZ ödülü aynı).
+- Binalarda farklı çatı biçimleri (beşik iki yönde, kırma).
+
+## 1.5.18 (2026-12-23)
 - Binalar birbirine daha az benziyor: farklı pencere düzenleri ve cumbalar.
 
 ## 1.5.17 (2026-12-23)

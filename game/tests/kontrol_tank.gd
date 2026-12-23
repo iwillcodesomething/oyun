@@ -22,6 +22,7 @@ func _initialize() -> void:
 	r = RoundRunner.new()
 	root.add_child(r)
 	m = MeydanModule.new()
+	m.mod_zorla = "santiye"   # eski serbest oyun (ilk atış zinciri, günün hedefi)
 	root.add_child(m)
 	r.begin(m, 42, {})
 	rng.seed = 5
