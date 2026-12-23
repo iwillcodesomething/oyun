@@ -102,6 +102,10 @@ func _process(_d: float) -> bool:
 			hata = "dümdüzden sonra tur 3 sn içinde bitmedi"
 		elif hedef_sn < 0:
 			hata = "günün hedefi yıkılamadı"
+		for ins in m.insanlar:
+			var ip := (ins as Node3D).global_position
+			if absf(ip.x) > 32.5 or absf(ip.z) > 32.5:
+				hata = "yaya binaların arasına kaçtı: %s" % ip
 		if hata == "":
 			print("DENGE KONTROL GEÇTİ")
 		else:

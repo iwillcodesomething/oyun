@@ -5,6 +5,7 @@ extends Node3D
 
 const YURU := 1.4
 const KOS := 5.5
+const SINIR := 32.0
 ## Gündelik kıyafet tonları (lacivert, siyah, gri, kot, bej, haki) ve ten renkleri.
 const RENKLER := [Color(0.1, 0.12, 0.2), Color(0.08, 0.08, 0.09), Color(0.32, 0.33, 0.35), Color(0.2, 0.28, 0.42),
 	Color(0.55, 0.48, 0.38), Color(0.3, 0.32, 0.22), Color(0.42, 0.14, 0.13), Color(0.7, 0.7, 0.68)]
@@ -94,8 +95,9 @@ func _process(delta: float) -> void:
 		v = d.normalized() * YURU
 		_oynat("Walk")
 	var np := global_position + v * delta
-	np.x = clampf(np.x, -40.0, 40.0)
-	np.z = clampf(np.z, -34.0, 42.0)
+	# Binalar |x| ≥ 34 ve |z| ≥ 34'te başlar: yaya kaçarken duvarın içine girmesin.
+	np.x = clampf(np.x, -SINIR, SINIR)
+	np.z = clampf(np.z, -SINIR, SINIR)
 	if np.x == global_position.x + v.x * delta and np.z == global_position.z + v.z * delta:
 		global_position = np
 	else:
