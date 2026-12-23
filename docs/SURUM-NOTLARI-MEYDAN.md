@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.11 (sürüm adayı, 2026-12-23)
+## 1.5.12 (sürüm adayı, 2026-12-23)
+- Köşe dönüşlerinde kamera binanın arkasında kalıp tankı gizlemiyor.
+
+## 1.5.11 (2026-12-23)
 - Yayalar tanka yol veriyor; tank artık insanların içinden geçmiyor.
 
 ## 1.5.10 (2026-12-23)

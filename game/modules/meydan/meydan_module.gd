@@ -1319,6 +1319,12 @@ func _kamera(delta: float) -> void:
 		hedef = (chit["position"] as Vector3) + (cikis - hedef).normalized() * 1.2
 	var hiz := 1.8 if _t < 1.6 else 5.0   # açılışta yavaş süzülüş
 	cam.global_position = cam.global_position.lerp(hedef, minf(1.0, delta * hiz)) if delta < 1.0 else hedef
+	# Yumuşatma sırasında (köşe dönüşü) kamera duvarın arkasına kalırsa beklemeden öne alınır.
+	var cq2 := PhysicsRayQueryParameters3D.create(cikis, cam.global_position, KATMAN_DUNYA)
+	cq2.exclude = [tank.get_rid()]
+	var chit2 := world.get_world_3d().direct_space_state.intersect_ray(cq2)
+	if not chit2.is_empty():
+		cam.global_position = (chit2["position"] as Vector3) + (cikis - cam.global_position).normalized() * 1.2
 	var bak := tank.global_position - geri * 24.0 + Vector3(0, 1.5, 0)
 	cam.look_at(bak, Vector3.UP)
 	if his_acik and _trauma > 0.0:

@@ -63,7 +63,7 @@ func _process(_d: float) -> bool:
 			for s in sonuc:
 				print("SÜRÜŞ  " + s)
 			print("SÜRÜŞ %s%s · %d noktadan %d takıldı · tankla iç içe yaya karesi %d · kameranın önü binayla kapalı kare %d" % [m.mekan, " (enkaz)" if enkaz else "", noktalar.size(), takilan, ic_ice, kapali])
-			quit(0 if takilan == 0 and ic_ice < 10 else 1)
+			quit(0 if takilan == 0 and ic_ice < 10 and kapali < 10 else 1)
 			return true
 		return false
 	for ins in m.insanlar:
