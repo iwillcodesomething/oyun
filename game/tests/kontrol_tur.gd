@@ -44,7 +44,11 @@ func _process(_d: float) -> bool:
 			# Uygulama arka plana gidince menü açılır, menü açıkken süre akmaz.
 			var hud0 = m.get("hud")
 			if bekle == 120:
+				hud0.set("joy", Vector2(0, -1))   # parmak joystick'te iken uygulama arka plana gider
+				hud0.set("_joy_id", 0)
 				m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+				if hud0.get("joy") != Vector2.ZERO:
+					hatalar.append("tur %d arka plana gidince joystick sıfırlanmadı" % tur)
 				if not hud0.get("menu_acik"):
 					hatalar.append("tur %d arka plana gidince menü açılmadı" % tur)
 				m.set_meta("_kalan", float(m.get("time_left")))

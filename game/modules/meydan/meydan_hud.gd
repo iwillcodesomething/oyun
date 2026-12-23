@@ -28,7 +28,21 @@ var _kart_t := 0.0
 var _sifir_onay := false
 
 
+## Menü ya da kart açılınca ekrandaki parmaklar unutulur: joystick'i tutan parmağın bırakma olayı
+## gelmese de (uygulama arka plana gitti) tank kendi kendine sürmez.
+func girdiyi_sifirla() -> void:
+	_joy_id = -1
+	_ates_id = -1
+	joy = Vector2.ZERO
+
+
+func menu_ac() -> void:
+	menu_acik = true
+	girdiyi_sifirla()
+
+
 func kart_ac(icerik: Dictionary, yeni_tur: Callable) -> void:
+	girdiyi_sifirla()
 	kart = icerik
 	_kart_cb = yeni_tur
 	kart_acik = true
@@ -115,7 +129,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			if _skor_r().has_point(p):
-				menu_acik = true
+				menu_ac()
 			elif p.distance_to(_ates_c()) < 80.0:
 				_ates_id = e.index
 				mod.ates_bas()

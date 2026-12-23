@@ -208,7 +208,7 @@ func duraklatildi() -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if hud != null and not tur_bitti and not hud.kart_acik:
-			hud.menu_acik = true
+			hud.menu_ac()
 
 
 func produce_score() -> Dictionary:
@@ -1224,7 +1224,7 @@ func _process(delta: float) -> void:
 	_grafik_oto(delta)
 	_dinamik_cozunurluk(delta)
 	if tank and hud:
-		var j := hud.joy
+		var j := hud.joy if not hud.menu_acik else Vector2.ZERO
 		# Joystick ekrana göre: yukarı = kameranın baktığı yön. Basılı tutulduğu sürece bu çerçeve ve
 		# kamera yönü sabit kalır; yoksa kamera tankı izledikçe "sağ" da döner ve tank sonsuz daire çizer
 		# (2026-12-19 incelemesi: yana basılı tutunca 4 m yarıçaplı daire). Bırakınca kamera tankın arkasına geçer.

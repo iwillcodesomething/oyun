@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.5 (sürüm adayı, 2026-12-23)
+## 1.5.6 (sürüm adayı, 2026-12-23)
+- Joystick basılıyken telefon arka plana alınırsa tank dönüşte kendi kendine sürmüyor.
+
+## 1.5.5 (2026-12-23)
 - Su kulesinin ayaklarına atılan mermi artık arasından geçip gitmiyor.
 
 ## 1.5.4 (2026-12-23)

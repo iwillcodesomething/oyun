@@ -27,4 +27,8 @@ TC=${PIPESTATUS[0]}
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/denge_bot.gd -- MEYDAN 30001 < /dev/null 2>&1 | grep -E "DENGE (MEYDAN|KONTROL)|DENGE  çöküş|SCRIPT ERROR"
 TD=${PIPESTATUS[0]}
 [ "$TD" -eq 0 ] || echo "DENGE KONTROL BAŞARISIZ (çıkış $TD)"
-exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 ))
+# Sürüş botu: bütün binalar çöktükten sonra tank meydanın 11 noktasına takılmadan gidebilmeli.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/surus_bot.gd -- MEYDAN enkaz < /dev/null 2>&1 | grep -E "^SÜRÜŞ MEYDAN|SÜRÜŞ .*TAKILDI|SCRIPT ERROR"
+TS=${PIPESTATUS[0]}
+[ "$TS" -eq 0 ] || echo "SÜRÜŞ KONTROL BAŞARISIZ (çıkış $TS)"
+exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 || TS != 0 ))

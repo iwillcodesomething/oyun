@@ -255,6 +255,8 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Bulgu 1: cepheyi tarayan biri iki mekânda da 14 binanın hepsini ~21 sn'de yıkıyor; 150 sn'lik turun ~125 sn'si boş kalıyordu. Çözüm: bütün binalar çökünce "MEYDAN DÜMDÜZ" manşeti, kalan her saniye için ₺40.000 ödül, 3 sn sonra tur biter.
 - Bulgu 2: aynı deliğe ateş eden mermi binanın içinden geçip arkada boşa patlıyordu (270 atışta bina çökmedi). Artık içeri giren mermi binanın içinde, iki kat geniş etkiyle patlıyor; bina 3 atışta çöküyor.
 - Bulgu 3: SU KULESİ ayaklarına nişan alınırsa mermiler ayakların arasından geçiyordu. Artık ayakların arasında patlıyor; alçak nişanla da ilk atışta devriliyor.
+- Sürüş: `tests/surus_bot.gd` tankı joystick'le 11 noktaya sürer (köşeler, kenarlar, merkez). İki mekânda, sağlam ve bütün binalar çökmüş hâlde takılan nokta yok; en uzun yol 9,9 sn. test.sh içinde (meydan, enkaz).
+- Dokunmatik: menü ya da tur sonu kartı açılınca joystick ve ateş parmakları unutuluyor. Önceden joystick basılıyken uygulama arka plana giderse, dönüşte tank kendi kendine sürebiliyordu. `kontrol_tur.gd` bunu da doğruluyor.
 - Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
 - Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
 
