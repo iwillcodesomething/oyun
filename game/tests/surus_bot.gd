@@ -1,6 +1,6 @@
 extends SceneTree
 ## Sürüş botu: tank joystick'le meydanın dört bir yanına sürülür; bir noktaya 15 sn'de varamaz ya da
-## 3 sn boyunca yaklaşamazsa "takıldı" sayılır. İsteğe bağlı: önce bütün binalar çökertilir (enkaz alanı).
+## 6 sn boyunca yaklaşamazsa (yana sapmaya rağmen) "takıldı" sayılır. İsteğe bağlı: önce bütün binalar çökertilir (enkaz alanı).
 ##   godot --headless --path game --fixed-fps 60 --script res://tests/surus_bot.gd -- <MEYDAN|ÇARŞI> [enkaz]
 var r: RoundRunner
 var m: MeydanModule
@@ -49,7 +49,7 @@ func _process(_d: float) -> bool:
 		en_yakin = u
 		son_iyilesme = kare
 	var gecen := kare - bas_kare
-	if u < 2.0 or gecen > 15 * 60 or (kare - son_iyilesme > 180 and gecen > 60):
+	if u < 2.0 or gecen > 15 * 60 or (kare - son_iyilesme > 360 and gecen > 60):
 		var ok := u < 2.0
 		if not ok:
 			takilan += 1
@@ -76,6 +76,9 @@ func _process(_d: float) -> bool:
 	if not ch.is_empty() and (ch["collider"] as Object).has_meta("bina"):
 		kapali += 1
 	var yon := d.normalized()
+	# Oyuncu gibi engelden (ağaç, lamba) kaçınır: 1 sn ilerleyemezse 1 sn yana sürer, sonra tekrar dener.
+	if kare - son_iyilesme > 60 and (kare - son_iyilesme) % 120 < 60:
+		yon = yon.cross(Vector3.UP) * (1.0 if (i % 2) == 0 else -1.0)
 	var yaw: float = m._joy_yaw if m._joy_aktif else m._cam_yaw
 	var ileri := Vector3(-sin(yaw), 0, -cos(yaw))
 	var sag := Vector3(cos(yaw), 0, -sin(yaw))

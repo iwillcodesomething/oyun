@@ -1039,6 +1039,7 @@ func _kirilabilir_ekle(butun: String, kirik: String, xf: Transform3D, olcek: flo
 	rb.global_transform = xf
 	rb.set_meta("tur", "kirilabilir")
 	kirilabilir.append({"govde": rb, "kirik": kirik, "olcek": olcek, "puan": p, "ad": ad})
+	MeydanVarlik.parcali(kirik)   # kırık modeli açılışta hazırla: ilk araba patlarken 140 ms takılmasın
 	return rb
 
 

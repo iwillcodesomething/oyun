@@ -1,6 +1,9 @@
 # Meydan · sürüm notları
 
-## 1.5.12 (sürüm adayı, 2026-12-23)
+## 1.5.13 (sürüm adayı, 2026-12-23)
+- Bina çökerken ve araba patlarken yaşanan anlık takılmalar giderildi.
+
+## 1.5.12 (2026-12-23)
 - Köşe dönüşlerinde kamera binanın arkasında kalıp tankı gizlemiyor.
 
 ## 1.5.11 (2026-12-23)

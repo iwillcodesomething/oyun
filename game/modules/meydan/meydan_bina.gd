@@ -7,6 +7,8 @@ extends Node3D
 
 const P := 1.5                 # panel kenarı (m)
 const KALINLIK := 0.3
+const BLOK_KARE := 12          # çöküşte bir karede kurulan en fazla blok
+const PARCALI_SINIR := 8      # bir patlamada küçük parçalara ayrılan en fazla panel
 const SIRA_KAT := 2            # kat başına panel sırası (kat yüksekliği 3 m)
 const PANEL_PUAN := 15000
 const PENCERE_PUAN := 5000
@@ -490,18 +492,25 @@ func vur(nokta: Vector3, yaricap: float, guc: float) -> int:
 		return 0
 	var puan := 0
 	var yerel := global_transform.affine_inverse() * nokta
+	var adaylar: Array = []
 	for i in hucre.size():
 		var h: Dictionary = hucre[i]
 		if not h["canli"]:
 			continue
 		var d := (h["xf"] as Transform3D).origin.distance_to(yerel)
 		if d < yaricap:
-			puan += _kir(i, nokta, guc * (1.0 - d / yaricap * 0.6))
+			adaylar.append([d, i])
+	# Takılma olmasın: en yakın PARCALI_SINIR panel küçük parçalara ayrılır (her biri ~10 fizik gövdesi),
+	# kalanlar tek blok olarak düşer. Önceden geniş patlamada tek karede 250+ gövde kuruluyordu (~60 ms).
+	adaylar.sort_custom(func(a, c): return a[0] < c[0])
+	for k in adaylar.size():
+		var d: float = adaylar[k][0]
+		puan += _kir(int(adaylar[k][1]), nokta, guc * (1.0 - d / yaricap * 0.6), k < PARCALI_SINIR)
 	puan += _destek_kontrol()
 	return puan
 
 
-func _kir(i: int, kaynak: Vector3, guc: float) -> int:
+func _kir(i: int, kaynak: Vector3, guc: float, parcali := true) -> int:
 	var h: Dictionary = hucre[i]
 	if not h["canli"]:
 		return 0
@@ -519,7 +528,10 @@ func _kir(i: int, kaynak: Vector3, guc: float) -> int:
 	if h.has("kepenk") and is_instance_valid(h["kepenk"]):
 		mod.serbest_birak(h["kepenk"], kaynak, guc * 0.5, 40.0)
 		h.erase("kepenk")
-	mod.parca_dok(_panel_lib(h), dunya, dis_mat(), ic_mat(), kaynak, guc)
+	if parcali:
+		mod.parca_dok(_panel_lib(h), dunya, dis_mat(), ic_mat(), kaynak, guc)
+	else:
+		_blok_dusur([i], kaynak)
 	return puan
 
 
@@ -591,8 +603,7 @@ func cok(sessiz := false) -> int:
 	for c in _govde.get_children():
 		(c as CollisionShape3D).set_deferred("disabled", true)
 	var on := global_transform * Vector3(0, 2.0, derin * P / 2.0 + 4.0)
-	for key in gruplar:
-		_blok_dusur(gruplar[key], on)
+	_bloklari_dusur(gruplar.values(), on)
 	camlar.shuffle()
 	for j in mini(8, camlar.size()):
 		var dx: Transform3D = global_transform * (hucre[camlar[j]]["xf"] as Transform3D)
@@ -725,6 +736,20 @@ func kose_cok(nokta: Vector3, yaricap: float) -> int:
 
 
 ## 2×2 panelden oluşan bir blok: tek RigidBody3D, panel başına bir mesh, tek kutu çarpışma.
+## Çöküş blokları kare başına BLOK_KARE adet kurulur: 60 bloğu tek karede kurmak ~22 ms takılma yapıyordu.
+## Alt sıradakiler önce (önce onlar düşer), gecikmeleri zaten sıraya göre.
+func _bloklari_dusur(gruplar_: Array, on: Vector3) -> void:
+	gruplar_.sort_custom(func(a, c): return int(hucre[a[0]]["sira"]) < int(hucre[c[0]]["sira"]))
+	var k := 0
+	for g in gruplar_:
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
+		_blok_dusur(g, on)
+		k += 1
+		if k % BLOK_KARE == 0:
+			await get_tree().process_frame
+
+
 func _blok_dusur(idx: Array, kaynak: Vector3) -> void:
 	var b0: Basis = (hucre[idx[0]]["xf"] as Transform3D).basis
 	var merkez := Vector3.ZERO
