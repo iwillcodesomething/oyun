@@ -1,5 +1,11 @@
 # Meydan · sürüm notları
 
+## 1.5.26 (test, 2026-12-25) · denge ölçümü
+- Kolonlar artık ortaya göre simetrik (8 sütunlu binada 4 kolon). Zemin katın ortası boşaltılırsa bina kolonlara bakılmadan dikine iner: iki yanı dolu binayı komşuya devirmeden indirmek mümkün.
+- İhale 11 (Acele İş) 35 yerine 40 saniye; not "önce yakındakini yık" diyor.
+- İhale 2 ve 6'da 3 yıldız için bir mermi daha az pay.
+- Gerçekçi denge botu (tank joystickle sürülür, her atışta nişan süresi): 12 ihalenin 11'inde 3 yıldız, 20 Günün İhalesi'nin hepsinde en az 2 yıldız; durmadan ateş eden bot 0–1 yıldız.
+
 ## 1.5.25 (test, 2026-12-23) · Yıkım İhalesi aşama 4
 - TAŞERON SEZONU (6 yıldızla açılır, MENÜ > İHALE düğmesiyle): beş ihale arka arkaya, ₺1.000.000 sermaye. Kâr ve zarar kasaya taşınır, kasa eksiye düşerse şirket batar.
 - Her ihaleden sonra üç sözleşme maddesinden biri seçilir (toptan mermi, sigorta, fazla mesai, riskli iş, depo fazlası, pazar mesaisi); madde sezon boyunca geçerli.

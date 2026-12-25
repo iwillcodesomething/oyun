@@ -440,3 +440,10 @@ Ekrem "en az 8, tercihen 9" dedi, seçimi bana bıraktı. Araştırma (Teardown 
 - Aşama 4 · Taşeron Sezonu (1.5.25): `sezon_yeni`, `sezon_ihalesi` (günlük üreticiden, maddelerle değiştirilmiş), `madde_secenekleri` (sezon ve tura göre sabit), `sezon_sonu` (devam/batti/bitti). Kartta üç madde düğmesi. Bilinen boşluk: sezon ihalesi YENİDEN KUR ile ya da uygulama kapatılarak yeniden denenebilir.
 - 1.5.23: bağımsız inceleme bulguları (domino yönü, şantiye süresi, seri, son saniye çöküşü, sıfırlama). 1.5.24: İHALE TAMAM mührü.
 - Aşama 4 (isteğe bağlı) · Taşeron Sezonu.
+
+### Denge ölçümü (2026-12-25)
+`tests/kontrol_ihale.gd -- <ihale> <strateji>+` gerçekçi kip: tank ışınlanmaz, joystick hesabıyla sürülür (takılınca yana kaçar), her atıştan önce 0,75 sn nişan. Stratejiler: usta, iyi, merkez (dikine indirme), savurgan.
+- Kampanya (usta+): 1–9, 11, 12 üç yıldız; 10 iki yıldız (bot düz sürüp çarşıdaki saat kulesine çarpıyor, ₺900 bin yapı cezası). Süreler 8–19 sn; ihale 11'de 15 sn (insan için 40 sn verildi).
+- Savurgan+: 0–1 yıldız, kâr çoğunlukla üçte birin altında ya da eksi.
+- Günün İhalesi (20 gün, usta+ ve merkez+ içinden iyisi): hepsi en az 2 yıldız, 14'ü 3 yıldız. Önceden 3 gün (PALAS hedef, ECZANE korunan) iki bot için de 1 yıldızdı; neden 8 sütunlu binanın orta kolonunun sağa kaymasıydı (kolonlar [0,4,7]).
+- Düzeltmeler: simetrik kolonlar, zemin sırası %35 altına inince yönsüz (dikine) çöküş kolon kararından önce, ihale 2 ve 6 eşikleri, ihale 11 süresi.
