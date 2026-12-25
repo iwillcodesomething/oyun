@@ -2182,7 +2182,8 @@ func ilerleme_sifirla() -> void:
 func carpti(rb: RigidBody3D) -> void:
 	if rb.has_meta("yapi"):
 		var y = rb.get_meta("yapi")
-		if is_instance_valid(y) and tank:
+		# Yavaşça sürtünen tank yapıyı yıkmaz (ihalede ₺900 bin ceza): hızlı çarpma gerekir.
+		if is_instance_valid(y) and tank and tank.velocity.length() > 4.5:
 			puan_ekle((y as MeydanYapi).vur(tank.global_position, 3.0, 6.0), rb.global_position + Vector3(0, 6, 0))
 		return
 	if not rb.has_meta("vuruldu") and rb.has_meta("puan"):

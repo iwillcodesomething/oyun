@@ -4,6 +4,7 @@
 - Kolonlar artık ortaya göre simetrik (8 sütunlu binada 4 kolon). Zemin katın ortası boşaltılırsa bina kolonlara bakılmadan dikine iner: iki yanı dolu binayı komşuya devirmeden indirmek mümkün.
 - İhale 11 (Acele İş) 35 yerine 40 saniye; not "önce yakındakini yık" diyor.
 - İhale 2 ve 6'da 3 yıldız için bir mermi daha az pay.
+- Tank yapılara (saat kulesi, su kulesi, üst geçit) ancak hızlı çarparsa yıkar; yavaş sürtünme ceza yazdırmaz.
 - Gerçekçi denge botu (tank joystickle sürülür, her atışta nişan süresi): 12 ihalenin 11'inde 3 yıldız, 20 Günün İhalesi'nin hepsinde en az 2 yıldız; durmadan ateş eden bot 0–1 yıldız.
 
 ## 1.5.25 (test, 2026-12-23) · Yıkım İhalesi aşama 4
