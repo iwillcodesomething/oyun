@@ -83,6 +83,7 @@ static var test_mod := ""
 var ihale_zorla := 0              # testler için: kayıttan bağımsız ihale no
 var ihale_gun := -1               # testler için: Günün İhalesi bu günden üretilir
 var sezon_tohum := -1             # testler için: yeni sezonun tohumu
+var sezon_zorla: Dictionary = {}  # testler için: sezon durumu (tur, kasa, maddeler)
 var sezon: Dictionary = {}        # Taşeron Sezonu durumu (no == -1)         # ana sahne üzerinden çalışan testler için (kontrol_tur)
 var oyun_modu := "ihale"
 var ihale: Dictionary = {}
@@ -2415,7 +2416,7 @@ func _mod_sec() -> void:
 		if no == -1 and MeydanIhale.toplam_yildiz(kayit) < MeydanIhale.SEZON_GEREK and ihale_zorla == 0:
 			no = 1
 		if no == -1:
-			var sz: Dictionary = (_save_get(MeydanIhale.K_SEZON, {}) as Dictionary)
+			var sz: Dictionary = sezon_zorla if not sezon_zorla.is_empty() else (_save_get(MeydanIhale.K_SEZON, {}) as Dictionary)
 			if not bool(sz.get("aktif", false)):
 				sz = MeydanIhale.sezon_yeni(int(Time.get_unix_time_from_system()) % 100000 if sezon_tohum < 0 else sezon_tohum)
 				_save_set(MeydanIhale.K_SEZON, sz)

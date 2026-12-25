@@ -16,7 +16,12 @@ var strateji := "iyi"
 var hedef_i := 0
 var atis_bu_hedef := 0
 var hazirlik := 0
+var gercek := false
+var _takili_t := 0.0
+var _son_uzak := INF
+var _kacis := 0
 var sezon_t := -1
+var sezon_d: Dictionary = {}
 var resim := ""
 var _kart_kare := -1
 var _ilk_atis_kare := -1
@@ -29,14 +34,25 @@ func _initialize() -> void:
 	var gun := -1
 	if a.size() > 0:
 		if a[0].begins_with("s"):
+			# s<tohum>[:<tur>[:<madde,madde>]]
 			no = -1
-			sezon_t = int(a[0].substr(1))
+			var p := a[0].substr(1).split(":")
+			sezon_t = int(p[0])
+			if p.size() > 1:
+				sezon_d = MeydanIhale.sezon_yeni(sezon_t)
+				sezon_d["tur"] = int(p[1])
+				if p.size() > 2 and p[2] != "":
+					sezon_d["maddeler"] = Array(p[2].split(","))
 		elif a[0].begins_with("g"):
 			gun = int(a[0].substr(1))
 			no = 0
 		else:
 			no = int(a[0])
 	if a.size() > 1: strateji = a[1]
+	if strateji.ends_with("+"):
+		# Gerçekçi oyun: tank ışınlanmaz, joystickle sürülür; her atıştan önce nişan için ~0,75 sn
+		gercek = true
+		strateji = strateji.trim_suffix("+")
 	if a.size() > 2: resim = a[2]
 	seed(42)
 	var sv := root.get_node_or_null("/root/Save")
@@ -54,6 +70,7 @@ func _initialize() -> void:
 	m.ihale_zorla = no
 	m.ihale_gun = gun
 	m.sezon_tohum = sezon_t
+	m.sezon_zorla = sezon_d
 	root.add_child(m)
 	r.begin(m, 42, {})
 
@@ -110,7 +127,7 @@ func _process(_d: float) -> bool:
 			m.tur_sonu_goster(sonuc, {}, func(): pass)
 			var sec: Array = m.hud.kart.get("secenekler", [])
 			print("SEZON kasa %s · seçenek %s" % [MeydanIhale.para_isaretli(int(m.sezon["kasa"]) + int(h["kar"])), str(sec)])
-			if sec.size() != 3:
+			if sec.size() != 3 and int(m.sezon["tur"]) < MeydanIhale.SEZON_TUR and int(m.sezon["kasa"]) + int(h["kar"]) >= 0:
 				kod = 1
 		if (strateji == "iyi" or strateji == "usta") and y < 2:
 			kod = 1
@@ -133,11 +150,20 @@ func _process(_d: float) -> bool:
 		var b := t as MeydanBina
 		var yer := t.global_position + on * (b.derin * MeydanBina.P / 2.0 + 18.0)
 		yer.x = clampf(yer.x, -26.0, 26.0); yer.z = clampf(yer.z, -26.0, 26.0); yer.y = 0.05
-		m.tank.global_position = yer
+		if gercek:
+			if not _sur(yer):
+				return false
+		else:
+			m.tank.global_position = yer
 		var W := b.genis * MeydanBina.P
 		var yx := 0.0
 		var yy := 1.0
-		if strateji == "domino" or strateji == "usta":
+		if strateji == "merkez":
+			# Dikine indirme: zemin katın tam ortası, gerekirse ortanın iki yanı (köşe kolonlarına dokunmadan)
+			var sira3 := [0.0, 0.17, -0.17, 0.08, -0.08]
+			yx = float(sira3[atis_bu_hedef % sira3.size()]) * W
+			yy = 1.0
+		elif strateji == "domino" or strateji == "usta":
 			# Usta: başka bir hedef yanındaysa binayı onun üstüne devirir; değilse korunandan uzağa devirir.
 			var yan := 0.0
 			for ha in m.ihale["hedef"]:
@@ -201,10 +227,46 @@ func _process(_d: float) -> bool:
 			yy = randf_range(4.0, b.kat * MeydanBina.P * MeydanBina.SIRA_KAT)
 		m.bot_nisan = b.global_transform * Vector3(yx, yy, b.derin * MeydanBina.P / 2.0 + 0.3)
 	else:
-		m.tank.global_position = t.global_position + Vector3(0, 0, 16).rotated(Vector3.UP, 0.4)
+		var yer2 := t.global_position + Vector3(0, 0, 16).rotated(Vector3.UP, 0.4)
+		if gercek:
+			if not _sur(yer2):
+				return false
+		else:
+			m.tank.global_position = yer2
 		m.bot_nisan = t.global_position + Vector3(0, 3.0, 0)
-	m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
+	if not gercek:
+		m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
 	return _ates()
+
+
+## Joystickle hedef noktaya sürer (kamera çerçevesine göre). Vardıysa true; takılırsa bir süre yana kaçar.
+func _sur(yer: Vector3) -> bool:
+	var fark := yer - m.tank.global_position
+	fark.y = 0.0
+	var uzak := fark.length()
+	if uzak < 3.0:
+		m.hud.joy = Vector2.ZERO
+		return true
+	var dt := 1.0 / 60.0
+	if uzak < _son_uzak - 0.02:
+		_son_uzak = uzak
+		_takili_t = 0.0
+	else:
+		_takili_t += dt
+	var d := fark.normalized()
+	if _kacis > 0:
+		_kacis -= 1
+		d = d.rotated(Vector3.UP, PI / 2.0)
+	elif _takili_t > 1.2:
+		_kacis = 50
+		_takili_t = 0.0
+		_son_uzak = INF
+	var yaw: float = m._joy_yaw if m._joy_aktif else m._cam_yaw
+	var ileri := Vector3(-sin(yaw), 0, -cos(yaw))
+	var sag := Vector3(cos(yaw), 0, -sin(yaw))
+	m.hud.joy = Vector2(d.dot(sag), -d.dot(ileri)).limit_length(1.0)
+	hazirlik = 0
+	return false
 
 
 func _kat(ad: Variant) -> int:
@@ -215,8 +277,9 @@ func _kat(ad: Variant) -> int:
 func _ates() -> bool:
 	# Konum ve nişan bu karede kurulur; namlu ve nişan bir sonraki fizik karesinde güncellenir, ateş sonra.
 	hazirlik += 1
-	if hazirlik < 4:
+	if hazirlik < (45 if gercek else 4):
 		return false
+	_son_uzak = INF
 	hazirlik = 0
 	m.tank.nisan = m.bot_nisan
 	m.ates_bas()

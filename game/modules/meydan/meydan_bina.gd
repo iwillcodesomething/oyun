@@ -93,9 +93,14 @@ func kur(p_mod: Node, p_ad: String, g: int, d: int, k: int, p_renk: Color, doku:
 ## kolonu kırılan yana devrilir (Yıkım İhalesi aşama 2: yönlü çöküş).
 static func kolonlar(g: int) -> Array:
 	var n := 2 if g <= 6 else (3 if g <= 9 else 4)
+	if n % 2 == 1 and g % 2 == 0:
+		n += 1   # çift genişlikte orta kolon olmaz: kolonlar ortaya göre simetrik kalsın
 	var l: Array = []
-	for i in n:
-		l.append(int(round(float(i) * (g - 1) / float(n - 1))))
+	l.resize(n)
+	for i in (n + 1) / 2:
+		var p := int(floor(float(i) * (g - 1) / float(n - 1) + 0.5))
+		l[i] = p
+		l[n - 1 - i] = g - 1 - p   # ayna: dikine (ortadan) indirme iki yana eşit yük bırakır
 	return l
 
 
@@ -638,11 +643,14 @@ func _destek_kontrol() -> int:
 				kc.append(h2["canli"])
 	if cokuk:
 		return puan
+	# Zemin sırası büyük ölçüde boşaldıysa bina dikine iner (ortadan yıkım), kolon durumu ne olursa olsun.
 	var karar := kolon_karari(kolon_sut, kc, genis)
-	if bool(karar[0]):
+	if zemin > 0 and float(canli) / zemin < 0.35 and itme_yonu == 0:
+		puan += cok(false, 0)
+	elif bool(karar[0]):
 		puan += cok(false, itme_yonu if itme_yonu != 0 else int(karar[1]))
 	elif zemin > 0 and float(canli) / zemin < 0.35:
-		puan += cok(false, 0)
+		puan += cok(false, itme_yonu)
 	return puan
 
 

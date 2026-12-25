@@ -289,13 +289,18 @@ func test_ihale_makbuz_karti() -> bool:
 
 func test_kolon_karari() -> bool:
 	t.eq(MeydanBina.kolonlar(6), [0, 5], "6 sütunlu binada iki köşe kolonu")
-	t.eq(MeydanBina.kolonlar(8), [0, 4, 7], "8 sütunda üç kolon")
+	t.eq(MeydanBina.kolonlar(8), [0, 2, 5, 7], "8 sütunda dört simetrik kolon")
+	t.eq(MeydanBina.kolonlar(7), [0, 3, 6], "7 sütunda üç kolon, biri ortada")
+	for g in range(4, 14):
+		var k := MeydanBina.kolonlar(g)
+		for i in k.size():
+			t.eq(int(k[i]) + int(k[k.size() - 1 - i]), g - 1, "kolonlar ortaya göre simetrik (%d sütun)" % g)
 	t.eq(MeydanBina.kolonlar(12).size(), 4, "12 sütunda dört kolon")
 	t.eq(MeydanBina.kolon_karari([0, 5], [true, true], 6), [false, 0], "kolonlar sağlam: çökmez")
 	t.eq(MeydanBina.kolon_karari([0, 5], [true, false], 6), [true, 1], "sağ köşe kırıldı: sağa devrilir")
 	t.eq(MeydanBina.kolon_karari([0, 5], [false, true], 6), [true, -1], "sol köşe kırıldı: sola devrilir")
-	t.eq(MeydanBina.kolon_karari([0, 4, 7], [true, false, true], 8), [false, 0], "üç kolonda biri yetmez")
-	t.eq(MeydanBina.kolon_karari([0, 4, 7], [true, false, false], 8), [true, 1], "sağdaki iki kolon: sağa")
+	t.eq(MeydanBina.kolon_karari([0, 3, 6], [true, false, true], 7), [false, 0], "üç kolonda biri yetmez")
+	t.eq(MeydanBina.kolon_karari([0, 3, 6], [true, false, false], 7), [true, 1], "sağdaki iki kolon: sağa")
 	t.eq(MeydanBina.kolon_karari([0, 4, 7, 11], [true, false, false, true], 12), [false, 0], "ortadaki iki kolon tek başına çökertmez")
 	t.eq(MeydanBina.kolon_karari([0, 4, 7, 11], [false, false, false, true], 12)[0], true, "dörtte üç kolon: çöker")
 	return true
