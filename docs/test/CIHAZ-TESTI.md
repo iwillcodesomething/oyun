@@ -25,7 +25,7 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 3. Hedefin kırmızı kolonunu vurunca bina o yöne devriliyor; korunan binaya değerse "−₺ CEZA" yazısı çıkıyor.
 4. Tank enkazın içine girebiliyor, parçaları itiyor; hiç havaya fırlamıyor, yere batmıyor; meydanın dışına çıkamıyor.
 5. Hedefler yıkılınca "İHALE TAMAM" mührü basılıyor, sonra hakediş makbuzu: kâr, 1–3 yıldız, TEKRAR DENE / SONRAKİ İHALE.
-6. Yıldız biriktikçe yeni ihaleler açılıyor; MENÜ → İHALE düğmesi açık ihaleler, Günün İhalesi ve Taşeron Sezonu arasında geçiyor.
+6. Yıldız biriktikçe yeni ihaleler açılıyor; MENÜ → İHALE bir liste açıyor: her ihalenin adı ve yıldızı ya da kaç yıldızla açılacağı görünüyor; açık bir satıra dokununca o ihale başlıyor, kilitli satıra dokununca bir şey olmuyor.
 7. Günün İhalesi: makbuzda seri ve SONUCU KOPYALA var; kopyalanan metin sohbete yapıştırılabiliyor.
 8. Taşeron Sezonu (6 yıldızdan sonra): ihale bitince üç madde kartı çıkıyor. Kart açıkken uygulamayı tamamen kapatıp aç: aynı üç madde ve aynı kasa geri geliyor, kâr iki kez yazılmıyor.
 9. Sezonda bir atış yapıp MENÜ → YENİDEN KUR: "kasadan düştü" manşeti ve yeni kasa görünüyor. Kasa eksiye düşerse "ŞİRKET BATTI" kartı çıkıyor, yeni sezon ancak YENİ SEZON'a basınca başlıyor.
