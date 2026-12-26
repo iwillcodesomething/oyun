@@ -1,5 +1,8 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc5 (sürüm adayı, 2026-12-27)
+- MENÜ → İHALE artık bir liste açar: 12 ihale, Günün İhalesi ve Taşeron Sezonu; her satırda ad, yıldız ya da kaç yıldızla açılacağı. Önceden düğme ihaleleri sırayla geziyor ve her dokunuşta dünyayı yeniden kuruyordu; şimdi dünya yalnız seçimde kurulur. Geri tuşu listeden MENÜ'ye döner.
+
 ## 1.6.0-rc4 (sürüm adayı, 2026-12-27)
 - İhale açılışı: tank, nişanın cepheye düştüğü ilk hedefe dönük başlar (önceden her ihalede BELEDİYE/BEDESTEN'e bakıyordu; İhale 1, 3, 6, 9, 11'de hedef ekranda değildi, ilk dokunuş ceza yazdırabiliyordu). Günün İhalesi ve sezonda da geçerli; şantiye açılışı aynı.
 - Ekran dışındaki ayakta hedefler için kenarda küçük kırmızı yön oku ve hedefin adı.

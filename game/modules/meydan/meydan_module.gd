@@ -81,8 +81,8 @@ var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
 var tur_bitti := false
 var _karar_bekliyor := false   # sezon kartı (madde seçimi ya da batış) açık: tur süresi akmaz
-var _bekleyen_manset := ""
-var _kurulum_no := 0              # her ihale kurulumunda artar: eski kurulumun zamanlayıcıları yeni ihalede çalışmasın      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
+var _bekleyen_manset := ""      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
+var _kurulum_no := 0              # her ihale kurulumunda artar: eski kurulumun zamanlayıcıları yeni ihalede çalışmasın
 ## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
 var mod_zorla := ""
 static var test_mod := ""
@@ -270,7 +270,9 @@ func duraklatildi() -> bool:
 func geri() -> void:
 	if hud == null or hud.kart_acik:
 		return
-	if hud.menu_acik:
+	if hud.liste_acik:
+		hud.liste_acik = false   # ihale listesinden MENÜ'ye dön
+	elif hud.menu_acik:
 		hud.menu_kapat()
 	else:
 		hud.menu_ac()
@@ -2952,6 +2954,40 @@ func ihale_degistir() -> void:
 		no = 1
 	_save_set(MeydanIhale.K_NO, no)
 	yeniden_kur()
+
+
+## Menüdeki ihale listesi: 12 ihale, Günün İhalesi (0) ve Taşeron Sezonu (-1); ad, yıldız ve kilit.
+func ihale_listesi() -> Array:
+	var kayit: Dictionary = _save_get(MeydanIhale.K_YILDIZ, {})
+	var toplam := MeydanIhale.toplam_yildiz(kayit)
+	var simdi := int(ihale.get("no", 1)) if ihale_mi() else 999
+	var l: Array = []
+	for x in MeydanIhale.LISTE:
+		var no := int(x["no"])
+		l.append({"no": no, "ad": "%d · %s" % [no, x["ad"]], "yildiz": int(kayit.get(str(no), 0)),
+			"acik": MeydanIhale.acik_mi(no, kayit), "gerek": int(x.get("gerek", 0)), "secili": no == simdi})
+	var gk: Dictionary = _save_get(MeydanIhale.K_GUNLUK, {})
+	var bugun := DailySeed.today_index()
+	l.append({"no": 0, "ad": "Günün İhalesi", "yildiz": int(gk.get("yildiz", 0)) if int(gk.get("gun", -1)) == bugun else 0,
+		"acik": true, "gerek": 0, "secili": simdi == 0})
+	l.append({"no": -1, "ad": "Taşeron Sezonu", "yildiz": -1, "acik": toplam >= MeydanIhale.SEZON_GEREK,
+		"gerek": MeydanIhale.SEZON_GEREK, "secili": simdi == -1})
+	return l
+
+
+## Listeden seçilen ihale: kilitliyse bir şey olmaz; şu anki ihale yeniden seçilirse dünya yeniden kurulmaz.
+func ihale_sec(no: int) -> bool:
+	for e in ihale_listesi():
+		if int(e["no"]) != no:
+			continue
+		if not bool(e["acik"]):
+			return false
+		if bool(e["secili"]):
+			return true
+		_save_set(MeydanIhale.K_NO, no)
+		yeniden_kur()
+		return true
+	return false
 
 
 func mod_degistir() -> void:

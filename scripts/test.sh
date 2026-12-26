@@ -63,7 +63,7 @@ timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/ko
 timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_sezon.gd < /dev/null 2>&1 | grep -E "SEZON KONTROL|SCRIPT ERROR"
 [ "${PIPESTATUS[0]}" -eq 0 ] || KOD=1
 # Ayarlar turdan tura kalır (ses kapalı, sarsıntı); ihale değişince eski not çıkmaz, büyük harf Türkçe.
-for K in ayar:AYAR manset:MANŞET acilis:AÇILIŞ; do
+for K in ayar:AYAR manset:MANŞET acilis:AÇILIŞ liste:LİSTE; do
 	timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_${K%%:*}.gd < /dev/null 2>&1 | grep -E "${K#*:} KONTROL|SCRIPT ERROR"
 	[ "${PIPESTATUS[0]}" -eq 0 ] || KOD=1
 done

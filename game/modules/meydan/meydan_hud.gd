@@ -33,6 +33,7 @@ var _kart_cb2: Callable          # ihale kartı: SONRAKİ İHALE
 var _kart_sec: Callable          # sezon kartı: madde seçimi (dizin)
 var _kart_t := 0.0
 var _sifir_onay := false
+var liste_acik := false          # MENÜ içinde ihale seçim listesi açık
 
 
 ## Menü ya da kart açılınca ekrandaki parmaklar unutulur: joystick'i tutan parmağın bırakma olayı
@@ -46,11 +47,13 @@ func girdiyi_sifirla() -> void:
 func menu_ac() -> void:
 	menu_acik = true
 	_sifir_onay = false   # sıfırlama onayı her açılışta baştan: tek dokunuşla ilerleme silinmesin
+	liste_acik = false
 	girdiyi_sifirla()
 
 
 func menu_kapat() -> void:
 	menu_acik = false
+	liste_acik = false
 	_sifir_onay = false
 
 
@@ -364,6 +367,8 @@ func _draw() -> void:
 		var vsm := get_viewport_rect().size / olcek_m
 		if kart_acik:
 			_kart(vsm)
+		elif liste_acik:
+			_ihale_listesi(vsm)
 		else:
 			_menu(vsm)
 
@@ -474,6 +479,41 @@ func _dugme(r: Rect2, t: String, birincil: bool, cb: Callable) -> void:
 	_hits.append([r, cb])
 
 
+## MENÜ → İHALE: bütün ihaleler tek listede (ad, yıldız, kilit). Dünya yalnız bir ihale seçilince kurulur.
+func _ihale_listesi(vs: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.45))
+	var w := minf(vs.x - 40, 440.0)
+	var liste: Array = mod.ihale_listesi()
+	var sh := 44.0
+	var r := Rect2(vs.x / 2 - w / 2, vs.y * 0.05, w, 84 + liste.size() * sh + 84)
+	draw_rect(r, KAGIT)
+	draw_rect(r, MUREKKEP, false, 3.0)
+	_yazi(F_HEAD, "İHALE SEÇ", Vector2(vs.x / 2, r.position.y + 46), 32, MUREKKEP)
+	var y := r.position.y + 70
+	for e in liste:
+		var rr := Rect2(r.position.x + 16, y, w - 32, sh - 6)
+		var acik := bool(e["acik"])
+		var a := 1.0 if acik else 0.4
+		if bool(e["secili"]):
+			draw_rect(rr, Color(KIRMIZI, 0.12))
+			draw_rect(rr, KIRMIZI, false, 2.5)
+		else:
+			draw_rect(rr, Color(MUREKKEP, 0.06 * a))
+		_yazi(F_BODY, String(e["ad"]), Vector2(rr.position.x + 12, rr.position.y + 27), 19, Color(MUREKKEP, a), HORIZONTAL_ALIGNMENT_LEFT, 0, rr.size.x - 120)
+		if not acik:
+			_yazi(F_BODY, "KİLİTLİ · %d★" % int(e["gerek"]), Vector2(rr.end.x - 10, rr.position.y + 27), 16, Color(MUREKKEP, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
+		elif int(e["yildiz"]) >= 0:
+			for k in 3:
+				_yildiz(Vector2(rr.end.x - 72 + k * 26, rr.position.y + rr.size.y / 2), 9.0, k < int(e["yildiz"]), 1.0)
+		if acik:
+			var no := int(e["no"])
+			_hits.append([rr, func():
+				menu_kapat()
+				mod.ihale_sec(no)])
+		y += sh
+	_dugme(Rect2(r.position.x + 20, r.end.y - 72, w - 40, 56), "GERİ", false, func(): liste_acik = false)
+
+
 func _menu(vs: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.45))
 	var w := minf(vs.x - 40, 440.0)
@@ -505,9 +545,7 @@ func _menu(vs: Vector2) -> void:
 		mod.mod_degistir())
 	y += 70
 	if mod.ihale_mi():
-		_dugme(Rect2(r.position.x + 20, y, bw, 58), mod.ihale_adi(), false, func():
-			menu_acik = false
-			mod.ihale_degistir())
+		_dugme(Rect2(r.position.x + 20, y, bw, 58), mod.ihale_adi(), false, func(): liste_acik = true)
 	else:
 		_dugme(Rect2(r.position.x + 20, y, bw, 58), "MEKÂN: " + mod.mekan, false, func():
 			menu_acik = false
