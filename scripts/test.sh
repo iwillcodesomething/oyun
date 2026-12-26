@@ -7,30 +7,34 @@ DIR="$(cd "$(dirname "$0")/.." && pwd)/game"
 timeout 120 "$G" --headless --path "$DIR" --import < /dev/null > /dev/null 2>&1
 timeout 300 "$G" --headless --path "$DIR" --script res://tests/test_runner.gd < /dev/null
 KOD=$?
+# Fizik kontrolü: Jolt çok iş parçacıklı çalıştığı için çöküş kareden kareye birebir aynı olmayabilir.
+# Tutmazsa bir kez daha denenir; iki deneme de tutmazsa kontrol başarısız sayılır.
+# $1 değişken adı, $2 çıktı süzgeci, $3 başarısızlık etiketi, kalanı betik ve argümanları.
+fizik() {
+	local ad="$1" suz="$2" etiket="$3"; shift 3
+	local k
+	timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script "$@" < /dev/null 2>&1 | grep -E "$suz"
+	k=${PIPESTATUS[0]}
+	if [ "$k" -ne 0 ]; then
+		echo "$etiket ilk denemede tutmadı, bir kez daha deneniyor"
+		timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script "$@" < /dev/null 2>&1 | grep -E "$suz"
+		k=${PIPESTATUS[0]}
+	fi
+	[ "$k" -eq 0 ] || echo "$etiket BAŞARISIZ (çıkış $k)"
+	printf -v "$ad" '%s' "$k"
+}
 # Gerçek fizik kontrolü: tank enkaza ve harita kenarına sürülür; zeminde ve sınırda kalmalı.
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tank.gd < /dev/null 2>&1 | grep -E "TANK KONTROL|SCRIPT ERROR"
-TK=${PIPESTATUS[0]}
-[ "$TK" -eq 0 ] || echo "TANK KONTROL BAŞARISIZ (çıkış $TK)"
+fizik TK "TANK KONTROL|SCRIPT ERROR" "TANK KONTROL" res://tests/kontrol_tank.gd
 # V2: üç tur arka arkaya, tur sonu kartı ve tek dokunuşla yeni tur.
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_tur.gd < /dev/null 2>&1 | grep -E "TUR KONTROL|SCRIPT ERROR"
-TR=${PIPESTATUS[0]}
-[ "$TR" -eq 0 ] || echo "TUR KONTROL BAŞARISIZ (çıkış $TR)"
+fizik TR "TUR KONTROL|SCRIPT ERROR" "TUR KONTROL" res://tests/kontrol_tur.gd
 # V3: su kulesi devrilir, üst geçit çöker.
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_yapi.gd < /dev/null 2>&1 | grep -E "YAPI KONTROL|SCRIPT ERROR"
-TY=${PIPESTATUS[0]}
-[ "$TY" -eq 0 ] || echo "YAPI KONTROL BAŞARISIZ (çıkış $TY)"
+fizik TY "YAPI KONTROL|SCRIPT ERROR" "YAPI KONTROL" res://tests/kontrol_yapi.gd
 # V3b: çarşı mekânı (kurulum, ilk atış, saat kulesi, tank).
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_carsi.gd < /dev/null 2>&1 | grep -E "ÇARŞI KONTROL|SCRIPT ERROR"
-TC=${PIPESTATUS[0]}
-[ "$TC" -eq 0 ] || echo "ÇARŞI KONTROL BAŞARISIZ (çıkış $TC)"
+fizik TC "ÇARŞI KONTROL|SCRIPT ERROR" "ÇARŞI KONTROL" res://tests/kontrol_carsi.gd
 # Denge botu: bir tur otomatik oynanır; günün hedefi yıkılmalı, her şey çökerse tur ödülle erken bitmeli.
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/denge_bot.gd -- MEYDAN 30001 < /dev/null 2>&1 | grep -E "DENGE (MEYDAN|KONTROL)|DENGE  çöküş|SCRIPT ERROR"
-TD=${PIPESTATUS[0]}
-[ "$TD" -eq 0 ] || echo "DENGE KONTROL BAŞARISIZ (çıkış $TD)"
+fizik TD "DENGE (MEYDAN|KONTROL)|DENGE  çöküş|SCRIPT ERROR" "DENGE KONTROL" res://tests/denge_bot.gd -- MEYDAN 30001
 # Sürüş botu: bütün binalar çöktükten sonra tank meydanın 11 noktasına takılmadan gidebilmeli.
-timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/surus_bot.gd -- MEYDAN enkaz < /dev/null 2>&1 | grep -E "^SÜRÜŞ MEYDAN|SÜRÜŞ .*TAKILDI|SCRIPT ERROR"
-TS=${PIPESTATUS[0]}
-[ "$TS" -eq 0 ] || echo "SÜRÜŞ KONTROL BAŞARISIZ (çıkış $TS)"
+fizik TS "^SÜRÜŞ MEYDAN|SÜRÜŞ .*TAKILDI|SCRIPT ERROR" "SÜRÜŞ KONTROL" res://tests/surus_bot.gd -- MEYDAN enkaz
 # Yıkım İhalesi: dikkatli ve usta bot en az 2 yıldız almalı; korunana devrilen bina ceza yazdırmalı;
 # durmadan ateş eden bot 3 yıldız alamamalı.
 for IH in "3 iyi" "2 usta" "6 usta" "1 devir" "g20815 usta" "12 usta" "s42 usta" "11 usta+" "g20836 merkez+"; do

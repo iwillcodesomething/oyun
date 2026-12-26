@@ -20,7 +20,7 @@ mkdir -p "$ROOT/build"
 # Test çıktısı dosyaya yazılır; başarısızsa hangi denetimin tutmadığı derleme günlüğünde görünür.
 TL="$ROOT/build/test-cikti.txt"
 if ! "$ROOT/scripts/test.sh" > "$TL" 2>&1; then
-	grep -E "BAŞARISIZ|Sonuç|^İHALE|SCRIPT ERROR" "$TL" | cut -c1-220
+	grep -E "BAŞARISIZ|Sonuç|KONTROL|^İHALE|tutmadı|SCRIPT ERROR" "$TL" | cut -c1-220
 	exit 1
 fi
 tail -3 "$TL"
