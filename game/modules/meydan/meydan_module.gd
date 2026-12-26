@@ -81,8 +81,8 @@ var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
 var tur_bitti := false
 var _karar_bekliyor := false   # sezon kartı (madde seçimi ya da batış) açık: tur süresi akmaz
-var _bekleyen_manset := ""
-var _kurulum_no := 0              # her ihale kurulumunda artar: eski kurulumun zamanlayıcıları yeni ihalede çalışmasın      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
+var _bekleyen_manset := ""      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
+var _kurulum_no := 0              # her ihale kurulumunda artar: eski kurulumun zamanlayıcıları yeni ihalede çalışmasın
 ## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
 var mod_zorla := ""
 static var test_mod := ""
