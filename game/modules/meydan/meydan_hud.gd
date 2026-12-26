@@ -24,6 +24,8 @@ var _manset := ""
 var _manset_t := 0.0
 var _hits: Array = []
 var dpi_override := 0.0
+var dokun_acik := false          # ATEŞ üstündeki "DOKUN": yalnız ilk atıştan önce ve (ihalede) nişan hedefteyken
+var yon_oklari: Array[String] = []  # ihalede ekran dışında kalan ayakta hedefler (kenarda küçük ok)
 var kart_acik := false           # V2 · tur sonu kartı
 var kart: Dictionary = {}
 var _kart_cb: Callable
@@ -82,6 +84,39 @@ static func kontrol_olcegi(v: Vector2) -> float:
 
 static func hud_olcegi(v: Vector2) -> float:
 	return clampf(minf(minf(v.x, v.y) / 420.0, v.y / 830.0), 0.6, 3.2)
+
+
+## İhale: ekran dışında (ya da kameranın arkasında) kalan ayakta hedefler için kenarda küçük kırmızı ok
+## ve hedefin adı. Ok hedefin yönünü gösterir; hedef ekrana girince kaybolur.
+func _yon_oklari_ciz(vs: Vector2) -> void:
+	yon_oklari.clear()
+	if not mod.ihale_mi() or mod.cam == null or mod._sv == null or mod.tur_bitti or kart_acik or menu_acik:
+		return
+	var merkez := vs * 0.5
+	var kenar := Vector2(vs.x * 0.5 - 34.0, vs.y * 0.5 - 150.0)
+	for ad in mod.ihale["hedef"]:
+		var n: Node3D = mod._ihale_bina(String(ad))
+		if n == null or not mod._ayakta(n) or String(ad) == mod.nisan_bina:
+			continue
+		var p := n.global_position + Vector3(0, 4, 0)
+		var arka: bool = mod.cam.is_position_behind(p)
+		var sp: Vector2 = mod.cam.unproject_position(p) / olcek
+		if not arka and Rect2(Vector2.ZERO, vs).grow(-24.0).has_point(sp):
+			continue
+		var d := sp - merkez
+		if arka:
+			d = -d
+		if d.length() < 1.0:
+			d = Vector2(0, 1)
+		d = d.normalized()
+		var t := minf(kenar.x / absf(d.x) if absf(d.x) > 0.001 else INF, kenar.y / absf(d.y) if absf(d.y) > 0.001 else INF)
+		var c := merkez + d * t
+		var yan := Vector2(-d.y, d.x)
+		var uc := PackedVector2Array([c + d * 16.0, c - d * 10.0 + yan * 12.0, c - d * 10.0 - yan * 12.0])
+		draw_colored_polygon(uc, Color(1.0, 0.3, 0.22, 0.9))
+		draw_polyline(PackedVector2Array([uc[0], uc[1], uc[2], uc[0]]), Color(0, 0, 0, 0.6), 1.5, true)
+		_golgeli(F_BODY, String(ad), c - d * 30.0 + Vector2(0, 6), 15, Color(1, 1, 1, 0.9))
+		yon_oklari.append(String(ad))
 
 
 func _vs() -> Vector2:
@@ -251,6 +286,7 @@ func _draw() -> void:
 	for k in 3:
 		draw_rect(Rect2(r.end.x - 30 + 1, r.position.y + 19 + k * 6 + 1, 18, 2.5), golge)
 		draw_rect(Rect2(r.end.x - 30, r.position.y + 19 + k * 6, 18, 2.5), Color(1, 1, 1, 0.9))
+	_yon_oklari_ciz(vs)
 	# 2) Joystick: ince yarı saydam halka, küçük topuz
 	var jc := _joy_c() if _joy_id < 0 else _joy_merkez
 	draw_circle(jc, 52.0, Color(0, 0, 0, 0.16))
@@ -271,7 +307,8 @@ func _draw() -> void:
 		var d := Vector2.from_angle(k * PI / 2.0)
 		draw_line(ac + d * ry * 0.5, ac + d * ry * 0.78, Color(1, 1, 1, 0.95 * al), 2.0, true)
 	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 18, Color(1, 1, 1, 0.9))
-	if ilk:
+	dokun_acik = ilk and (not mod.ihale_mi() or mod.nisan_turu in ["hedef", "kolon"])
+	if dokun_acik:
 		_golgeli(F_BODY, "DOKUN", ac + Vector2(0, -ry - 14 - 4 * sin(_t * 6.0)), 20, Color(1, 1, 1))
 	# Geçici manşet (tur sonu kartı açıkken gösterilmez)
 	if _manset_t > 0.0 and not kart_acik:

@@ -121,6 +121,7 @@ var _nisan_halka: MeshInstance3D
 var _halka_mat: StandardMaterial3D
 var _etki_halka: MeshInstance3D
 var _etki_mat: StandardMaterial3D
+var nisan_bina := ""               # ihalede nişanın üstünde durduğu binanın adı (yön oku o bina için çizilmez)
 var nisan_turu := ""               # ihalede nişanın üstünde durduğu şey: kolon | hedef | korunan | komsu | ""
 
 var binalar: Array = []                # MeydanBina
@@ -1456,6 +1457,8 @@ func _nisan_guncelle() -> void:
 		if hit.is_empty():
 			hedef = o + d * 80.0
 			_nisan_halka.visible = false
+			nisan_turu = ""
+			nisan_bina = ""
 		else:
 			hedef = hit["position"]
 			var nrm: Vector3 = hit["normal"]
@@ -2516,6 +2519,7 @@ func _halka_renk(col: Object, nokta: Vector3) -> void:
 	if col != null and col.has_meta("bina"):
 		bina = col.get_meta("bina") as MeydanBina
 	nisan_turu = nisan_siniflandir(bina, nokta)
+	nisan_bina = bina.ad if bina else ""
 	_halka_mat.albedo_color = HALKA_RENK[nisan_turu]
 	var atim := 1.0 + (0.25 * absf(sin(_t * 7.0)) if nisan_turu == "kolon" else 0.0)
 	_nisan_halka.scale = Vector3.ONE * atim
@@ -2591,6 +2595,7 @@ func _ihale_kur() -> void:
 		_isaret_ekle(String(ad), false)
 	for ad in ihale["hedef"]:
 		_kolon_isaretleri(String(ad))
+	_acilis_yonu()
 	_ihale_guncelle()
 	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (MeydanIhale.ust(String(ihale["ad"])) + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
 	var satirlar: Array[String] = [metin, "%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [MeydanIhale.ust(String(ihale["not"])), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]]
@@ -2617,6 +2622,55 @@ func _ihale_kur() -> void:
 			"baslik": "SONUÇ KASADA", "etiket": "KASA", "hasar": MeydanIhale.para_isaretli(int(sezon["kasa"])),
 			"alt": "İhale %d kapandı, kârı kasaya yazıldı" % int(sezon["tur"])}, func():
 				yeniden_kur())
+
+
+## İhale açılışı: tank ayakta bir hedefe dönük başlar, kamera da arkasından ona bakar (ilk dokunuşta mermi
+## korunana ya da komşuya gitmesin). Nişan, ekranın %40 yüksekliğinden geçen ışındır: uzak ve alçak bir binada
+## çatının üstünden geçebilir. Bu yüzden nişanın cepheye düştüğü en yakın hedef seçilir; hiçbiri yoksa en yakını.
+## Şantiye açılışı değişmez.
+func _acilis_yonu() -> void:
+	if tank == null:
+		return
+	var en: Node3D = null
+	var en_d := INF
+	var yedek: Node3D = null
+	var yedek_d := INF
+	for ad in ihale["hedef"]:
+		var n := _ihale_bina(String(ad))
+		if n == null or not _ayakta(n):
+			continue
+		var d := tank.global_position.distance_to(n.global_position)
+		if d < yedek_d:
+			yedek_d = d
+			yedek = n
+		if d < en_d and _nisan_cepheye_duser(n):
+			en_d = d
+			en = n
+	if en == null:
+		en = yedek
+	if en == null:
+		return
+	var fark := en.global_position - tank.global_position
+	tank.rotation.y = atan2(-fark.x, -fark.z)
+	_cam_yaw = tank.rotation.y
+	if cam and _suzulus_t < 0.5:
+		var ileri := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		cam.look_at(tank.global_position + ileri * 30.0, Vector3.UP)
+
+
+## Tank n'ye dönünce takip kamerasının nişan ışını (ekranın %40 yüksekliği) n'nin cephesine mi düşer?
+## Kamera _kamera()'daki gibi: tankın KAMERA_GERI arkasında, KAMERA_YUKSEK üstünde, 24 m öndeki noktaya bakar.
+func _nisan_cepheye_duser(n: Node3D) -> bool:
+	var yukseklik := 3.0
+	var on := n.global_position
+	if n is MeydanBina:
+		var b := n as MeydanBina
+		yukseklik = b.kat * 3.0
+		on = b.global_transform * Vector3(0, 0, b.derin * MeydanBina.P / 2.0)
+	var yatay := Vector2(on.x - tank.global_position.x, on.z - tank.global_position.z).length() + KAMERA_GERI
+	var egim := atan2(1.5 - KAMERA_YUKSEK, 24.0 + KAMERA_GERI) + atan(tan(deg_to_rad((cam.fov if cam else 70.0) / 2.0)) * 0.2)
+	var h := tank.global_position.y + KAMERA_YUKSEK + tan(egim) * yatay
+	return h > 0.3 and h < yukseklik * 0.92
 
 
 func _ihale_bina(ad: String) -> Node3D:
