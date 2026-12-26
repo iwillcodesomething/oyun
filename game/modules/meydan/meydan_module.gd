@@ -81,7 +81,8 @@ var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
 var tur_bitti := false
 var _karar_bekliyor := false   # sezon kartı (madde seçimi ya da batış) açık: tur süresi akmaz
-var _bekleyen_manset := ""      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
+var _bekleyen_manset := ""
+var _kurulum_no := 0              # her ihale kurulumunda artar: eski kurulumun zamanlayıcıları yeni ihalede çalışmasın      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
 ## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
 var mod_zorla := ""
 static var test_mod := ""
@@ -120,6 +121,7 @@ var _nisan_halka: MeshInstance3D
 var _halka_mat: StandardMaterial3D
 var _etki_halka: MeshInstance3D
 var _etki_mat: StandardMaterial3D
+var nisan_bina := ""               # ihalede nişanın üstünde durduğu binanın adı (yön oku o bina için çizilmez)
 var nisan_turu := ""               # ihalede nişanın üstünde durduğu şey: kolon | hedef | korunan | komsu | ""
 
 var binalar: Array = []                # MeydanBina
@@ -250,6 +252,11 @@ func dumduz_mu() -> bool:
 ## inince menü kendiliğinden açılır: oyuncu döndüğünde kaldığı saniyeden devam eder.
 ## Ses ayarı ana ses yolunu (0) kısar: modül kapanınca geri açılır, menü ve diğer ekranlar sessiz kalmasın.
 func _exit_tree() -> void:
+	# Yeni tur başlarken eski modül, yeni modül kurulduktan sonra ağaçtan çıkar: sesi o zaman açmak
+	# yeni turun SES: KAPALI ayarını bozar. Başka bir Meydan modülü varsa ses ona kalır.
+	for n in get_tree().get_nodes_in_group("meydan_modul"):
+		if n != self and is_instance_valid(n) and not n.is_queued_for_deletion():
+			return
 	AudioServer.set_bus_mute(0, false)
 	AudioServer.set_bus_volume_db(0, 0.0)
 
@@ -337,6 +344,7 @@ func _build() -> void:
 			var ap := AudioStreamPlayer.new()
 			add_child(ap)
 			_audio.append(ap)
+	add_to_group("meydan_modul")
 	if hud == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 5
@@ -353,12 +361,10 @@ func _build() -> void:
 	ses_duzeyi = clampi(int(_save_get("meydan_ses", 2)), 0, 2)
 	AudioServer.set_bus_volume_db(0, SES_DB[ses_duzeyi])
 	AudioServer.set_bus_mute(0, ses_duzeyi == 0)
-	# V5 · İlk atış ipucu: 9 sn içinde ateş edilmediyse
-	get_tree().create_timer(9.0, false).timeout.connect(func():
-		if hud and atis_sayisi == 0 and not tur_bitti:
-			if ihale_mi():
-				hud.manset("İPUCU · Kırmızı bantlı kolonlara nişan al · Bina, kolonu kırılan yana devrilir; üst katlara atılan mermi boşa gider")
-			else:
+	# V5 · İlk atış ipucu: 9 sn içinde ateş edilmediyse (ihalede _ihale_kur kurar: ihale değişince yeniden sayar)
+	if not ihale_mi():
+		get_tree().create_timer(9.0, false).timeout.connect(func():
+			if hud and atis_sayisi == 0 and not tur_bitti and not ihale_mi():
 				hud.manset("İPUCU · Sağ alttaki ATEŞ'e dokun, %s yıkılsın" % (belediye.ad if belediye else "BELEDİYE")))
 	his_acik = bool(_save_get("meydan_his", false))
 	_grafik_secildi = _save_get("meydan_dusuk", null) != null
@@ -1074,6 +1080,11 @@ func ses_ayarla(d: int) -> void:
 	_save_set("meydan_ses", ses_duzeyi)
 
 
+func his_ayarla(acik: bool) -> void:
+	his_acik = acik
+	_save_set("meydan_his", acik)
+
+
 func titresim_ayarla(acik: bool) -> void:
 	titresim_acik = acik
 	_save_set("meydan_titresim", acik)
@@ -1446,6 +1457,8 @@ func _nisan_guncelle() -> void:
 		if hit.is_empty():
 			hedef = o + d * 80.0
 			_nisan_halka.visible = false
+			nisan_turu = ""
+			nisan_bina = ""
 		else:
 			hedef = hit["position"]
 			var nrm: Vector3 = hit["normal"]
@@ -2506,6 +2519,7 @@ func _halka_renk(col: Object, nokta: Vector3) -> void:
 	if col != null and col.has_meta("bina"):
 		bina = col.get_meta("bina") as MeydanBina
 	nisan_turu = nisan_siniflandir(bina, nokta)
+	nisan_bina = bina.ad if bina else ""
 	_halka_mat.albedo_color = HALKA_RENK[nisan_turu]
 	var atim := 1.0 + (0.25 * absf(sin(_t * 7.0)) if nisan_turu == "kolon" else 0.0)
 	_nisan_halka.scale = Vector3.ONE * atim
@@ -2581,20 +2595,26 @@ func _ihale_kur() -> void:
 		_isaret_ekle(String(ad), false)
 	for ad in ihale["hedef"]:
 		_kolon_isaretleri(String(ad))
+	_acilis_yonu()
 	_ihale_guncelle()
-	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (String(ihale["ad"]).to_upper() + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
-	var satirlar: Array[String] = [metin, "%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [String(ihale["not"]).to_upper(), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]]
+	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (MeydanIhale.ust(String(ihale["ad"])) + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
+	var satirlar: Array[String] = [metin, "%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [MeydanIhale.ust(String(ihale["not"])), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]]
 	if _bekleyen_manset != "":
 		satirlar.push_front(_bekleyen_manset)   # kasadan düşen tutar açılış manşetinin altında kalmasın
 		_bekleyen_manset = ""
 	if hud:
 		hud.manset(satirlar[0])
+	_kurulum_no += 1
+	var kurulum := _kurulum_no
 	if is_inside_tree():
 		for i in range(1, satirlar.size()):
 			var satir := satirlar[i]
 			get_tree().create_timer(4.0 * i, false).timeout.connect(func():
-				if hud and not tur_bitti and ihale_mi():
+				if hud and not tur_bitti and ihale_mi() and kurulum == _kurulum_no:
 					hud.manset(satir))
+		get_tree().create_timer(9.0, false).timeout.connect(func():
+			if hud and atis_sayisi == 0 and not tur_bitti and ihale_mi() and kurulum == _kurulum_no:
+				hud.manset("İPUCU · Kırmızı bantlı kolonlara nişan al · Bina, kolonu kırılan yana devrilir; üst katlara atılan mermi boşa gider"))
 	if int(ihale["no"]) == -1 and bool(sezon.get("secim_bekliyor", false)):
 		# Uygulama madde kartı açıkken kapanmıştı: önceki ihalenin sonucu kasada, aynı seçim bir kez daha sunulur.
 		_karar_bekliyor = true
@@ -2602,6 +2622,55 @@ func _ihale_kur() -> void:
 			"baslik": "SONUÇ KASADA", "etiket": "KASA", "hasar": MeydanIhale.para_isaretli(int(sezon["kasa"])),
 			"alt": "İhale %d kapandı, kârı kasaya yazıldı" % int(sezon["tur"])}, func():
 				yeniden_kur())
+
+
+## İhale açılışı: tank ayakta bir hedefe dönük başlar, kamera da arkasından ona bakar (ilk dokunuşta mermi
+## korunana ya da komşuya gitmesin). Nişan, ekranın %40 yüksekliğinden geçen ışındır: uzak ve alçak bir binada
+## çatının üstünden geçebilir. Bu yüzden nişanın cepheye düştüğü en yakın hedef seçilir; hiçbiri yoksa en yakını.
+## Şantiye açılışı değişmez.
+func _acilis_yonu() -> void:
+	if tank == null:
+		return
+	var en: Node3D = null
+	var en_d := INF
+	var yedek: Node3D = null
+	var yedek_d := INF
+	for ad in ihale["hedef"]:
+		var n := _ihale_bina(String(ad))
+		if n == null or not _ayakta(n):
+			continue
+		var d := tank.global_position.distance_to(n.global_position)
+		if d < yedek_d:
+			yedek_d = d
+			yedek = n
+		if d < en_d and _nisan_cepheye_duser(n):
+			en_d = d
+			en = n
+	if en == null:
+		en = yedek
+	if en == null:
+		return
+	var fark := en.global_position - tank.global_position
+	tank.rotation.y = atan2(-fark.x, -fark.z)
+	_cam_yaw = tank.rotation.y
+	if cam and _suzulus_t < 0.5:
+		var ileri := Vector3(-sin(_cam_yaw), 0, -cos(_cam_yaw))
+		cam.look_at(tank.global_position + ileri * 30.0, Vector3.UP)
+
+
+## Tank n'ye dönünce takip kamerasının nişan ışını (ekranın %40 yüksekliği) n'nin cephesine mi düşer?
+## Kamera _kamera()'daki gibi: tankın KAMERA_GERI arkasında, KAMERA_YUKSEK üstünde, 24 m öndeki noktaya bakar.
+func _nisan_cepheye_duser(n: Node3D) -> bool:
+	var yukseklik := 3.0
+	var on := n.global_position
+	if n is MeydanBina:
+		var b := n as MeydanBina
+		yukseklik = b.kat * 3.0
+		on = b.global_transform * Vector3(0, 0, b.derin * MeydanBina.P / 2.0)
+	var yatay := Vector2(on.x - tank.global_position.x, on.z - tank.global_position.z).length() + KAMERA_GERI
+	var egim := atan2(1.5 - KAMERA_YUKSEK, 24.0 + KAMERA_GERI) + atan(tan(deg_to_rad((cam.fov if cam else 70.0) / 2.0)) * 0.2)
+	var h := tank.global_position.y + KAMERA_YUKSEK + tan(egim) * yatay
+	return h > 0.3 and h < yukseklik * 0.92
 
 
 func _ihale_bina(ad: String) -> Node3D:
@@ -2789,7 +2858,7 @@ func _gunluk_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 	var seri := MeydanIhale.seri_guncelle(_save_get(MeydanIhale.K_SERI, {}), gun, y)
 	_save_set(MeydanIhale.K_SERI, seri)
 	var icerik := MeydanIhale.kart_icerik(ihale, ihale_hesap, y, ihale_cezalar, {}, 0, atis_sayisi)
-	icerik["gazete"] = "BELEDİYE HAKEDİŞ MAKBUZU · %s" % String(ihale["ad"]).to_upper()
+	icerik["gazete"] = "BELEDİYE HAKEDİŞ MAKBUZU · %s" % MeydanIhale.ust(String(ihale["ad"]))
 	icerik["ilerleme"] = "Seri %d gün · Bugünün en iyisi %s" % [int(seri["sayi"]), MeydanIhale.para_isaretli(int(g["en_iyi"])) if int(g["en_iyi"]) > -2147483648 else "yok"]
 	icerik["alt"] = "BUGÜNÜN REKORU" if rekor else String(ihale["not"])
 	icerik["ikinci"] = "SONUCU KOPYALA"

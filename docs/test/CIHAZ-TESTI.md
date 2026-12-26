@@ -17,10 +17,10 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 5. Sürerken aynı anda ATEŞ'e basabiliyorsun (iki parmak birlikte çalışıyor).
 6. Üstteki kâr alanına dokununca menü açılıyor; menü kapanınca kontroller yine çalışıyor.
 
-7. MENÜ'de SES (AÇIK/YARIM/KAPALI) ve TİTREŞİM düğmeleri çalışıyor; atışta kısa, çöküşte uzun titreşim var.
+7. MENÜ'de SES (AÇIK/YARIM/KAPALI) ve TİTREŞİM düğmeleri çalışıyor; atışta kısa, çöküşte uzun titreşim var. SES: KAPALI ve SARSINTI · FLAŞ: AÇIK seçip tur bitince TEKRAR DENE: ikisi de seçtiğin gibi kalıyor.
 
 ## C · Oynanış (Yıkım İhalesi)
-1. Açılışta İHALE 1 · Eski Pasaj başlıyor: PASAJ "YIKILACAK", OTEL "KORUNACAK" etiketli; hedefin önünde kırmızı kolon işaretleri var; süre 1:15.
+1. Açılışta İHALE 1 · Eski Pasaj başlıyor: PASAJ "YIKILACAK", OTEL "KORUNACAK" etiketli; hedefin önünde kırmızı kolon işaretleri var; süre 1:15. Tank PASAJ'a dönük başlıyor; nişan halkası PASAJ'ın üstündeyken ATEŞ'in üstünde "DOKUN" yanıp sönüyor, tankı çevirince DOKUN kayboluyor ve ekran kenarında PASAJ yazan kırmızı ok çıkıyor.
 2. Üst şeritte kâr, depodaki mermi ve harcanan mermi/ceza okunuyor; her atış mermi ücreti kadar kârı düşürüyor.
 3. Hedefin kırmızı kolonunu vurunca bina o yöne devriliyor; korunan binaya değerse "−₺ CEZA" yazısı çıkıyor.
 4. Tank enkazın içine girebiliyor, parçaları itiyor; hiç havaya fırlamıyor, yere batmıyor; meydanın dışına çıkamıyor.
