@@ -447,3 +447,15 @@ Ekrem "en az 8, tercihen 9" dedi, seçimi bana bıraktı. Araştırma (Teardown 
 - Savurgan+: 0–1 yıldız, kâr çoğunlukla üçte birin altında ya da eksi.
 - Günün İhalesi (20 gün, usta+ ve merkez+ içinden iyisi): hepsi en az 2 yıldız, 14'ü 3 yıldız. Önceden 3 gün (PALAS hedef, ECZANE korunan) iki bot için de 1 yıldızdı; neden 8 sütunlu binanın orta kolonunun sağa kaymasıydı (kolonlar [0,4,7]).
 - Düzeltmeler: simetrik kolonlar, zemin sırası %35 altına inince yönsüz (dikine) çöküş kolon kararından önce, ihale 2 ve 6 eşikleri, ihale 11 süresi.
+
+### Dürüst yeniden puan (2026-12-26, telefonda denenmedi)
+| Yön | 23 Ara | Şimdi | Dayanak |
+|---|---|---|---|
+| Görsel | 5,5 | 7 | cephe ritmi, cumba, üç çatı biçimi, kolon bantları, mühür; ışık ve gök aynı. Telefonda doğrulanmadı |
+| Yıkım hissi | 6,5 | 8,5 | yönlü çöküş, domino, kolon çatırtısı, sarsıntı ve titreşim |
+| Denge | 4 | 8 | gerçekçi bot: usta 11/12 ihalede 3 yıldız, savurgan 0–1; günlük 20/20 en az 2 yıldız |
+| Tekrar oynatma | 5 | 8,5 | 12 ihale, Günün İhalesi + seri, Taşeron Sezonu |
+| Arayüz | 7 | 7,5 | canlı kâr, makbuz, renkli nişan halkası, etki alanı; HUD yazıları küçük (14 px) |
+| Teknik | 6 | 7,5 | 1.094 doğrulama, 14 kontrol, çizim yükü hedef altında; gerçek cihaz ölçümü yok |
+| Özgünlük | 6,5 | 8,5 | ihale/hakediş hicvi, lira ekonomisi, Türk meydanı |
+Genel ≈ 8. En zayıf iki yön görsel ve arayüz; ikisinin de kesin değeri telefonda görülecek.
