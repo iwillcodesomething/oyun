@@ -28,6 +28,9 @@ const SES := {
 	"metal": ["bfh1_metal_hit_01.ogg", "bfh1_metal_hit_02.ogg", "bfh1_metal_hit_03.ogg", "bfh1_metal_hit_04.ogg", "bfh1_metal_falling_01.ogg", "bfh1_metal_falling_02.ogg"],
 	"ahsap": ["bfh1_wood_breaking_01.ogg", "bfh1_wood_breaking_02.ogg", "bfh1_wood_breaking_03.ogg", "bfh1_wood_breaking_04.ogg"],
 	"kalabalik": ["crowd_shouting.ogg"],
+	"kasa": ["@kasa"],          # @: dosya değil, MeydanSentez ile üretilir
+	"damga": ["@damga"],
+	"kolon": ["@kolon"],
 }
 const MANSET := {
 	"BELEDİYE": "BELEDİYE ÇÖKTÜ · Başkan: \"Zaten tadilattaydı\"",
@@ -92,6 +95,8 @@ var ihale_cezalar: Array = []
 var _yaralilar := {}
 var _ihale_bitis_tick := -1
 var _isaretler: Array = []        # [Label3D, Node3D] hedef/korunan etiketleri
+var _kolon_isaret: Array = []     # [MeshInstance3D, MeydanBina, sütun, taban y]
+var _kolon_mat: StandardMaterial3D
 var _ceza_once := {}
 var _mermi_bitti_tick := -1              # bina kimliği → son hesaplanan ceza (artış gösterilir)
 
@@ -110,6 +115,10 @@ var _sv: SubViewport
 var _sun: DirectionalLight3D
 var _env: Environment
 var _nisan_halka: MeshInstance3D
+var _halka_mat: StandardMaterial3D
+var _etki_halka: MeshInstance3D
+var _etki_mat: StandardMaterial3D
+var nisan_turu := ""               # ihalede nişanın üstünde durduğu şey: kolon | hedef | korunan | komsu | ""
 
 var binalar: Array = []                # MeydanBina
 var belediye: MeydanBina
@@ -304,8 +313,12 @@ func _build() -> void:
 	_dunya_kur()
 	for k in SES:
 		for f in SES[k]:
-			if not _streams.has(f):
+			if not _streams.has(f) and not String(f).begins_with("@"):
 				_streams[f] = load("res://assets/cc0/ses/" + f)
+	if not _streams.has("@kasa"):
+		_streams["@kasa"] = MeydanSentez.al("kasa")
+		_streams["@damga"] = MeydanSentez.al("damga")
+		_streams["@kolon"] = MeydanSentez.al("kolon")
 	if _audio.is_empty():
 		for i in 14:
 			var ap := AudioStreamPlayer.new()
@@ -396,6 +409,22 @@ func _dunya_kur() -> void:
 	_nisan_halka.mesh = tm
 	_nisan_halka.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(_nisan_halka)
+	_halka_mat = hm
+	# İhalede patlamanın etki alanı (mermi yarıçapı) ince, soluk bir halka: komşuya taşacak mı görülsün.
+	var em := MeshInstance3D.new()
+	var et := TorusMesh.new()
+	et.inner_radius = MERMI_YARICAP - 0.06
+	et.outer_radius = MERMI_YARICAP + 0.06
+	et.rings = 48
+	et.ring_segments = 4
+	var emm := hm.duplicate() as StandardMaterial3D
+	emm.albedo_color = Color(1, 1, 1, 0.35)
+	et.material = emm
+	em.mesh = et
+	em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_nisan_halka.add_child(em)
+	_etki_halka = em
+	_etki_mat = emm
 
 
 func _ortam() -> void:
@@ -1290,6 +1319,8 @@ func _process(delta: float) -> void:
 		tank.hedef_yon = (sag * j.x - ileri * j.y)
 	_kamera(delta)
 	_nisan_guncelle()
+	if not _kolon_isaret.is_empty():
+		_kolon_isaret_isle()
 	_trauma = maxf(0.0, _trauma - delta * 1.6)
 	# Gecikmeli zincir patlamalar
 	if not _bekleyen_patlama.is_empty():
@@ -1410,6 +1441,7 @@ func _nisan_guncelle() -> void:
 			var yukari := nrm
 			var yan := yukari.cross(Vector3.FORWARD if absf(yukari.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 			_nisan_halka.global_basis = Basis(yan, yukari, yan.cross(yukari)).orthonormalized()
+			_halka_renk(hit.get("collider"), hedef)
 	else:
 		_nisan_halka.visible = false
 	if ihale_mi():
@@ -2356,6 +2388,13 @@ func kamera_serbest() -> void:
 
 ## Yönlü çöküş: devrilen binanın enkazı o yandaki komşuya çarpar. Komşu aynı sırada ve yakınsa
 ## çarptığı kenardan, iki yükseklikte hasar alır; kolonu da kırılırsa o da devrilir (domino).
+## Taşıyıcı kolon kırıldı: ağır çatırtı, kısa titreşim ve sarsıntı (vurulan yerin önemli olduğu hissedilsin).
+func kolon_kirildi(p: Vector3) -> void:
+	ses("kolon", p, 4.0)
+	titret(70)
+	_trauma = maxf(_trauma, 0.45)
+
+
 func enkaz_komsuya(bina: MeydanBina, yon: int) -> void:
 	var eks: Vector3 = bina.global_basis.x * yon
 	var W := bina.genis * MeydanBina.P
@@ -2391,6 +2430,49 @@ func enkaz_komsuya(bina: MeydanBina, yon: int) -> void:
 	puan_ekle(kazanc, kenar + Vector3(0, H * 0.5, 0))
 	if olcum:
 		olcum.olay("%s devrildi, enkaz %s üstüne düştü" % [bina.ad, en.ad])
+
+
+## Nişan halkası ihalede neyi vurduğunu söyler, yazı okutmadan: kırmızı = hedefin taşıyıcı kolonu,
+## sarı = hedef, yeşil = korunan bina, beyaz = başka bir şey. Kolonda halka büyür ve atar.
+const HALKA_RENK := {"kolon": Color(1.0, 0.12, 0.08, 0.95), "hedef": Color(1.0, 0.8, 0.15, 0.9),
+	"korunan": Color(0.3, 0.95, 0.45, 0.9), "komsu": Color(1, 1, 1, 0.75), "": Color(1, 1, 1, 0.6)}
+
+
+func nisan_siniflandir(bina: MeydanBina, nokta: Vector3) -> String:
+	if bina == null or not ihale_mi() or bina.cokuk:
+		return ""
+	if bina.ad in (ihale["korunan"] as Array):
+		return "korunan"
+	if not bina.ad in (ihale["hedef"] as Array):
+		return "komsu"
+	var y := bina.global_transform.affine_inverse() * nokta
+	var W := bina.genis * MeydanBina.P
+	if y.y < MeydanBina.P * 1.1 and y.z > bina.derin * MeydanBina.P / 2.0 - 1.2:
+		for sut in bina.kolon_sut:
+			if bina.kolon_canli_mi(int(sut)) and absf(y.x - (-W / 2.0 + MeydanBina.P * (int(sut) + 0.5))) < 0.95:
+				return "kolon"
+	return "hedef"
+
+
+func _halka_renk(col: Object, nokta: Vector3) -> void:
+	if _halka_mat == null:
+		return
+	if not ihale_mi():
+		nisan_turu = ""
+		_halka_mat.albedo_color = Color(1.0, 0.25, 0.2, 0.85)
+		_nisan_halka.scale = Vector3.ONE
+		_etki_halka.visible = false
+		return
+	var bina: MeydanBina = null
+	if col != null and col.has_meta("bina"):
+		bina = col.get_meta("bina") as MeydanBina
+	nisan_turu = nisan_siniflandir(bina, nokta)
+	_halka_mat.albedo_color = HALKA_RENK[nisan_turu]
+	var atim := 1.0 + (0.25 * absf(sin(_t * 7.0)) if nisan_turu == "kolon" else 0.0)
+	_nisan_halka.scale = Vector3.ONE * atim
+	_etki_halka.visible = true
+	_etki_halka.scale = Vector3.ONE / atim
+	_etki_mat.albedo_color = Color(0.3, 0.95, 0.45, 0.5) if nisan_turu == "korunan" else Color(1, 1, 1, 0.3)
 
 
 # --- Yıkım İhalesi ----------------------------------------------------------------------
@@ -2445,6 +2527,7 @@ func _mod_sec() -> void:
 	_mermi_bitti_tick = -1
 	_ihale_bitis_tick = -1
 	_isaretler = []
+	_kolon_isaret = []
 
 
 ## Dünya kurulduktan sonra: süre, hedef/korunan etiketleri ve açılış manşeti.
@@ -2457,6 +2540,8 @@ func _ihale_kur() -> void:
 		_isaret_ekle(String(ad), true)
 	for ad in ihale["korunan"]:
 		_isaret_ekle(String(ad), false)
+	for ad in ihale["hedef"]:
+		_kolon_isaretleri(String(ad))
 	_ihale_guncelle()
 	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (String(ihale["ad"]).to_upper() + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
 	if hud:
@@ -2497,6 +2582,43 @@ func _isaret_ekle(ad: String, yikilacak: bool) -> void:
 		yuk = (n as MeydanBina).kat * MeydanBina.P * MeydanBina.SIRA_KAT + 4.0
 	l.global_position = n.global_position + Vector3(0, yuk, 0)
 	_isaretler.append([l, n])
+
+
+## Hedefin her taşıyıcı kolonunun önünde aşağı bakan, inip kalkan kırmızı üçgen: "buraya vur" yazmadan söyler.
+func _kolon_isaretleri(ad: String) -> void:
+	var b := _ihale_bina(ad) as MeydanBina
+	if b == null:
+		return
+	if _kolon_mat == null:
+		_kolon_mat = StandardMaterial3D.new()
+		_kolon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_kolon_mat.albedo_color = Color(1.0, 0.18, 0.1)
+		_kolon_mat.no_depth_test = true
+		_kolon_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var W := b.genis * MeydanBina.P
+	for sut in b.kolon_sut:
+		var mi := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(1.0, 0.85, 0.08)
+		mi.mesh = pm
+		mi.material_override = _kolon_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(mi)
+		var yer: Vector3 = b.global_transform * Vector3(-W / 2.0 + MeydanBina.P * (int(sut) + 0.5), 2.3, b.derin * MeydanBina.P / 2.0 + 0.6)
+		mi.global_transform = Transform3D(b.global_basis * Basis(Vector3.FORWARD, PI), yer)
+		_kolon_isaret.append([mi, b, int(sut), yer.y])
+
+
+func _kolon_isaret_isle() -> void:
+	for e in _kolon_isaret:
+		var mi: MeshInstance3D = e[0]
+		if not is_instance_valid(mi) or not mi.visible:
+			continue
+		var b: MeydanBina = e[1]
+		if not is_instance_valid(b) or b.cokuk or not b.kolon_canli_mi(int(e[2])):
+			mi.visible = false
+			continue
+		mi.global_position.y = float(e[3]) + 0.18 * sin(_t * 5.0 + float(e[2]))
 
 
 func _ayakta(n: Node) -> bool:
@@ -2558,7 +2680,7 @@ func _ihale_guncelle() -> void:
 	if bool(ihale_hesap["tamam"]) and _ihale_bitis_tick < 0 and not tur_bitti:
 		_ihale_bitis_tick = _ticks
 		titret(220)
-		ses("cokus", cam.global_position if cam else Vector3.INF, -6.0)
+		ses("damga", Vector3.INF, 0.0)
 	# Mermi bitti, havada mermi yok, çöküşler için 4 sn beklendi: hedef kalsa da tur biter
 	if mermi_kalan() == 0 and _mermiler.is_empty() and _ihale_bitis_tick < 0 and not tur_bitti:
 		if _mermi_bitti_tick < 0:
@@ -2590,6 +2712,7 @@ func _ihale_kart(yeni_tur: Callable, il: Dictionary) -> void:
 	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
 	if olcum:
 		olcum.olay("ihale %d bitti: %d yıldız, kâr %d, mermi %d" % [int(ihale["no"]), y, int(ihale_hesap["kar"]), atis_sayisi])
+	ses("kasa", Vector3.INF, -2.0)
 	var no := int(ihale["no"])
 	var sonraki := func():
 		_save_set(MeydanIhale.K_NO, no + 1)
@@ -2620,6 +2743,7 @@ func _gunluk_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 	icerik["ikinci"] = "SONUCU KOPYALA"
 	icerik["dipnot"] = "Yarın yeni ihale"
 	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
+	ses("kasa", Vector3.INF, -2.0)
 	var metin := MeydanIhale.paylasim_metni(ihale, ihale_hesap, y, atis_sayisi, int(seri["sayi"]))
 	if olcum:
 		olcum.olay("günün ihalesi %d bitti: %d yıldız, kâr %d" % [gun, y, kar])
@@ -2640,6 +2764,7 @@ func _sezon_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 	var icerik := MeydanIhale.kart_icerik(ihale, ihale_hesap, y, ihale_cezalar, {}, 0, atis_sayisi)
 	icerik["gazete"] = "TAŞERON SEZONU · İHALE %d/%d" % [int(sz["tur"]), MeydanIhale.SEZON_TUR]
 	icerik["yeni_boya"] = ", ".join(PackedStringArray(il.get("yeni", [])))
+	ses("kasa", Vector3.INF, -2.0)
 	var en_iyi := int(_save_get("meydan_sezon_en_iyi", 0))
 	if olcum:
 		olcum.olay("sezon ihalesi %d bitti: kâr %d, kasa %d, %s" % [int(sz["tur"]), kar, int(sz["kasa"]), sonuc])

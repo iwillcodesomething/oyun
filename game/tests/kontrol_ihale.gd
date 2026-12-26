@@ -16,6 +16,7 @@ var strateji := "iyi"
 var hedef_i := 0
 var atis_bu_hedef := 0
 var hazirlik := 0
+var _sinif_yazildi := false
 var gercek := false
 var _takili_t := 0.0
 var _son_uzak := INF
@@ -236,6 +237,9 @@ func _process(_d: float) -> bool:
 		m.bot_nisan = t.global_position + Vector3(0, 3.0, 0)
 	if not gercek:
 		m.tank.look_at(Vector3(m.bot_nisan.x, m.tank.global_position.y, m.bot_nisan.z), Vector3.UP)
+	if t is MeydanBina and not _sinif_yazildi:
+		_sinif_yazildi = true
+		print("NİŞAN %s → %s" % [t.ad, m.nisan_siniflandir(t as MeydanBina, m.bot_nisan - (t as MeydanBina).global_basis.z * 0.3)])
 	return _ates()
 
 

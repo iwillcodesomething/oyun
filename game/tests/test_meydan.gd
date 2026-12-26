@@ -364,3 +364,15 @@ func test_taseron_sezonu() -> bool:
 	var ihs := MeydanIhale.sezon_ihalesi(sg)
 	t.eq(int(MeydanIhale.hesap(ihs, 1, 0, [["x", 1000000]])["ceza"]), 600000, "sigorta cezayı %40 azaltır")
 	return true
+
+
+func test_sentez_sesler() -> bool:
+	for ad in ["kasa", "damga", "kolon"]:
+		var w := MeydanSentez.al(ad)
+		t.ok(w.data.size() > 4000, "%s sesi üretildi" % ad)
+		var tepe := 0
+		for i in range(0, w.data.size(), 2):
+			tepe = maxi(tepe, absi(w.data.decode_s16(i)))
+		t.ok(tepe > 8000 and tepe <= 32000, "%s sesi duyulur ve kırpılmıyor (tepe %d)" % [ad, tepe])
+	t.ok(MeydanSentez.al("kasa") == MeydanSentez.al("kasa"), "ses bir kez üretilir")
+	return true

@@ -599,6 +599,8 @@ func _kir(i: int, kaynak: Vector3, guc: float, parcali := true) -> int:
 	(h["cs"] as CollisionShape3D).set_deferred("disabled", true)
 	var dunya: Transform3D = global_transform * (h["xf"] as Transform3D)
 	var puan := PANEL_PUAN
+	if h.get("kolon", false) and not cokuk and mod.has_method("kolon_kirildi"):
+		mod.kolon_kirildi(dunya.origin)
 	_sus_gizle(h)
 	if h.has("cam"):
 		_cam_gizle(int(h["cam"]))
