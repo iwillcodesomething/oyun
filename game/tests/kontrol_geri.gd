@@ -10,6 +10,13 @@ var mod0: Node = null
 
 func _initialize() -> void:
 	MeydanModule.test_mod = "ihale"
+
+
+func _ac() -> void:
+	# Önceki sınamaların kaydı (ör. bekleyen sezon kartı) bu sınamayı etkilemesin: İhale 1'den başla.
+	var sv := root.get_node("Save")
+	sv.set_setting(MeydanIhale.K_NO, 1)
+	sv.set_setting(MeydanIhale.K_SEZON, {})
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 
@@ -31,6 +38,9 @@ func _durum(etiket: String, menu_bekle: bool) -> void:
 
 func _process(_d: float) -> bool:
 	kare += 1
+	if kare == 1:
+		_ac()
+		return false
 	var m = main.get("current_module")
 	if kare == 60:
 		mod0 = m

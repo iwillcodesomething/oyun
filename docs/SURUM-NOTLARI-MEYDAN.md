@@ -1,5 +1,11 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc3 (sürüm adayı, 2026-12-26)
+- Android geri tuşu/hareketi: oyunda MENÜ'yü açar, menü açıkken kapatır, makbuz açıkken bir şey yapmaz. Eski prototipin gri ekranları artık hiçbir yoldan açılmıyor; MENÜ'de OYUNDAN ÇIK var.
+- Taşeron Sezonu: ihale sonucu madde kartı açılırken kaydedilir; kart açıkken uygulama kapanırsa açılışta aynı seçim ve aynı kasa gelir, kâr iki kez yazılmaz.
+- YENİDEN KUR kasayı eksiye düşürürse "ŞİRKET BATTI" kartı çıkar, kasadan düşen tutar görünür; yeni sezon kartta onaylanınca başlar. Batmadan yeniden kurunca "kasadan düştü" manşeti artık açılış manşetinin altında kalmıyor.
+- Cihaz test listesi Yıkım İhalesi'ne göre güncellendi (geri tuşu, sezon kaydı).
+
 ## 1.6.0-rc2 (sürüm adayı, 2026-12-26)
 - Okunurluk: üst şeritteki kâr 26→31, etiketler ve mermi/ceza satırı 14→17, ATEŞ 15→18; kart dipnotları ve ilerleme satırı 16→17, daha koyu. Uzun satırlar sığmazsa küçülür. S25+ (1080×2340) ve Tab S10+ (dikey ve yatay) ölçülerinde ekran görüntüsüyle taşma denetlendi.
 

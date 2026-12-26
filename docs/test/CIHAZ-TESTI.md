@@ -15,20 +15,24 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 3. Parmağı kaldırınca kamera birkaç saniyede tankın arkasına geçiyor.
 4. ATEŞ'e dokununca hemen atış oluyor; arka arkaya basınca yaklaşık yarım saniyede bir atıyor.
 5. Sürerken aynı anda ATEŞ'e basabiliyorsun (iki parmak birlikte çalışıyor).
-6. Üstteki puan alanına dokununca menü açılıyor; menü kapanınca kontroller yine çalışıyor.
+6. Üstteki kâr alanına dokununca menü açılıyor; menü kapanınca kontroller yine çalışıyor.
 
 7. MENÜ'de SES (AÇIK/YARIM/KAPALI) ve TİTREŞİM düğmeleri çalışıyor; atışta kısa, çöküşte uzun titreşim var.
 
-## C · Oynanış
-1. İlk atış BELEDİYE'yi vuruyor; bina büyük parçalar hâlinde çöküyor, enkaz yere yığılıyor.
-2. Tank enkazın içine girebiliyor, parçaları itiyor; hiç havaya fırlamıyor, yere batmıyor.
-3. Tank meydanın dışına (köşelerden) çıkamıyor; kamera hiçbir zaman binaların içine girmiyor.
-4. Arabalar, tüpler, tezgâhlar vurulunca ya da üstlerine sürülünce kırılıyor ve puan veriyor.
-5. Tur 2:30 sürüyor; sonunda puan özeti görünüyor; yeni tur başlatılabiliyor.
-6. Dört bina yıktıktan sonra da oyun akıcı kalıyor (enkaz birikince donma yok).
-7. MENÜ → MEKÂN: ÇARŞI açılıyor; ilk atış BEDESTEN'i yıkıyor, saat kulesi vurulunca devriliyor.
-8. Tur sırasında ana ekrana çıkıp dönünce menü açık ve süre kaldığı yerde.
-9. Bütün binaları yıkınca "DÜMDÜZ" manşeti çıkıyor ve tur birkaç saniyede bitiyor. Tur bitmeden MENÜ → ÖLÇÜMÜ KOPYALA ile metni yapıştırman yeter; kaçıncı saniyede olduğu içinde yazar.
+## C · Oynanış (Yıkım İhalesi)
+1. Açılışta İHALE 1 · Eski Pasaj başlıyor: PASAJ "YIKILACAK", OTEL "KORUNACAK" etiketli; hedefin önünde kırmızı kolon işaretleri var; süre 1:15.
+2. Üst şeritte kâr, depodaki mermi ve harcanan mermi/ceza okunuyor; her atış mermi ücreti kadar kârı düşürüyor.
+3. Hedefin kırmızı kolonunu vurunca bina o yöne devriliyor; korunan binaya değerse "−₺ CEZA" yazısı çıkıyor.
+4. Tank enkazın içine girebiliyor, parçaları itiyor; hiç havaya fırlamıyor, yere batmıyor; meydanın dışına çıkamıyor.
+5. Hedefler yıkılınca "İHALE TAMAM" mührü basılıyor, sonra hakediş makbuzu: kâr, 1–3 yıldız, TEKRAR DENE / SONRAKİ İHALE.
+6. Yıldız biriktikçe yeni ihaleler açılıyor; MENÜ → İHALE düğmesi açık ihaleler, Günün İhalesi ve Taşeron Sezonu arasında geçiyor.
+7. Günün İhalesi: makbuzda seri ve SONUCU KOPYALA var; kopyalanan metin sohbete yapıştırılabiliyor.
+8. Taşeron Sezonu (6 yıldızdan sonra): ihale bitince üç madde kartı çıkıyor. Kart açıkken uygulamayı tamamen kapatıp aç: aynı üç madde ve aynı kasa geri geliyor, kâr iki kez yazılmıyor.
+9. Sezonda bir atış yapıp MENÜ → YENİDEN KUR: "kasadan düştü" manşeti ve yeni kasa görünüyor. Kasa eksiye düşerse "ŞİRKET BATTI" kartı çıkıyor, yeni sezon ancak YENİ SEZON'a basınca başlıyor.
+10. Android geri tuşu ya da geri hareketi: oyunda MENÜ açılıyor, menü açıkken kapanıyor, makbuz açıkken hiçbir şey olmuyor. Gri "Üretim / Prestij" ya da "Prototip · Ayarlar" ekranı hiçbir zaman görünmüyor; çıkış MENÜ → OYUNDAN ÇIK ile.
+11. Tur sırasında ana ekrana çıkıp dönünce menü açık ve süre kaldığı yerde.
+12. MENÜ → MOD: ŞANTİYE eski serbest yıkım modunu açıyor (2:30, puan özeti); MOD: İHALE ile geri dönülüyor.
+13. Tur bitmeden MENÜ → ÖLÇÜMÜ KOPYALA ile metni sohbete yapıştırman yeter.
 
 ## D · Performans ve ısı
 1. Menüdeki FPS sayacını aç: normal sürüşte 55–60 arası (oyun 60'a kilitli).
