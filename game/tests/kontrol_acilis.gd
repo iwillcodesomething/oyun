@@ -49,6 +49,10 @@ func _process(_d: float) -> bool:
 	if kare == 1:
 		_ac(String(sira[i]))
 		return false
+	if kare == 178 and OS.get_environment("ACILIS_RESIM") != "":
+		root.get_texture().get_image().save_png(OS.get_environment("ACILIS_RESIM").path_join("acilis-%s.png" % sira[i]))
+	if kare == 238 and OS.get_environment("ACILIS_RESIM") != "":
+		root.get_texture().get_image().save_png(OS.get_environment("ACILIS_RESIM").path_join("ters-%s.png" % sira[i]))
 	if kare == 180:
 		var gorunen := 0
 		var vs := Vector2(m._sv.size)

@@ -1,5 +1,14 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc4 (sürüm adayı, 2026-12-27)
+- İhale açılışı: tank, nişanın cepheye düştüğü ilk hedefe dönük başlar (önceden her ihalede BELEDİYE/BEDESTEN'e bakıyordu; İhale 1, 3, 6, 9, 11'de hedef ekranda değildi, ilk dokunuş ceza yazdırabiliyordu). Günün İhalesi ve sezonda da geçerli; şantiye açılışı aynı.
+- Ekran dışındaki ayakta hedefler için kenarda küçük kırmızı yön oku ve hedefin adı.
+- ATEŞ üstündeki "DOKUN" yalnız nişan bir hedefin üstündeyken yanıp söner.
+- SES: KAPALI artık yeni turda kendiliğinden açılmıyor.
+- SARSINTI · FLAŞ ayarı kaydediliyor (her turda KAPALI'ya dönmüyor).
+- İhale ilk saniyelerde değiştirilince eski ihalenin notu ve ipucu yeni ihalede çıkmıyor.
+- Büyük harfli yazılarda Türkçe İ: "OTELİN TERSİNE DEVİR".
+
 ## 1.6.0-rc3 (sürüm adayı, 2026-12-26)
 - Android geri tuşu/hareketi: oyunda MENÜ'yü açar, menü açıkken kapatır, makbuz açıkken bir şey yapmaz. Eski prototipin gri ekranları artık hiçbir yoldan açılmıyor; MENÜ'de OYUNDAN ÇIK var.
 - Taşeron Sezonu: ihale sonucu madde kartı açılırken kaydedilir; kart açıkken uygulama kapanırsa açılışta aynı seçim ve aynı kasa gelir, kâr iki kez yazılmaz.
