@@ -1,5 +1,13 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc1 (sürüm adayı, 2026-12-26)
+- Nişan halkası neyi vurduğunu söyler: hedefin kolonunda kırmızı ve atar, hedefte sarı, korunan binada yeşil. İhalede merminin etki alanı ince, soluk bir halkayla görünür.
+- Hedeflerin her kolonunun önünde inip kalkan kırmızı üçgen.
+- Kodla üretilen yeni sesler: kırılan kolonun çatırtısı (titreşim ve sarsıntıyla), mührün "güm"ü, hakedişin yazar kasası.
+- Taşeron Sezonu'nda YENİDEN KUR bedava deneme değil: harcanan mermi ve ceza kasadan düşer.
+- Kırma çatıda sıfır alanlı üçgenler temizlendi; çatı testi eklendi.
+- GitHub sürüm notu: `docs/SURUM-NOTU-1.6.0.md`.
+
 ## 1.5.26 (test, 2026-12-25) · denge ölçümü
 - Kolonlar artık ortaya göre simetrik (8 sütunlu binada 4 kolon). Zemin katın ortası boşaltılırsa bina kolonlara bakılmadan dikine iner: iki yanı dolu binayı komşuya devirmeden indirmek mümkün.
 - İhale 11 (Acele İş) 35 yerine 40 saniye; not "önce yakındakini yık" diyor.
