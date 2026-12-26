@@ -124,7 +124,7 @@ func _ates_c() -> Vector2:
 
 func _skor_r() -> Rect2:
 	var vs := _vs()
-	return Rect2(16, guvenli_ust, vs.x - 32, 58)
+	return Rect2(16, guvenli_ust, vs.x - 32, 84)
 
 
 static var _kutu_cache := {}
@@ -190,9 +190,9 @@ func _input(event: InputEvent) -> void:
 
 
 ## Hafif gölgeli yazı: oyun görüntüsünün üstünde kutusuz okunur.
-func _golgeli(f: Font, t: String, p: Vector2, sz: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	_yazi(f, t, p + Vector2(1.5, 1.5), sz, Color(0, 0, 0, 0.55 * c.a), hiza)
-	_yazi(f, t, p, sz, c, hiza)
+func _golgeli(f: Font, t: String, p: Vector2, sz: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, en_genis := 0.0) -> void:
+	_yazi(f, t, p + Vector2(1.5, 1.5), sz, Color(0, 0, 0, 0.55 * c.a), hiza, 0, en_genis)
+	_yazi(f, t, p, sz, c, hiza, 0, en_genis)
 
 
 func _yazi(f: Font, t: String, p: Vector2, s: int, c: Color, hiza := HORIZONTAL_ALIGNMENT_CENTER, kontur := 0, en_genis := 0.0) -> void:
@@ -233,13 +233,13 @@ func _draw() -> void:
 		var hs: Dictionary = mod.ihale_hesap
 		var kar := int(hs.get("kar", 0))
 		var kalan: int = mod._ihale_kalan()
-		_golgeli(F_BODY, "KÂR · HEDEF %d/%d" % [(mod.ihale["hedef"] as Array).size() - kalan, (mod.ihale["hedef"] as Array).size()], Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
-		_golgeli(F_HEAD, MeydanIhale.para_isaretli(kar), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1) if kar >= 0 else Color(1.0, 0.45, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_BODY, "KÂR · HEDEF %d/%d" % [(mod.ihale["hedef"] as Array).size() - kalan, (mod.ihale["hedef"] as Array).size()], Vector2(r.position.x + 6, r.position.y + 20), 17, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 140)
+		_golgeli(F_HEAD, MeydanIhale.para_isaretli(kar), Vector2(r.position.x + 6, r.position.y + 52), 31, Color(1, 1, 1) if kar >= 0 else Color(1.0, 0.45, 0.4), HORIZONTAL_ALIGNMENT_LEFT)
 		var mk: int = mod.mermi_kalan()
-		_golgeli(F_BODY, ("Depoda %d mermi · " % mk if mk >= 0 else "") + "Mermi ₺%s · Ceza ₺%s" % [para(int(hs.get("mermi", 0))), para(int(hs.get("ceza", 0)))], Vector2(r.position.x + 6, r.position.y + 68), 14, Color(1, 1, 1, 0.75) if mk != 0 else Color(1.0, 0.5, 0.45), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_BODY, ("Depoda %d mermi · " % mk if mk >= 0 else "") + "Mermi ₺%s · Ceza ₺%s" % [para(int(hs.get("mermi", 0))), para(int(hs.get("ceza", 0)))], Vector2(r.position.x + 6, r.position.y + 77), 17, Color(1, 1, 1, 0.85) if mk != 0 else Color(1.0, 0.5, 0.45), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12)
 	else:
-		_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 18), 14, Color(1, 1, 1, 0.78), HORIZONTAL_ALIGNMENT_LEFT)
-		_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 46), 26, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_BODY, "HASAR", Vector2(r.position.x + 6, r.position.y + 20), 17, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+		_golgeli(F_HEAD, "₺" + para(int(mod.puan)), Vector2(r.position.x + 6, r.position.y + 52), 31, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_LEFT)
 	var sr := Rect2(r.end.x - 118, r.position.y + 12, 70, 30)
 	_kutu(sr, Color(0, 0, 0, 0.35), 15.0)
 	_yazi(F_HEAD, mod.sure_metni(), Vector2(sr.get_center().x, sr.position.y + 23), 19, Color(1, 1, 1, 0.95))
@@ -265,7 +265,7 @@ func _draw() -> void:
 	for k in 4:
 		var d := Vector2.from_angle(k * PI / 2.0)
 		draw_line(ac + d * ry * 0.5, ac + d * ry * 0.78, Color(1, 1, 1, 0.95 * al), 2.0, true)
-	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 15, Color(1, 1, 1, 0.85))
+	_golgeli(F_BODY, "ATEŞ", ac + Vector2(0, ry + 22), 18, Color(1, 1, 1, 0.9))
 	if ilk:
 		_golgeli(F_BODY, "DOKUN", ac + Vector2(0, -ry - 14 - 4 * sin(_t * 6.0)), 20, Color(1, 1, 1))
 	# Geçici manşet (tur sonu kartı açıkken gösterilmez)
@@ -340,14 +340,14 @@ func _kart(vs: Vector2) -> void:
 	var x0 := r.position.x
 	var cx := vs.x / 2
 	var y := r.position.y
-	_yazi(F_BODY, String(kart.get("gazete", "MEYDAN GAZETESİ · SON BASKI")), Vector2(cx, y + 30), 16, Color(MUREKKEP, 0.7 * a))
+	_yazi(F_BODY, String(kart.get("gazete", "MEYDAN GAZETESİ · SON BASKI")), Vector2(cx, y + 30), 17, Color(MUREKKEP, 0.75 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	draw_rect(Rect2(x0 + 16, y + 40, w - 32, 2), Color(MUREKKEP, a))
 	var bas: String = kart.get("baslik", "")
 	var s1 := 34
 	while s1 > 18 and F_HEAD.get_string_size(bas, HORIZONTAL_ALIGNMENT_LEFT, -1, s1).x > w - 40:
 		s1 -= 1
 	_yazi(F_HEAD, bas, Vector2(cx, y + 84), s1, Color(MUREKKEP, a))
-	_yazi(F_BODY, String(kart.get("etiket", "HASAR")), Vector2(cx, y + 120), 16, Color(MUREKKEP, 0.6 * a))
+	_yazi(F_BODY, String(kart.get("etiket", "HASAR")), Vector2(cx, y + 120), 17, Color(MUREKKEP, 0.7 * a))
 	_yazi(F_HEAD, String(kart.get("hasar", "")), Vector2(cx, y + 168), 46, Color(KIRMIZI, a))
 	var rekor: String = kart.get("rekor", "")
 	if kart.has("yildiz"):
@@ -375,7 +375,7 @@ func _kart(vs: Vector2) -> void:
 	if yb != "":
 		_yazi(F_HEAD, "YENİ TANK BOYASI: " + yb, Vector2(cx, y + 344), 19, Color(KIRMIZI, a))
 	else:
-		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 16, Color(MUREKKEP, 0.6 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
+		_yazi(F_BODY, String(kart.get("ilerleme", "")), Vector2(cx, y + 342), 17, Color(MUREKKEP, 0.75 * a), HORIZONTAL_ALIGNMENT_CENTER, 0, w - 24.0)
 	if a >= 1.0 and not secenekler.is_empty():
 		# Sezon: üç sözleşme maddesinden biri (başlık + açıklama), seçince sıradaki ihale başlar
 		for i in secenekler.size():
@@ -390,7 +390,7 @@ func _kart(vs: Vector2) -> void:
 				kart_acik = false
 				if _kart_sec.is_valid():
 					_kart_sec.call(idx)])
-		_yazi(F_BODY, String(kart.get("dipnot", "")), Vector2(cx, y + h - 18), 15, Color(MUREKKEP, 0.55))
+		_yazi(F_BODY, String(kart.get("dipnot", "")), Vector2(cx, y + h - 18), 17, Color(MUREKKEP, 0.65))
 	elif a >= 1.0:
 		if bool(kart.get("ihale", false)):
 			var iki := _kart_cb2.is_valid()
@@ -403,13 +403,13 @@ func _kart(vs: Vector2) -> void:
 				_dugme(Rect2(x0 + 32 + bw, y + h - 132, bw, 72), String(kart.get("ikinci", "SONRAKİ İHALE")), true, func():
 					kart_acik = false
 					_kart_cb2.call())
-			_yazi(F_BODY, String(kart.get("dipnot", "Yıldızlar yeni ihaleleri açar")), Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+			_yazi(F_BODY, String(kart.get("dipnot", "Yıldızlar yeni ihaleleri açar")), Vector2(cx, y + h - 32), 17, Color(MUREKKEP, 0.65))
 		else:
 			_dugme(Rect2(x0 + 20, y + h - 132, w - 40, 72), "BİR TUR DAHA", true, func():
 				kart_acik = false
 				if _kart_cb.is_valid():
 					_kart_cb.call())
-			_yazi(F_BODY, "Yarın yeni hedef", Vector2(cx, y + h - 32), 15, Color(MUREKKEP, 0.55))
+			_yazi(F_BODY, "Yarın yeni hedef", Vector2(cx, y + h - 32), 17, Color(MUREKKEP, 0.65))
 
 
 ## Beş köşeli yıldız (kartta ihale puanı).

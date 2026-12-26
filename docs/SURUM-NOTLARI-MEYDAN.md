@@ -1,5 +1,8 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc2 (sürüm adayı, 2026-12-26)
+- Okunurluk: üst şeritteki kâr 26→31, etiketler ve mermi/ceza satırı 14→17, ATEŞ 15→18; kart dipnotları ve ilerleme satırı 16→17, daha koyu. Uzun satırlar sığmazsa küçülür. S25+ (1080×2340) ve Tab S10+ (dikey ve yatay) ölçülerinde ekran görüntüsüyle taşma denetlendi.
+
 ## 1.6.0-rc1 (sürüm adayı, 2026-12-26)
 - Nişan halkası neyi vurduğunu söyler: hedefin kolonunda kırmızı ve atar, hedefte sarı, korunan binada yeşil. İhalede merminin etki alanı ince, soluk bir halkayla görünür.
 - Hedeflerin her kolonunun önünde inip kalkan kırmızı üçgen.
