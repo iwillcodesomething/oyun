@@ -6,6 +6,7 @@ config_version=5
 config/name="Prototip"
 config/version="0.0.1"
 run/main_scene="res://scenes/main.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 boot_splash/show_image=false
@@ -42,10 +43,11 @@ common/physics_ticks_per_second=60
 
 [prototip]
 
-module="sokak"
+module="meydan"
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_etc2_astc=true

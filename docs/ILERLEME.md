@@ -244,11 +244,168 @@ Kapsam: ISTEKLER D9, D10. Sonunda tek APK (absurdiye-a62-arm64.apk) + docs/test/
 ## Aktif iş: A7-G görsel yeniden doğuş + yıkım çekirdeği (MODERATÖR EMRİ #2, 2026-12-03)
 Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaternius, OpenGameArt eklendi; lavapipe (Vulkan yazılım) kuruldu → Mobile renderer görüntüsü ve LightmapGI pişirme konteynerde.
 - [x] Varlık keşfi + indirme (HDRI, PBR dokular, modeller, karakter, CC0 sesler) + CREDITS.md
-- [ ] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık, LightmapGI
-- [ ] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
-- [ ] HUD ≤3 öğe + MENÜ
-- [ ] Mobile renderer + OpenGL yedeği
-- [ ] GÖRSEL KAPI: 4 görüntü → DUR
+- [x] Meydan modülü (game/modules/meydan): elle kurulmuş 120×120 m, PBR, ışık (LightmapGI uygun değil, aşağıda)
+- [x] Yıkım çekirdeği: önceden parçalanmış bina/tezgâh/araç, parçacık, ses; ilk dokunuşta yıkım
+- [x] HUD ≤3 öğe + MENÜ
+- [x] Mobile renderer + OpenGL yedeği
+- [x] GÖRSEL KAPI: 4 görüntü → DUR (docs/test/meydan/, "görsel onay" bekleniyor)
+
+### OYNANIŞ DENGESİ (2026-12-23, denge botu)
+- `tests/denge_bot.gd`: tank yerinde durur, ilk atış oyuncudaki gibi belediyeye, sonra günün hedefine ve en yakın binaya zemin katını tarayarak ateş eder. test.sh içinde.
+- Bulgu 1: cepheyi tarayan biri iki mekânda da 14 binanın hepsini ~21 sn'de yıkıyor; 150 sn'lik turun ~125 sn'si boş kalıyordu. Çözüm: bütün binalar çökünce "MEYDAN DÜMDÜZ" manşeti, kalan her saniye için ₺40.000 ödül, 3 sn sonra tur biter.
+- Bulgu 2: aynı deliğe ateş eden mermi binanın içinden geçip arkada boşa patlıyordu (270 atışta bina çökmedi). Artık içeri giren mermi binanın içinde, iki kat geniş etkiyle patlıyor; bina 3 atışta çöküyor.
+- Bulgu 3: SU KULESİ ayaklarına nişan alınırsa mermiler ayakların arasından geçiyordu. Artık ayakların arasında patlıyor; alçak nişanla da ilk atışta devriliyor.
+- Sürüş: `tests/surus_bot.gd` tankı joystick'le 11 noktaya sürer (köşeler, kenarlar, merkez). İki mekânda, sağlam ve bütün binalar çökmüş hâlde takılan nokta yok; en uzun yol 9,9 sn. test.sh içinde (meydan, enkaz).
+- Dokunmatik: menü ya da tur sonu kartı açılınca joystick ve ateş parmakları unutuluyor. Önceden joystick basılıyken uygulama arka plana giderse, dönüşte tank kendi kendine sürebiliyordu. `kontrol_tur.gd` bunu da doğruluyor.
+- Ekran oranları: tablet (Tab S10+ oranı) ve 16:9 telefonda menünün alt düğmeleri (FPS satırı, KAPAT) ekran dışında kalıyordu; arayüz ölçeği artık yüksekliği de hesaba katıyor (tasarım yüksekliği ≥ 830). Tur sonu kartında uzun satırlar sığmazsa yazı küçülüyor. Görüntü: `/mnt/project-files/meydan-ekran/`.
+- Yayalar kaçarken binaların içine giriyordu (sınır ±40 idi, binalar ±34'te başlıyor); sınır ±32. "Ölçümü kopyala" metni artık mekânı, günün hedefinin ve DÜMDÜZ'ün kaçıncı saniyede olduğunu da yazıyor (K1 ve tur süresi kararı için).
+- Simge: uyarlanabilir Android simgesi (ön katman çizim, arka katman gazete kâğıdı ve kırmızı bant). Yuvarlak ve yuvarlatılmış kare maskelerde kesilmiyor; Samsung ana ekranında beyaz çerçeve içinde küçük kalmaz. Kaynaklar `assets/meydan/simge_*.svg`, PNG'ler `tests/simge_uret.gd` ile üretilir.
+- Güvenli alan: üst şerit (hasar, süre, menü) ve alttaki joystick/ATEŞ telefonun güvenli alanına göre kayar (ön kamera deliği, hareket çubuğu). Tam ekran modunda Android içeriği zaten çentiğin altından başlattığı için S25+'ta fark çoğunlukla sıfırdır; kenardan kenara çizim açılırsa hazır.
+- Yayalar tanka yol veriyor: tank 7 m'ye yaklaşınca gidişine dik yöne kaçıyorlar. Sürüş botunda tankla iç içe geçen yaya karesi 128 → 0; sürüş kontrolü bunu da denetliyor (≥10 kare başarısız). Sınıra dayanan yaya artık geri dönüp tankın üstüne koşmuyor, sınır boyunca kayıyor (çarşıda 21 → 0).
+- Kamera: köşe dönüşlerinde yumuşatma sırasında kamera duvarın arkasına kalıp tankı birkaç kare gizliyordu (20–33 kare). Artık kamera konumu her karede tanktan ışınla denetleniyor ve gerekirse beklemeden öne alınıyor: 0–1 kare. Sürüş kontrolü ≥10 kareyi başarısız sayıyor.
+- Takılmalar (işlemci, başsız ölçüm): kare ortalaması 3–4 ms, ama en uzun kare 147 ms'ti. Üç neden bulundu ve giderildi: (1) ilk araba ya da heykel patlarken kırık modeli o an hazırlanıyordu (~140 ms), artık açılışta hazırlanıyor; (2) geniş patlamada tek karede 250+ fizik parçası kuruluyordu, artık en yakın 8 panel parçalanıyor, kalanlar tek blok düşüyor; (3) çöküşte 60 blok tek karede kuruluyordu, artık karede 12. Sonuç: en uzun kare 35 ms (meydan) / 30 ms (çarşı), p99 15–20 ms.
+- Sürüş botu ağaca takılınca 1 sn yana sapıyor (oyuncu gibi); 6 sn ilerleyemezse takıldı sayılıyor.
+- Çöküş sürerken YENİDEN KUR ya da MEKÂN: önceden ~270 "silinmiş nesne" hatası basılıyordu (zamanlayıcı ve ara geçiş geri çağrıları silinmiş blokları yakalıyordu). Artık geri çağrılar nesneyi kimlikle buluyor ya da nesneyle birlikte bitiyor: 0 hata. `tests/kontrol_yeniden.gd` test.sh içinde.
+- Kod incelemesi (1.5.0 sonrası değişiklikler, bağımsız gözden geçirme) bulguları giderildi: güvenli alan fiziksel pikselden görüntü birimine çevriliyor (önceden S25+'ta alt boşluk hiç uygulanmıyordu); sınırın ötesindeki paneller sonradan da parçalanmıyor (8 sınırı delinmiyordu, çöküşün parçalanma payını yiyordu); YENİDEN KUR zorlanan mekânı ve geçersiz kaydı dikkate alıyor; çöküşte paneller blokları kurulduğu karede gizleniyor (üst sıralar birkaç kare boş görünüyordu); blok kuyruğu binanın kendi karesinde işleniyor (bekleme yok); kamera yalnız bina arkasında kalınca öne alınıyor (direk/ağaçta sıçramıyor); oyun düğmeleri yatay ekranda küçülmüyor, menü ve kart ayrı ölçekte; çarşıda kart "ÇARŞI DÜMDÜZ", ipucu "BEDESTEN yıkılsın" diyor. Not: menü açıkken yalnız tur süresi durur, süren çöküş tamamlanır.
+- V2–V5 kod incelemesi: yatay ekranda kart düğmesinin ve menünün ekran dışında kalması ile YENİDEN KUR'un hedef durumunu sıfırlamaması önceden düzelmişti. Yeni düzeltmeler: SES KAPALI/YARIM modül kapanınca ana ses yoluna kalıcı uygulanıyordu (artık geri açılıyor); İLERLEMEYİ SIFIRLA onayı menü başka yoldan kapanınca kurulu kalıyordu (tek dokunuşla silinebiliyordu); Android 7–9'da ısı durumu çağrısı ölçüm metnini boşaltıyordu; OpenGL yedeğinde GPU süresi 0 geldiği için dinamik çözünürlük hep düşüyor, hiç yükselmiyordu; adsız arka bina son çöken olursa kart başlığı " ÇÖKTÜ" yazıyordu; yavaş telefonda açılış süzülüşü atlanabiliyordu. Bırakılan: saat değiştirildiği için iptal edilen günlük tur Meydan kartında ayrıca belirtilmiyor (oyunda günlük mod öne çıkmıyor).
+- Tank/yaya/varlık kod incelemesi: tank binaya çarpınca kırılan paneller puan vermiyordu (artık veriyor); duvara sürtünürken her karede panel kırılıyordu (bina başına 0,3 sn ara); harita kenarında duran tank hızını taşıyordu; arkadaki eşyalar uzaklaşırken itilip puan veriyordu; itme bekleme listesi dolunca hepsi siliniyordu; dibe/arkaya nişan alınca mermi tankın üstüne gidebiliyordu; patlamada yere düşen yaya sınırı aşabiliyordu; kodla yapılan kutularda (balkon, korniş, çerçeve, kule) normaller yumuşatılıp gölge lekeli çıkıyordu; malzeme önbelleği keskinlik değerini ayırt etmiyordu.
+- Görsel çeşitlilik 1: pencere ritmi binadan binaya değişiyor (bir pencere bir duvar / her sütun / iki pencere bir duvar; dükkân sıklığı da ritme göre). Bazı binalarda ön cephenin ortasında 2. kattan yukarı cumba (çıkma) var; belediye ve bedesten hariç (pankartı ve saati kapatmasın). Çizim yükü çöküş sonrası MEYDAN 815 / 581, ÇARŞI 786 / 725 (hedef ≤903 / ≤840). Görüntü: `/mnt/project-files/meydan-ekran/cephe-once-sonra.jpg`.
+- Dayanıklılık: ana sahnede 10 tur arka arkaya oynatıldı; nesne sayısı ~13 bin, RAM 272–274 MB, kaynak sayısı sabit 555. Sızıntı yok.
+- Not: turun ne kadar kolay olduğu gerçek oyuncuda ölçülmeli (K1). Bot tankı hiç sürmüyor; oyuncu sürerken daha yavaş yıkar.
+
+### PERFORMANS VE BOYUT (2026-12-23, cihazsız)
+- Çizim yükü: 0,9 m'den küçük eşyalar (meyve, kasa, saksı) gölge çizmez; çarşıda tezgâhlar tek kat kasa ve yarı meyve. Çöküş sonrası ölçüm (`tests/olc_cizim.gd`, Mobile): MEYDAN 870 çizim / 631 gölge, ÇARŞI 832 / 731 (hedef ≤903 / ≤840; önce gölge 818 / 1370).
+- Boyut: küçük eşya dokuları 512 piksele indirildi (ekranda 60–150 piksel yer kaplıyorlar), başka modüllerin 3B varlıkları ve kullanılmayan iki model Meydan paketine girmiyor. Oyun paketi 155 MB → 93 MB. Paket denetimi aynı filtreyle dünyayı kuruyor.
+- `tests/olc_cizim.gd -- ÇARŞI` ile mekân seçilerek ölçülebilir.
+- Duraklatma: menü açıkken tur süresi akmıyor (önceden boya/ses değiştirirken saniye gidiyordu). Uygulama arka plana gidince ya da bildirim perdesi inince menü kendiliğinden açılıyor. `kontrol_tur.gd` her turda bunu doğruluyor.
+- OpenGL yedeği (Vulkan'ı olmayan eski telefonlar): çarşı kontrolü gl_compatibility ile hatasız geçti, görüntü Mobile ile aynı düzende.
+- Bellek (masaüstü ölçümü, 540×1170): açılışta RAM 132 MB, görüntü belleği 283 MB; bütün binalar çöktükten sonra 151 / 274 MB. Sızıntı yok, S25+ için sorun değil.
+- Açılış: dünya kurulumunun yarısı parça çarpışma şekillerinin "basitleştirilmesine" gidiyordu (1,4 sn) ve basitleştirme nokta sayısını artırıyordu (ort. 15 → 28). Basitleştirme kaldırıldı: ilk kare bu makinede 3,9 sn → 2,4 sn.
+
+### V3b İKİNCİ MEKÂN: ÇARŞI (2026-12-23)
+- Ekrem: "her şey duracak muhtemelen, her şeyi devam ettir". Yayın kararı beklenirken V3b'ye geçildi.
+- MENÜ → MEKÂN: MEYDAN / ÇARŞI (kayıtlı; değişince dünya yeniden kurulur). ÇARŞI: akşamüstü güneşi (alçak, sıcak), arnavut kaldırımı, tuğla/taş dükkânlar (KUYUMCU, HAN, BEDESTEN, SARRAF, ÇAYCI, BAKKAL, KASAP, MANAV, BAKIRCI, DOKUMACI, BERBER, SEMERCİ), heykel yerine devrilen SAAT KULESİ, 10 tezgâh. İlk atış BEDESTEN'i yıkar. Çarşının kendi günün hedefi listesi ve manşetleri var.
+- Düzeltme: MENÜ → YENİDEN KUR artık günün hedefi durumunu ve çöken listesini sıfırlıyor (V2'de kalıyordu).
+- Kontrol: `tests/kontrol_carsi.gd` (14 bina, BEDESTEN çöker, saat kulesi devrilir, tank zeminde); test.sh içinde. 756 doğrulama + 5 kontrol geçti. Görüntü: `/mnt/project-files/meydan-carsi/`.
+
+### V6 YAYIN HAZIRLIĞI (2026-12-22, anahtarsız kısım)
+- `docs/SURUM-NOTLARI-MEYDAN.md` (1.4.0 sürüm adayı), `docs/GIZLILIK-MEYDAN.md` (veri toplanmaz, internet izni yok), `docs/magaza/` (3 telefon görüntüsü 1080×2340, tanıtım görseli 1024×500). Yazı tipi OFL metinleri depoda mevcut.
+- Bekleyen (Ekrem'in onayı): kalıcı sürüm anahtarı ya da test anahtarıyla yayın kararı, `v1.4.0` etiketi ve GitHub sürümü, main'e birleştirme.
+
+### V5 CİLA, SES, İLK 30 SANİYE (2026-12-22)
+- Açılış: kamera meydanın üstünden tankın arkasına ~1,5 sn'de süzülür; oyuncu hemen oynayabilir.
+- İlk atış ipucu: 9 sn içinde ateş edilmediyse manşet ("Sağ alttaki ATEŞ'e dokun"). Tur kontrolü artık her turda ilk atıştan sonra en az bir binanın çöktüğünü de doğrular (kabul: ilk 30 sn'de ilk bina).
+- Ses: MENÜ'de SES AÇIK / YARIM / KAPALI (ana ses yolu), ses düzeyi −30…+3 dB arasında sınırlı (uzak sesler kaybolmaz, yakın patlama kulak tırmalamaz).
+- Titreşim (Android): atışta kısa, bina çöküşünde ve su kulesi düşüşünde uzun; MENÜ'den kapatılır. Dışa aktarmada titreşim izni açıldı (internet izni yine yok).
+- Telefonda doğrulanmadı: ses dengesi ve titreşim hissi.
+
+### V4 SADE KALICI İLERLEME (2026-12-22)
+- `meydan_ilerleme.gd`: toplam hasar, tur sayısı, toplam çöküş (Save ayarları; kayıt dosyası yedekli yazılır). Toplam hasarla tank boyaları açılır: HAKİ (başta), ÇÖL ₺10 milyon, GECE ₺25 milyon, KIŞ ₺50 milyon, BELEDİYE KIRMIZISI ₺100 milyon. Bir tur ₺3–6 milyon getirdiği için ilk yeni boya 2–3 turda gelir.
+- Tur sonu kartı: yeni boya açıldıysa "YENİ TANK BOYASI", yoksa toplam ve sıradaki boyaya kalan. MENÜ: TANK BOYASI (açık boyalar arasında döner), İLERLEMEYİ SIFIRLA (iki dokunuşla onay).
+- Bozuk değerler (eksi) sıfır sayılır. 660 doğrulama + tank + tur + yapı kontrolü geçti.
+
+### V3 YIKIM ÇEŞİTLİLİĞİ (2026-12-22)
+- Kapsam kararı: ikinci mekân yerine aynı meydanda binadan farklı yıkılan iki yapı (daha az risk, aynı test altyapısı). İkinci mekân (çarşı) V3b olarak sonraya kaldı.
+- `meydan_yapi.gd`: SU KULESİ (güneydoğu köşesi; vuruşun ters yönüne devrilir, yere çarpınca su sıçrar ve çarptığı yerdeki eşyalar savrulur, +₺400.000) ve ÜST GEÇİT (batı yolu üstünde; tabliye kopar, ayaklar devrilir, tank altından geçebilir, +₺300.000). Tank değince de yıkılır. Her ikisi günün hedefi olabilir (12 aday).
+- Kontrol: `tests/kontrol_yapi.gd` (kule 93° devrildi, geçidin en yüksek parçası 0,8 m); `scripts/test.sh` çalıştırır. 647 doğrulama + tank + tur + yapı kontrolü geçti. Görüntüler: `/mnt/project-files/meydan-v3/`.
+
+### V2 "BİR TUR DAHA" DÖNGÜSÜ (2026-12-22)
+- Ekrem: "olabildiğince iş yapsınlar", "beni beklemeden geliştirmeye devam etsinler". M1.2 (telefon bulguları) ve K1 kararı test sonucuna kaldı; V2'ye geçildi.
+- Tur sonu: genel prototip ekranı yerine Meydan'ın gazete kartı (son baskı manşeti, hasar, rekor şeridi ya da rekora kalan, özet, günün hedefi). Tek büyük düğme BİR TUR DAHA: tur sonundan yeni tura 1 dokunuş. Kart açıldıktan sonraki 0,6 sn'deki dokunuşlar sayılmaz (kazara kapanmasın); kart açıkken ateş ve joystick kapalı.
+- Günün hedefi: günlük tohumla 10 adaydan biri (ilk atışın zaten yıktığı belediye, otel, banka hariç); yıkılınca +₺750.000 ve manşet. Tur başında 4. saniyede manşetle duyurulur.
+- Kontrol: `tests/kontrol_tur.gd` ana sahnede 3 turu arka arkaya oynatır (kart açılıyor mu, yeni tur sıfırdan mı başlıyor); `scripts/test.sh` çalıştırır. 625 doğrulama + tank + tur kontrolü geçti.
+
+### M1.1 BEKLEME DÖNEMİ (2026-12-22)
+- Yol haritası: `docs/YOL-HARITASI-MEYDAN.md` (M1.0 cihaz kapısı → V6 yayın hazırlığı; hedef, çıktı, kabul, tahmini süre).
+- Ölçüm kaydı (`meydan_olcum.gd`): kare süresi p50/p95/p99, %1 en düşük FPS, düşük grafiğe geçiş, pil ve ısı (Android API, masaüstünde "-"). MENÜ → ÖLÇÜMÜ KOPYALA panoya kısa metin koyar. Pil/ısı okuması gerçek telefonda doğrulanmadı.
+- Dinamik çözünürlük: 1 sn ortalama GPU süresi > 13 ms ya da kare > 18 ms → %10 düşür; GPU < 9 ms → %10 artır; aralık %60 … ekranın gerçek çözünürlüğü (en çok %150; düşük grafikte %100). GPU süresi ölçülemezse dokunmaz.
+- Görünüm: ağaç taçları kodla çizilmiş yaprak kartlarıyla (alfa kesme, 3 MultiMesh: gövde+dal, iç taç, kartlar); uzak bloklara vitrin, tente, kat silmesi ve malzeme başına tek ağ; tank boyası soluk haki. Önce/sonra: `/mnt/project-files/meydan-m11/`.
+- Çizim (Mobile, yazılım çizici): açılış 448 + 645 gölge; çöküşte 1001 + 1070; çöküş sonrası 863 + 818 (kabul ≤ 903 / ≤ 840 ✓).
+- Sürüm: `v*` etiketi kalıcı anahtar sırları yoksa reddedilir (`docs/SURUM-ANAHTARI.md`). Test derlemeleri 1.0.1, sabit test anahtarı, 1.0.0'ın üstüne kurulur.
+- Bu oturumda Poly Haven API'sine ağ izni yoktu; görünüm iyileştirmeleri kodla ve depodaki CC0 dokularla yapıldı.
+
+### SÜRÜM HAZIRLIĞI VE MOBİL İNCELEME (2026-12-19)
+- Ayarlar: hedef SDK 36 / en düşük 24 doğru. FPS kilidi yoktu (S25+ 120 Hz): `application/run/max_fps=60`. Meydan APK'sında internet ve ağ izinleri kapalı (yalnız bildirim izni kalıyor). Meydan simgesi (`assets/meydan/simge.svg`), sürüm 1.0.0, sürüm kodu = derleme numarası.
+- Joystick: kamera tankı izledikçe joystick'in "sağ" yönü de dönüyordu; yana basılı tutunca tank 4 m yarıçaplı sonsuz daire çiziyordu. Artık basılıyken yön çerçevesi ve kamera yönü sabit, bırakınca kamera tankın arkasına geçer. `kontrol_tank.gd` yana sürüşte dönüşü ölçer (eski kod 2 sn'de 1,88 rad).
+- GPU (masaüstü yazılım çizici, Mobile yöntemi, `tests/olc_cizim.gd`): açılış 470 çizim + 691 gölge çizimi, ~690 bin üçgen; çöküşte 1022 + 1272; çöküş sonrası 903 + 1071. Parçacıklar CPU'da ve az; tek özel gölgelendirici gökyüzü. Asıl yük gölge geçişi: 0,9 m'den küçük enkaz gölge çizmez → çöküş sonrası gölge çizimi 840.
+- Seyrek betik hatası ("silinmiş nesne çevrimi"): silinmiş eşya/parça `as` ile çevrilip sonra denetleniyordu; önce geçerlilik denetimi.
+- Test APK'ları her derlemede yeni rastgele anahtarla imzalanıyordu (üstüne kurulamıyordu). Artık sabit test anahtarı (`scripts/imza/`, herkese açık, yalnız test). Kalıcı sürüm anahtarı depo sırlarında olursa sürüm derlemesi yapılır; bu sunucu sırları yazamıyor.
+- Cihaz testi kontrol listesi: `docs/test/CIHAZ-TESTI.md`.
+
+### TELEFON TESTİ 1 (2026-12-15): TANK UÇUYOR / BATIYOR
+- Kullanıcı S25+'ta: "berbat durumda, sadece tank var, tank harita dışına uçuyor, bazen yerin dibine giriyor".
+- Kök neden (burada yeniden üretildi, `tests/kontrol_tank.gd`): tank (CharacterBody3D, kutu) enkaz ve eşya katmanına çarpıyordu. Yıkılan binanın enkazına girince parçaların eğik yüzlerine tırmanıp yukarı hız kazanıyor, bir ölçümde 211 m'ye fırladı; enkaz tankı görmediği için üstüne düşen parçalar onu zemin kutusunun altına itebiliyordu. Tank dünyanın dışına çıkınca kamera da çıktığı için ekranda yalnız tank kalıyordu.
+- Dışa aktarılan paket masaüstünde açıldı: dünya eksiksiz (29 sabit gövde, 189 eşya, 14 bina); sorun içerik değil fizikti.
+- Düzeltme: tank yalnız dünyaya (zemin, bina duvarı, ağaç) çarpar, yüzer kipte düzlemde gider; y her karede 0'a, x/z ±42 m'ye kıstırılır (köşe boşluklarından kaçamaz). Eşya ve enkaz tankı görür ve onunla itilir; donmuş eşyalar şekil sorgusuyla çözülür, itilir, puanlanır.
+- Testler: `test_meydan` iki yeni test (538 doğrulama). `scripts/test.sh` gerçek fizik kontrolünü de çalıştırır (60 sn, 3 çöküş, 600 parça, tank y 0,000). `build-apk.sh` APK'dan sonra aynı ayarlarla paket çıkarıp ana sahneyle açar: dünya kurulmuş mu, 25 sn sürüşte tank zeminde mi; değilse derleme başarısız.
+- Gerçek telefonda doğrulanamadı; yeni APK ile kullanıcı testi bekleniyor.
+
+### GÖRSEL ONAY VE TESLİM (2026-12-14)
+- Kullanıcı dördüncü turun görüntülerine "görsel onay" verdi.
+- Bu konteyner Android araçlarının indirildiği siteye erişemiyor; APK burada derlenemez. Kullanıcı GitHub'da derlemeyi ve Android SDK lisansının orada kabul edilmesini onayladı.
+- `.github/workflows/apk.yml`: Java 21, Android SDK (lisans kabulü, platform 36, build-tools 35), Godot 4.7.2 + şablonlar, hata ayıklama anahtarı, `ARM64_ONLY=1 scripts/build-apk.sh`, çıktı `prototip-meydan-apk` eki. `game/**` değişince ve elle (workflow_dispatch, yalnız varsayılan dalda) çalışır.
+- İlk çalışma (49389856157) başlamadı: hesabın Actions harcama sınırı (gizli depo, ücretsiz süre bitmiş). Kullanıcı "süre yenilenince derle" dedi. Yeniden çalıştırma: `gh api -X POST repos/iwillcodesomething/oyun/actions/runs/49389856157/rerun`.
+- 2 soruluk form: docs/test/MEYDAN-TEST.md. main'e birleştirme kullanıcının onayını bekliyor.
+- 2026-12-15: Kullanıcı depoyu geçici olarak açık yaptı (önce tüm geçmiş tarandı: anahtar, parola, kişisel bilgi yok). Çalışma 49389856157 yeniden başlatıldı ve başarılı oldu; APK `prototip-meydan-apk` eki olarak 2027-01-14'e kadar indirilebilir. Sırada: S25+ testi ve iki sorunun yanıtı. DUR.
+
+### GÖRSEL GERİ BİLDİRİM 4 (2026-12-14, kullanıcı: altı alanın hepsi yine)
+- Kamera: yüksek takip açısı (19 m geri, 10 m yukarı, FOV 70). Tank ekranın altında küçük, meydan ve binalar ekranın çoğunda. Arkada duvar varsa kamera duvarın önünde durur (ışın denetimi). Tank başlangıcı z=13.
+- Yıkım: toz sayısı, boyutu, ömrü ve yoğunluğu azaltıldı; çöküş ve enkaz yığını görünür kalıyor. Havada parçalanacak blok bütçe yüzünden önceden silinince `_blok_parcala` hata veriyordu (tipli parametre); düzeltildi, parçalanma artık her blokta çalışıyor.
+- Işık: güneş 3.2, ortam 0.55, sis 0.0013, kontrast 1.1, doygunluk 1.08, ufuk pusu daha mavi.
+- Binalar: arka sokak bloklarına çatı korkuluğu, su deposu/asansör kulesi, anten; üç cephe türü (eski apartman, dar üçlü pencere, şerit pencereli büro), perdeli/açık renk camlar.
+- Meydan: büyük taş plak zemin, arnavut kaldırımı şerit ızgarası (tek doku tekrarı yok); 12 çınar ağacı (gövde çarpışmalı, gürültü dokulu taç).
+- Kalan sınırlar: ağaç taçları biraz çizgi film gibi, arka bloklar sade, tank köşeli; indirilmiş varlık olmadığı için gerçekçilik tavanı aynı.
+- Görüntüler: docs/test/meydan/ (puan 4.184.000, 3 çöküş, 394 parça). Testler 531/0. "görsel onay" yeniden bekleniyor.
+
+### GÖRSEL GERİ BİLDİRİM 3 (2026-12-14, kullanıcı: altı alanın hepsi → tarz seçimi "Daha gerçekçi")
+
+- **Işık/gök:** gün batımı bırakıldı. Gök `meydan_gok.gdshader`: ışık ve yansımalar Palermo HDRI'sinden (cubemap geçişi), görünen arka planda HDRI ufkundaki dev binalar yerine puslu mavi şehir ufku. Güneş HDRI güneşiyle aynı yönde (-37°, yaw -26,6), nötr beyaza yakın. ACES, doygunluk/kontrast doğal (1,0/1,04), mavi-gri şehir pusu.
+- **Arka sokaklar:** `_siluet()`: meydanın dört yanında iki katman yıkılmayan blok (18–50 m), prosedürel pencere dokusu (6×3 m karo), gölge düşürmez.
+- **Cepheler:** renk paleti krem, kirli beyaz, açık gri beton, soluk sarı, somon, toprak; pencereler gerçek cam gibi (koyu, düşük pürüzlülük, gök yansıması; %22 perde, %12 stor). Taş zemin dokusu gerçek ölçeğe (0,35 → 0,6).
+- **Yıkım:** ön cephe bloklarının bir kısmı (bina başına en çok 14) düşerken 0,1–0,32 s sonra önceden kırılmış panel parçalarına ayrılır (`_blok_parcala`); düşen parçalar kirli/koyu sıva (`kirli_mat`). Toz gri-kahve beton rengi, daha az yoğun; toz dalgası 3,4 s.
+- **Kamera:** tank oyunlarındaki gibi tam arkadan (16 m geri, 5,6 m yukarı, FOV 62); tank alt ortada.
+- **Tank:** boya zeytin yeşili (green_metal_rust tonu).
+- **Arayüz:** kutusuz gölgeli skor (sol üst), küçük süre hapı ve menü (sağ üst), ince joystick, yarı saydam koyu daire + beyaz halka ATEŞ (dolumda soluk), küçük "DOKUN".
+- **İnsanlar:** gündelik kıyafet tonları + ten rengi (manken görünümü azaldı).
+- **Görüntüler:** docs/test/meydan/ (r3 çekimi; puan 4.184.000, 3 çöküş, 350 parça). Forward+ ile çekildi (lavapipe Mobile güneş kusuru).
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen sınırlar:** parçalanmayan bloklar havada hâlâ levha gibi okunabiliyor; arka sokak blokları yakından sade; tank modeli prosedürel ve köşeli. İndirilebilir doku/model olmadığı için gerçekçilik buradan sınırlı.
+
+### GÖRSEL GERİ BİLDİRİM 2 (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar hâlâ yapay, yıkım küçük, kamera, ışık/renk, tank ve arayüz)
+
+- **Binalar:** kat sayıları çeşitlendi (3–8 kat); ahşap panjurlar (bina başına renk), klima dış üniteleri, köşe taşları; binaların yarısında teras çatı (korkuluk, güneş enerjili su ısıtıcıları), kiremit çatılarda baca; tüm çatılarda çanak anten ve TV anteni; Belediye'ye saat kulesi (ışıklı kadranlar). Her binada 3 kir decali (prosedürel 128×256 doku: dip kiri, saçak isi, yağmur izleri).
+- **Yıkım:** Belediye çöker, aynı sıradaki komşuları 0,85 s + k·0,6 s aralıkla zincirleme çöker (`_komsu_yik`). Bloklar kaydırmalı gruplanıyor (kare levha yerine düzensiz parçalar), yukarıdan aşağı "pancake" düşüş, çatı erken düşer. Yere yayılan yönlü toz dalgası, enkaz yığını 4,6 m tepe + 36 inşaat demiri. PARCA_TOPLAM 600.
+- **Kamera:** tankın arkasından çapraz alçak açı (geri 15 m, sağa 4 m, 4 m yukarı, FOV 58); binalar ekranı dolduruyor. geri 18 m kamerayı güney sıranın içine soktuğu için 15 m'de kaldı.
+- **Işık:** HDRI bırakıldı; ProceduralSky ile gün batımı (turuncu ufuk, mor-mavi tepe), alçak güneş (-11°, sıcak turuncu), uzun gölgeler, sıcak sis, hafif glow.
+- **Tank:** `meydan_tank_model.gd` (class MeydanTankModel) tamamen prosedürel modern tank: paletler (MultiMesh zincir), 6 yol tekerleği/taraf, avara, zincir dişlisi, çamurluk, etek, kule kaması, termal kılıflı namlu, komutan kubbesi, makineli tüfek, sis havanları. Eski frac/tank.glb artık kullanılmıyor.
+- **Arayüz:** üst bar tek yuvarlatılmış yarı saydam kutu (HASAR ₺ + sayaç + süre + menü); ince halka joystick; kırmızı daire nişangâhlı ATEŞ düğmesi, ilk atıştan önce "DOKUN!". Kalıcı öğe sayısı 3.
+- **Görüntüler:** docs/test/meydan/ (k14 çekimi; puan 4.184.000, 3 çöküş). Not: lavapipe yazılım Vulkan'ı Mobile renderer'da güneşi düşürdüğü için kapı görüntüleri Forward+ ile çekildi; telefonda Mobile renderer kullanılacak.
+- **Testler:** 531 geçti, 0 başarısız.
+- **Bilinen zayıflık:** düşen dilimler havadayken yer yer düz levha gibi okunabiliyor; toz çoğunu örtüyor.
+
+### GÖRSEL GERİ BİLDİRİM (2026-12-13, kullanıcı: "Değişiklik istiyorum" → binalar daha gerçekçi, yıkım daha büyük, kamera açısı ve ışık/renk değişsin)
+- **Binalar:** katta tek pencere sırası (12 katlı kule görüntüsü gitti), kat bantları, taş kaide, ön cephede rastgele balkonlar (paslı korkuluk), dükkân kepenklerinde renkli tenteler, camlarda perde/karanlık oda tonları. Yıkılan panelin süsleri de gizlenir.
+- **Yıkım:** ilk atış yarıçapı 6 → 7,5 m. Belediye çökünce 1,2 sn sonra yerden enkaz yığını yükselir (3,4 m tepe, öne taşan). Çöken binanın iki yanındaki OTEL ve BANKA'nın bitişik köşeleri `kose_cok` ile 2×2 bloklar halinde çöker (parçalara bölünmez, parça bütçesini doldurmaz). İlk atış puanı 2.144.000 → 4.394.000.
+- **Parça bütçesi:** uyanık parça sınırı aşılınca havadaki parça artık dondurulmaz (havada asılı kalıyordu), silinir; yerdeki dondurulur.
+- **Kamera:** tankın arkasından alçak açı (10,5 m geri, 4,6 m yukarı, FOV 72).
+- **Işık/renk:** sıcak öğleden sonra güneşi (2,5 enerji, 1.0/0.89/0.74), yumuşak sıcak sis, kontrast 1,16, doygunluk 1,18, pozlama 0,86.
+- Testler: 531 geçti, 0 başarısız. Yeni kapı görüntüleri docs/test/meydan/ (0-yan-yana.jpg dahil). Aynı lavapipe notu geçerli: görüntüler Forward+ ile çekildi, telefonda Mobile renderer kullanılır.
+- Durum: **görsel kapıda yeniden DURDU, "görsel onay" bekleniyor.**
+
+### DEVAM (2026-12-11, kullanıcı: "oyun reposunu incele ve neredeyse tüm hedefleri tamamlayana kadar durma")
+Dal: `claude/oyun-roadmap` (taslak PR; ana dala birleştirme kullanıcı onayıyla).
+- `meydan_module.gd` (RoundModule, 150 sn tur): SubViewport dünya; PanoramaSky palermo HDRI, ACES, softlight glow, hafif sis; PSSM gölgeli güneş HDRI güneşine hizalı (yükseklik 37°, sapma -26,6°); asfalt yol, kaldırım, taş meydan, bordür, rögar; 4 sıra × 14 bina (BELEDİYE, OTEL, BANKA, PASAJ, KIRAATHANE, ECZANE, PALAS, POSTANE, HAL, OTOPARK, TERZİ, MUHTARLIK); kurucu başkan heykeli; 6 pazar tezgâhı; 9 araba; sokak eşyası; 15 NPC; tank.
+- İlk atış: mermi yalnız binalara çarpar, büyük patlama (6 m) + BELEDİYE `cok()`; 2×2 panellik bloklar alttan yukarı sırayla düşer (parça bütçesine takılmaz), döşeme/çatı/korniş/tabelalar düşer, 3 toz bulutu, manşet. Ölçüm: ilk atışta ₺1.874.000 hasar, 1 çöküş.
+- Cephe: pencere çerçevesi + denizlik (tek MultiMesh), opak cam (örnek başına ton: perde/gölge), tabela panosu saçak önünde.
+- Doku içe aktarma: mipmap açık, `_nor_` dosyaları normal map; `.import` dosyaları depoda (.gitignore istisnası).
+- main.gd: "meydan" modülü; meydan seçiliyse menüsüz doğrudan tur. project.godot: `module="meydan"`, renderer mobile + `fallback_to_opengl3=true`.
+- build-apk.sh: varsayılan APK `prototip-meydan.apk` (Mobile); Kural Dışı 3D artık `--sokak` ile.
+- Testler: `tests/test_meydan.gd` (süre, özet, para biçimi, manşet biçimi) → 531 doğrulama, 0 hata.
+- Görsel kapı: `tests/shot_meydan.gd -- <klasör> kapi` → 1-once, 2-an-1, 3-an-2, 4-sonra (1 ve 4 aynı açı).
+- Dürüst notlar:
+  - Konteynerdeki yazılım Vulkan'ı (lavapipe) Mobile renderer'da güneş ışığını tamamen düşürüyor (sis/glow/ayar/tonemap/yansıma birlikte kapatılınca geliyor; en küçük Mobile sahnede doğru). Bu sürücü kusuru; görsel kapı görüntüleri aynı sahneyle Forward+ ile alındı. Telefonda Mobile çalışır; S25+'ta ışık ve FPS gerçek cihazda doğrulanmalı.
+  - LightmapGI uygulanmadı: pişmiş gölgeler yıkımdan sonra havada kalır, MultiMesh paneller pişirilemez, pişirme editör + GPU ister. Yerine gerçek zamanlı gölgeli güneş + gökyüzü ambiyansı.
+  - APK araç zinciri: dl.google.com bu ortamda kapalı (Android SDK platform/build-tools inmiyor); gradle derlemesi için SDK gerekli. Onaydan sonra APK için ya ağ kuralına dl.google.com eklenmeli ya da APK SDK'lı bir makinede `ARM64_ONLY=1 scripts/build-apk.sh` ile üretilmeli.
 
 ### DURAKLATILDI (2026-12-03, kullanıcı: "şimdilik nerede kaldığını not et toparla, ben diyene kadar devam etme")
 Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.
@@ -272,3 +429,33 @@ Zincir hatırlatıcı silindi; kullanıcı "devam" demeden iş sürmeyecek.
 4. Doku içe aktarma: `assets/cc0/tex/**/*.jpg.import` → mipmaps açık, `*_nor_gl_*` için compress/normal_map=1.
 5. LightmapGI pişirme denemesi (editör + lavapipe; başarısızsa dürüstçe bildir).
 6. Görsel kapı: `tests/shot_meydan.gd` ile 1080×2340'ta 4 görüntü (aynı açıdan önce/sonra ×2 + yıkım anı ×2) → gönder → DUR. "görsel onay" gelmeden APK yok.
+
+
+## YIKIM İHALESİ: KÂR-ZARAR (yeni çekirdek, 2026-12-23)
+Ekrem "en az 8, tercihen 9" dedi, seçimi bana bıraktı. Araştırma (Teardown tasarım notları, Smash Hit, Poly Bridge, Angry Birds seviye tasarımı, Wordle) sonucu A'nın geliştirilmiş hâli seçildi. Dürüst tahmin: yıkım 9, tekrar 9, denge 8,5, özgünlük 8,5, arayüz 8, görsel 7, teknik 7; genel ≈ 8,7.
+- Aşama 1 · Ekonomi (1.5.19): `modules/meydan/meydan_ihale.gd` (8 ihale, hesap, yıldız, kilit, makbuz kartı; saf işlevler, testli). Modülde İHALE/ŞANTİYE modu, canlı kâr, ceza (korunan bina hasar oranı × ₺4M + çökerse ₺2,5M; diğer binalar × ₺1,5M; ihale dışı yapı ₺900 bin; yaralı vatandaş ₺120 bin), hedef bitince 3 sn sonra tur sonu. `tests/kontrol_ihale.gd`: dikkatli bot 8 ihalenin hepsinde 3 yıldız (2–4 mermi, cezasız); durmadan üst katlara ateş eden bot 1 yıldız, kâr üçte birine düşüyor.
+- Aşama 2 · Taşıyıcı kolon ve çöküş yönü (1.5.20): `MeydanBina.kolonlar`, `kolon_karari` (testli), `cok(sessiz, yon)`, `MeydanModule.enkaz_komsuya` (etki yarıçapı devrilenin katıyla: 2,5 + 0,7 × kat). Bot stratejileri: iyi (ortadan), usta (hedefi hedefe devir, iki yanı korunuyorsa ortadan), devir (korunana devir → ceza beklenir), savurgan. Usta bot 8 ihalenin 7'sinde 3 yıldız; iki yanı korunan 12 sütunlu binada köşe kolonu komşuyu da vurduğu için doğru çözüm ortadan indirmek. Kesilen kapsam: mermi türleri ve ayrı keşif görünümü yok (kolonlar kırmızı bantla zaten görünüyor).
+- Aşama 3a · Günün İhalesi (1.5.21): `MeydanIhale.gunluk(gun)` üç kalıp (tek hedef + korunan komşu; yan yana iki hedef; iki hedef arasında korunan), eşikler tahmini en az mermiden; önü üst geçitle kapalı OTOPARK ve DOKUMACI hedef olmaz. Seri ve günün rekoru kayıtlı, sonuç panoya kopyalanır. 12 gün denendi: dikkatli ya da usta bot 11 günde en az 2 yıldız; kalan günde (iki hedef korunanın iki yanında) doğru çözüm ikisini de ortadan indirmek.
+- Aşama 3b · Kurallı ihaleler (1.5.22): 9–12 (kalabalık + yaralı ×3, mermi sınırı 4, 35 sn, üç hedef + 9 mermi). Yeni mekân yerine kural: aynı iki mekânda farklı karar. Usta bot dördünde de 3 yıldız; savurgan bot mermi sınırlı ihalede hedefi bitiremiyor (0 yıldız).
+- Aşama 4 · Taşeron Sezonu (1.5.25): `sezon_yeni`, `sezon_ihalesi` (günlük üreticiden, maddelerle değiştirilmiş), `madde_secenekleri` (sezon ve tura göre sabit), `sezon_sonu` (devam/batti/bitti). Kartta üç madde düğmesi. Bilinen boşluk: sezon ihalesi YENİDEN KUR ile ya da uygulama kapatılarak yeniden denenebilir.
+- 1.5.23: bağımsız inceleme bulguları (domino yönü, şantiye süresi, seri, son saniye çöküşü, sıfırlama). 1.5.24: İHALE TAMAM mührü.
+- Aşama 4 (isteğe bağlı) · Taşeron Sezonu.
+
+### Denge ölçümü (2026-12-25)
+`tests/kontrol_ihale.gd -- <ihale> <strateji>+` gerçekçi kip: tank ışınlanmaz, joystick hesabıyla sürülür (takılınca yana kaçar), her atıştan önce 0,75 sn nişan. Stratejiler: usta, iyi, merkez (dikine indirme), savurgan.
+- Kampanya (usta+): 1–9, 11, 12 üç yıldız; 10 iki yıldız (bot düz sürüp çarşıdaki saat kulesine çarpıyor, ₺900 bin yapı cezası). Süreler 8–19 sn; ihale 11'de 15 sn (insan için 40 sn verildi).
+- Savurgan+: 0–1 yıldız, kâr çoğunlukla üçte birin altında ya da eksi.
+- Günün İhalesi (20 gün, usta+ ve merkez+ içinden iyisi): hepsi en az 2 yıldız, 14'ü 3 yıldız. Önceden 3 gün (PALAS hedef, ECZANE korunan) iki bot için de 1 yıldızdı; neden 8 sütunlu binanın orta kolonunun sağa kaymasıydı (kolonlar [0,4,7]).
+- Düzeltmeler: simetrik kolonlar, zemin sırası %35 altına inince yönsüz (dikine) çöküş kolon kararından önce, ihale 2 ve 6 eşikleri, ihale 11 süresi.
+
+### Dürüst yeniden puan (2026-12-26, telefonda denenmedi)
+| Yön | 23 Ara | Şimdi | Dayanak |
+|---|---|---|---|
+| Görsel | 5,5 | 7 | cephe ritmi, cumba, üç çatı biçimi, kolon bantları, mühür; ışık ve gök aynı. Telefonda doğrulanmadı |
+| Yıkım hissi | 6,5 | 8,5 | yönlü çöküş, domino, kolon çatırtısı, sarsıntı ve titreşim |
+| Denge | 4 | 8 | gerçekçi bot: usta 11/12 ihalede 3 yıldız, savurgan 0–1; günlük 20/20 en az 2 yıldız |
+| Tekrar oynatma | 5 | 8,5 | 12 ihale, Günün İhalesi + seri, Taşeron Sezonu |
+| Arayüz | 7 | 7,5 | canlı kâr, makbuz, renkli nişan halkası, etki alanı; HUD yazıları küçük (14 px) |
+| Teknik | 6 | 7,5 | 1.094 doğrulama, 14 kontrol, çizim yükü hedef altında; gerçek cihaz ölçümü yok |
+| Özgünlük | 6,5 | 8,5 | ihale/hakediş hicvi, lira ekonomisi, Türk meydanı |
+Genel ≈ 8. En zayıf iki yön görsel ve arayüz; ikisinin de kesin değeri telefonda görülecek.

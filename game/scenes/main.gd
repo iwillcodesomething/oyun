@@ -2,6 +2,7 @@ extends Node
 ## Sprint 0 ana sahnesi: menü → tur → tur sonu. Oyun fikri değildir; altyapı test kabuğudur.
 
 const MODULES := {
+	"meydan": "Meydan · yıkım çekirdeği",
 	"sokak": "Kural Dışı 3D · his prototipi",
 	"kural": "Kural Dışı · his prototipi",
 	"climb": "Aday 1 · Tırmanış",
@@ -78,6 +79,10 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.visible = bool(Save.setting("debug_overlay", false))
 	_refresh_menu()
+	if module_id == "meydan":
+		# Emir #2: oyun menüsüz, doğrudan meydanda açılır (ilk dokunuş = ilk atış).
+		_start("free")
+		return
 	_show_meta()
 	var off: Dictionary = Meta.last_offline
 	if int(off.get("seconds", 0)) >= 60:
@@ -160,6 +165,7 @@ func _make_module(id: String) -> RoundModule:
 		"orbit": return OrbitModule.new()
 		"kural": return KuralModule.new()
 		"sokak": return SokakModule.new()
+		"meydan": return MeydanModule.new()
 		_: return ClimbModule.new()
 
 
@@ -209,6 +215,10 @@ func _on_round_finished(result: Dictionary) -> void:
 		Meta.mark_celebrated()
 	Analytics.round_played(mode == "daily")
 	_last_result = result; _last_rec = rec; _last_near = near
+	if current_module and current_module.has_method("tur_sonu_goster"):
+		# Meydan (V2): kendi gazete kartı, tek dokunuşla yeni tur; genel tur sonu ekranı açılmaz.
+		current_module.tur_sonu_goster(result, rec, func(): _start(mode))
+		return
 	var title := "Günün turu · #%d" % DailySeed.challenge_number(DailySeed.today_index()) if mode == "daily" else "Serbest tur"
 	end_screen.show_result(result, rec, near, title, meta_res)
 	if daily_voided:
@@ -270,6 +280,12 @@ func _show_meta() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if module_id == "meydan":
+			# Meydan'da geri tuşu turu silmez, eski prototip ekranlarını açmaz: MENÜ aç/kapat.
+			# Uygulamadan çıkış MENÜ'deki OYUNDAN ÇIK ile (ya da ana ekran hareketiyle) olur.
+			if current_module and current_module.has_method("geri"):
+				current_module.geri()
+			return
 		if meta_screen.visible:
 			get_tree().quit()
 		else:
