@@ -80,6 +80,8 @@ var hedef := ""
 var hedef_yikildi := false
 var cokenler: Array = []          # bu turda çöken binaların adları (sırayla)
 var tur_bitti := false
+var _karar_bekliyor := false   # sezon kartı (madde seçimi ya da batış) açık: tur süresi akmaz
+var _bekleyen_manset := ""      # yeniden kurulunca açılış manşetinden önce gösterilecek satır
 ## Yıkım İhalesi (ana mod) ya da Şantiye (serbest yıkım, eski oyun). Testler mod_zorla ile seçer.
 var mod_zorla := ""
 static var test_mod := ""
@@ -253,7 +255,7 @@ func _exit_tree() -> void:
 
 
 func duraklatildi() -> bool:
-	return hud != null and hud.menu_acik and not tur_bitti
+	return hud != null and ((hud.menu_acik and not tur_bitti) or _karar_bekliyor)
 
 
 ## Android geri tuşu/hareketi: oyunda MENÜ açılır, menü açıkken kapanır; tur sonu kartı açıkken
@@ -2279,11 +2281,27 @@ func yeniden_kur() -> void:
 		_ihale_guncelle()
 		var sz := sezon.duplicate(true)
 		sz["kasa"] = int(sz["kasa"]) - int(ihale_hesap.get("mermi", 0)) - int(ihale_hesap.get("ceza", 0))
+		var harcanan := int(ihale_hesap.get("mermi", 0)) + int(ihale_hesap.get("ceza", 0))
 		if int(sz["kasa"]) < 0:
+			# Şirket batar: oyuncu bunu görmeli, yeni sezon ancak kartta onaylayınca başlar.
 			sz["aktif"] = false
+			_save_set(MeydanIhale.K_SEZON, sz)
+			sezon = sz
+			tur_bitti = true
+			_karar_bekliyor = true
+			if tank:
+				tank.hedef_yon = Vector3.ZERO
+			if hud:
+				hud.kart_ac({"gazete": "TAŞERON SEZONU · İHALE %d/%d" % [int(sz["tur"]), MeydanIhale.SEZON_TUR],
+					"baslik": "ŞİRKET BATTI", "etiket": "KASA", "hasar": MeydanIhale.para_isaretli(int(sz["kasa"])),
+					"alt": "Yeniden kurmak ₺%s kasadan düştü" % MeydanHud.para(harcanan), "ilerleme": "Sezon bitti",
+					"dipnot": "Yeni sezon ₺%s sermayeyle başlar" % MeydanHud.para(MeydanIhale.SEZON_SERMAYE),
+					"birinci": "YENİ SEZON", "ihale": true}, func():
+						_karar_bekliyor = false
+						yeniden_kur())
+			return
 		_save_set(MeydanIhale.K_SEZON, sz)
-		if hud:
-			hud.manset("YENİDEN KURULDU · Harcanan ₺%s kasadan düştü" % MeydanHud.para(int(ihale_hesap.get("mermi", 0)) + int(ihale_hesap.get("ceza", 0))))
+		_bekleyen_manset = "YENİDEN KURULDU · Harcanan ₺%s kasadan düştü · Kasa %s" % [MeydanHud.para(harcanan), MeydanIhale.para_isaretli(int(sz["kasa"]))]
 	puan = 0
 	atis_sayisi = 0
 	cokus_sayisi = 0
@@ -2565,12 +2583,25 @@ func _ihale_kur() -> void:
 		_kolon_isaretleri(String(ad))
 	_ihale_guncelle()
 	var metin := "%s · %s yıkılacak, %s korunacak" % [("İHALE %d · %s" % [int(ihale["no"]), ihale["ad"]]) if int(ihale["no"]) > 0 else (String(ihale["ad"]).to_upper() + (" · KASA %s" % MeydanIhale.para_isaretli(int(sezon.get("kasa", 0))) if int(ihale["no"]) == -1 else "")), ", ".join(PackedStringArray(ihale["hedef"])), ", ".join(PackedStringArray(ihale["korunan"]))]
+	var satirlar: Array[String] = [metin, "%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [String(ihale["not"]).to_upper(), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]]
+	if _bekleyen_manset != "":
+		satirlar.push_front(_bekleyen_manset)   # kasadan düşen tutar açılış manşetinin altında kalmasın
+		_bekleyen_manset = ""
 	if hud:
-		hud.manset(metin)
+		hud.manset(satirlar[0])
 	if is_inside_tree():
-		get_tree().create_timer(4.0, false).timeout.connect(func():
-			if hud and not tur_bitti and ihale_mi():
-				hud.manset("%s · Hakediş ₺%s · Mermi tanesi ₺%s" % [String(ihale["not"]).to_upper(), MeydanHud.para(int(ihale["odeme"])), MeydanHud.para(int(ihale["mermi"]))]))
+		for i in range(1, satirlar.size()):
+			var satir := satirlar[i]
+			get_tree().create_timer(4.0 * i, false).timeout.connect(func():
+				if hud and not tur_bitti and ihale_mi():
+					hud.manset(satir))
+	if int(ihale["no"]) == -1 and bool(sezon.get("secim_bekliyor", false)):
+		# Uygulama madde kartı açıkken kapanmıştı: önceki ihalenin sonucu kasada, aynı seçim bir kez daha sunulur.
+		_karar_bekliyor = true
+		_sezon_secim_ac(sezon, {"gazete": "TAŞERON SEZONU · İHALE %d/%d" % [int(sezon["tur"]), MeydanIhale.SEZON_TUR],
+			"baslik": "SONUÇ KASADA", "etiket": "KASA", "hasar": MeydanIhale.para_isaretli(int(sezon["kasa"])),
+			"alt": "İhale %d kapandı, kârı kasaya yazıldı" % int(sezon["tur"])}, func():
+				yeniden_kur())
 
 
 func _ihale_bina(ad: String) -> Node3D:
@@ -2811,20 +2842,30 @@ func _sezon_kart(yeni_tur: Callable, il: Dictionary, y: int) -> void:
 			if hud:
 				hud.kart_ac(icerik, yeni_tur)
 		_:
-			icerik["ilerleme"] = "Kasa %s · Sıradaki ihale için bir madde seç" % MeydanIhale.para_isaretli(int(sz["kasa"]))
-			var secenekler: Array = []
-			var idler := MeydanIhale.madde_secenekleri(sz)
-			for k in idler:
-				secenekler.append(MeydanIhale.MADDELER[k])
-			icerik["secenekler"] = secenekler
-			icerik["dipnot"] = "Seçtiğin madde sezon boyunca geçerli"
-			if hud:
-				hud.kart_ac(icerik, Callable(), Callable(), func(i: int):
-					var yeni: Dictionary = sz.duplicate(true)
-					(yeni["maddeler"] as Array).append(idler[i])
-					yeni["tur"] = int(yeni["tur"]) + 1
-					_save_set(MeydanIhale.K_SEZON, yeni)
-					yeni_tur.call())
+			# Sonuç kart açılırken kaydedilir: uygulama kapanırsa kasa kaybolmaz, seçim açılışta bir kez daha sunulur.
+			sz["secim_bekliyor"] = true
+			_save_set(MeydanIhale.K_SEZON, sz)
+			_sezon_secim_ac(sz, icerik, yeni_tur)
+
+
+## Sezon madde kartı: seçilince madde eklenir, tur ilerler, sıradaki ihale başlar.
+func _sezon_secim_ac(sz: Dictionary, icerik: Dictionary, yeni_tur: Callable) -> void:
+	icerik["ilerleme"] = "Kasa %s · Sıradaki ihale için bir madde seç" % MeydanIhale.para_isaretli(int(sz["kasa"]))
+	var secenekler: Array = []
+	var idler := MeydanIhale.madde_secenekleri(sz)
+	for k in idler:
+		secenekler.append(MeydanIhale.MADDELER[k])
+	icerik["secenekler"] = secenekler
+	icerik["dipnot"] = "Seçtiğin madde sezon boyunca geçerli"
+	if hud:
+		hud.kart_ac(icerik, Callable(), Callable(), func(i: int):
+			var yeni: Dictionary = sz.duplicate(true)
+			yeni.erase("secim_bekliyor")
+			(yeni["maddeler"] as Array).append(idler[i])
+			yeni["tur"] = int(yeni["tur"]) + 1
+			_save_set(MeydanIhale.K_SEZON, yeni)
+			_karar_bekliyor = false
+			yeni_tur.call())
 
 
 ## Menü: açık ihaleler, Günün İhalesi (0) ve Taşeron Sezonu (-1) arasında sıradakine geçer.
