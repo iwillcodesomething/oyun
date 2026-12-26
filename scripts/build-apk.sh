@@ -17,7 +17,13 @@ export ANDROID_HOME="$SDK"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
 mkdir -p "$ROOT/build"
 
-"$ROOT/scripts/test.sh" | tail -3
+# Test çıktısı dosyaya yazılır; başarısızsa hangi denetimin tutmadığı derleme günlüğünde görünür.
+TL="$ROOT/build/test-cikti.txt"
+if ! "$ROOT/scripts/test.sh" > "$TL" 2>&1; then
+	grep -E "BAŞARISIZ|Sonuç|^İHALE|SCRIPT ERROR" "$TL" | cut -c1-220
+	exit 1
+fi
+tail -3 "$TL"
 "$ROOT/scripts/sim-economy.sh" | tail -1
 [ -f "$ROOT/game/addons/prototip-notify.aar" ] || "$ROOT/scripts/build-notify-aar.sh"
 
