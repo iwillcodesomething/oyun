@@ -1,0 +1,107 @@
+# Meydan prototipinin ARM64 debug APK'sını GitHub sunucularında derler (görsel onaydan sonra, 2026-12-14).
+# Oyunun kendisi dış servise bağlanmaz; bu dosya yalnızca derleme içindir.
+# Çıktı: Actions sekmesinde "prototip-meydan-apk" eki (içinde prototip-meydan.apk).
+name: APK
+
+on:
+  push:
+    branches: [claude/oyun-roadmap]
+    # v* etiketi (ör. v1.0.1) kalıcı anahtarla imzalı sürüm (release) derlemesi yapar; sırlar yoksa derleme reddedilir.
+    tags: ["v*"]
+    paths:
+      - "game/**"
+      - "scripts/build-apk.sh"
+      - ".github/workflows/apk.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VER: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null
+          "$SDKM" "platform-tools" "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Godot ve dışa aktarma şablonları
+        run: |
+          mkdir -p ../godot && cd ../godot
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VER}-stable"
+          curl -sSfL -o godot.zip "$base/Godot_v${GODOT_VER}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          curl -sSfL -o tpl.tpz "$base/Godot_v${GODOT_VER}-stable_export_templates.tpz"
+          unzip -q tpl.tpz && rm tpl.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          mv templates ~/.local/share/godot/export_templates/${GODOT_VER}.stable
+          ls -la
+
+      - name: Hata ayıklama anahtarı ve Godot ayarları
+        run: |
+          mkdir -p ~/.local/share/godot/keystores ~/.config/godot
+          # Sabit test anahtarı (depoda, herkese açık): her test APK'sı öncekinin üstüne kurulabilir.
+          cp scripts/imza/test-hata-ayiklama.keystore ~/.local/share/godot/keystores/debug.keystore
+          cat > ~/.config/godot/editor_settings-4.7.tres <<TRES
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.local/share/godot/keystores/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          TRES
+          sed -i 's/^          //' ~/.config/godot/editor_settings-4.7.tres
+          cat ~/.config/godot/editor_settings-4.7.tres
+
+      - name: APK
+        env:
+          ARM64_ONLY: "1"
+          MEYDAN_SURUM: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.6.0-rc1' }}
+          MEYDAN_KOD: ${{ github.run_number }}
+          # Kalıcı sürüm anahtarı depo sırlarında varsa sürüm (release) derlemesi, yoksa hata ayıklama derlemesi.
+          SURUM_ANAHTAR_B64: ${{ secrets.MEYDAN_SURUM_ANAHTAR_B64 }}
+          SURUM_ANAHTAR_PAROLA: ${{ secrets.MEYDAN_SURUM_ANAHTAR_PAROLA }}
+        run: |
+          export GODOT_PATH="$(cd ../godot && pwd)/Godot_v${GODOT_VER}-stable_linux.x86_64"
+          export MEYDAN_SURUM="${MEYDAN_SURUM#v}"
+          case "$GITHUB_REF" in refs/tags/v*)
+            if [ -z "$SURUM_ANAHTAR_B64" ] || [ -z "$SURUM_ANAHTAR_PAROLA" ]; then
+              echo "::error::Sürüm etiketi ($GITHUB_REF_NAME) kalıcı sürüm anahtarı olmadan derlenmez. Depo sırları gerekli: MEYDAN_SURUM_ANAHTAR_B64, MEYDAN_SURUM_ANAHTAR_PAROLA (bkz. docs/SURUM-ANAHTARI.md)."
+              exit 1
+            fi;;
+          esac
+          if [ -n "$SURUM_ANAHTAR_B64" ] && [ -n "$SURUM_ANAHTAR_PAROLA" ]; then
+            echo "$SURUM_ANAHTAR_B64" | base64 -d > "$RUNNER_TEMP/meydan-surum.keystore"
+            export SURUM_IMZA=1
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/meydan-surum.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="meydan"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$SURUM_ANAHTAR_PAROLA"
+            echo "Sürüm derlemesi (kalıcı anahtar)"
+          else
+            echo "Hata ayıklama derlemesi (sürüm anahtarı yok)"
+          fi
+          bash scripts/build-apk.sh
+          rm -f "$RUNNER_TEMP/meydan-surum.keystore"
+          ls -la build/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prototip-meydan-apk
+          path: build/prototip-meydan.apk
+          retention-days: 30
