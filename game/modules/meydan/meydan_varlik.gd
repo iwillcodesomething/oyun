@@ -218,6 +218,8 @@ static func kirma_cati(W: float, D: float, H: float) -> ArrayMesh:
 		for t in tris:
 			# Dışa bakan yüz saat yönünün tersine (Godot ön yüzü): normale göre sırayı düzelt
 			var tn: Vector3 = ((t[1] as Vector3) - (t[0] as Vector3)).cross((t[2] as Vector3) - (t[0] as Vector3))
+			if tn.length() < 1e-5:
+				continue   # kare tabanda sırt noktaya iner: dörtgen yüzün yarısı sıfır alanlı üçgen olur
 			var sira: Array = t if tn.dot(n) < 0.0 else [t[0], t[2], t[1]]
 			for v in sira:
 				st.set_normal(n)

@@ -2263,6 +2263,16 @@ func ses(ad: String, p: Vector3, db := 0.0) -> void:
 
 # --- MENÜ işlevleri ------------------------------------------------------------------------
 func yeniden_kur() -> void:
+	# Sezonda yeniden kurmak bedava deneme olmasın: atılan mermi ve yazılan ceza kasadan düşer.
+	if ihale_mi() and int(ihale.get("no", 1)) == -1 and atis_sayisi > 0 and not tur_bitti:
+		_ihale_guncelle()
+		var sz := sezon.duplicate(true)
+		sz["kasa"] = int(sz["kasa"]) - int(ihale_hesap.get("mermi", 0)) - int(ihale_hesap.get("ceza", 0))
+		if int(sz["kasa"]) < 0:
+			sz["aktif"] = false
+		_save_set(MeydanIhale.K_SEZON, sz)
+		if hud:
+			hud.manset("YENİDEN KURULDU · Harcanan ₺%s kasadan düştü" % MeydanHud.para(int(ihale_hesap.get("mermi", 0)) + int(ihale_hesap.get("ceza", 0))))
 	puan = 0
 	atis_sayisi = 0
 	cokus_sayisi = 0

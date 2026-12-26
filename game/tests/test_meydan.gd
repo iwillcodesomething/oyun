@@ -376,3 +376,19 @@ func test_sentez_sesler() -> bool:
 		t.ok(tepe > 8000 and tepe <= 32000, "%s sesi duyulur ve kırpılmıyor (tepe %d)" % [ad, tepe])
 	t.ok(MeydanSentez.al("kasa") == MeydanSentez.al("kasa"), "ses bir kez üretilir")
 	return true
+
+
+func test_kirma_cati() -> bool:
+	for boy in [Vector2(12, 9), Vector2(9, 12), Vector2(10, 10)]:
+		var am := MeydanVarlik.kirma_cati(boy.x, boy.y, 2.2)
+		var a: Array = am.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		t.ok(v.size() >= 12, "kırma çatıda en az dört eğimli yüz (%s)" % boy)
+		var kotu := 0
+		for i in range(0, v.size(), 3):
+			# Godot ön yüzü saat yönünde: (b-a)×(c-a) normale ters bakar; normaller yukarı
+			if (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).dot(n[i]) >= 0.0 or n[i].y <= 0.0:
+				kotu += 1
+		t.eq(kotu, 0, "kırma çatı yüzleri dışa ve yukarı bakar (%s)" % boy)
+	return true
