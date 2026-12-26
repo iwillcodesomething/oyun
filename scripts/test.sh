@@ -46,4 +46,7 @@ YO=$(timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tes
 YH=$(echo "$YO" | grep -cE "was freed|freed object|SCRIPT ERROR")
 echo "$YO" | grep -E "YENİDEN KONTROL"
 if [ "$YH" -eq 0 ]; then echo "YENİDEN KONTROL GEÇTİ"; else echo "YENİDEN KONTROL BAŞARISIZ ($YH hata satırı)"; fi
+# Android geri tuşu: tur silinmez, eski prototip ekranları açılmaz, kart açıkken sonuç kaybolmaz.
+timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_geri.gd < /dev/null 2>&1 | grep -E "GERİ KONTROL|SCRIPT ERROR"
+[ "${PIPESTATUS[0]}" -eq 0 ] || KOD=1
 exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 || TS != 0 || YH != 0 ))

@@ -256,6 +256,17 @@ func duraklatildi() -> bool:
 	return hud != null and hud.menu_acik and not tur_bitti
 
 
+## Android geri tuşu/hareketi: oyunda MENÜ açılır, menü açıkken kapanır; tur sonu kartı açıkken
+## hiçbir şey olmaz (sonuç ve ilerleme kaybolmaz).
+func geri() -> void:
+	if hud == null or hud.kart_acik:
+		return
+	if hud.menu_acik:
+		hud.menu_kapat()
+	else:
+		hud.menu_ac()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if hud != null and not tur_bitti and not hud.kart_acik:

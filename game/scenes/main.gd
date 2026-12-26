@@ -280,6 +280,12 @@ func _show_meta() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if module_id == "meydan":
+			# Meydan'da geri tuşu turu silmez, eski prototip ekranlarını açmaz: MENÜ aç/kapat.
+			# Uygulamadan çıkış MENÜ'deki OYUNDAN ÇIK ile (ya da ana ekran hareketiyle) olur.
+			if current_module and current_module.has_method("geri"):
+				current_module.geri()
+			return
 		if meta_screen.visible:
 			get_tree().quit()
 		else:

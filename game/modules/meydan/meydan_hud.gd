@@ -47,6 +47,11 @@ func menu_ac() -> void:
 	girdiyi_sifirla()
 
 
+func menu_kapat() -> void:
+	menu_acik = false
+	_sifir_onay = false
+
+
 func kart_ac(icerik: Dictionary, yeni_tur: Callable, sonraki := Callable(), secim := Callable()) -> void:
 	girdiyi_sifirla()
 	_sifir_onay = false
@@ -481,6 +486,5 @@ func _menu(vs: Vector2) -> void:
 	y += 74
 	_yazi(F_BODY, "FPS %d · %s" % [Engine.get_frames_per_second(), mod.renderer_adi()], Vector2(vs.x / 2, y + 18), 19, Color(MUREKKEP, 0.7))
 	y += 40
-	_dugme(Rect2(r.position.x + 20, y, bw, 58), "KAPAT", false, func():
-		menu_acik = false
-		_sifir_onay = false)
+	_dugme(Rect2(r.position.x + 20, y, yari, 58), "KAPAT", true, menu_kapat)
+	_dugme(Rect2(r.position.x + 32 + yari, y, yari, 58), "OYUNDAN ÇIK", false, func(): mod.get_tree().quit())
