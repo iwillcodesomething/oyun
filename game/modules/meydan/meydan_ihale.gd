@@ -10,6 +10,11 @@ const KOMSU_DEGER := 1500000        # ihale dışı binaya verilen zarar (oranla
 const YAPI_CEZA := 900000           # ihale dışı yapı (su kulesi, üst geçit, saat kulesi) yıkılırsa
 const YARALI_CEZA := 120000         # yere düşen her vatandaş
 ## İhalenin kuralı (yoksa varsayılan).
+## Türkçe büyük harf: String.to_upper() "i"yi "I" yapar ("OTELIN"); önce i→İ, ı→I.
+static func ust(s: String) -> String:
+	return s.replace("i", "İ").replace("ı", "I").to_upper()
+
+
 static func kural(ih: Dictionary, ad: String, varsayilan: Variant) -> Variant:
 	return (ih.get("kural", {}) as Dictionary).get(ad, varsayilan)
 

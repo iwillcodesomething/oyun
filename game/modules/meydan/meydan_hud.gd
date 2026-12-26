@@ -452,7 +452,7 @@ func _menu(vs: Vector2) -> void:
 	y += 70
 	_dugme(Rect2(r.position.x + 20, y, bw, 58), "GRAFİK: " + ("DÜŞÜK" if mod.dusuk_grafik else "YÜKSEK"), false, func(): mod.grafik_ayarla(not mod.dusuk_grafik))
 	y += 70
-	_dugme(Rect2(r.position.x + 20, y, bw, 58), "SARSINTI · FLAŞ: " + ("AÇIK" if mod.his_acik else "KAPALI"), false, func(): mod.his_acik = not mod.his_acik)
+	_dugme(Rect2(r.position.x + 20, y, bw, 58), "SARSINTI · FLAŞ: " + ("AÇIK" if mod.his_acik else "KAPALI"), false, func(): mod.his_ayarla(not mod.his_acik))
 	y += 70
 	var yari := (bw - 12) / 2.0
 	_dugme(Rect2(r.position.x + 20, y, yari, 58), "SES: " + MeydanModule.SES_ADI[mod.ses_duzeyi], false, func(): mod.ses_ayarla(mod.ses_duzeyi - 1))
