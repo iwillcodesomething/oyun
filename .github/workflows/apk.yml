@@ -100,7 +100,7 @@ jobs:
             fi;;
           esac
           if [ -n "$SURUM_ANAHTAR_B64" ] && [ -n "$SURUM_ANAHTAR_PAROLA" ]; then
-            echo "$SURUM_ANAHTAR_B64" | base64 -d > "$RUNNER_TEMP/meydan-surum.keystore"
+            printf '%s' "$SURUM_ANAHTAR_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/meydan-surum.keystore"
             export SURUM_IMZA=1
             export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/meydan-surum.keystore"
             export GODOT_ANDROID_KEYSTORE_RELEASE_USER="meydan"
