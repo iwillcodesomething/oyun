@@ -67,4 +67,11 @@ for K in ayar:AYAR manset:MANŞET acilis:AÇILIŞ liste:LİSTE rekor:REKOR; do
 	timeout 300 "$G" --headless --path "$DIR" --fixed-fps 60 --script res://tests/kontrol_${K%%:*}.gd < /dev/null 2>&1 | grep -E "${K#*:} KONTROL|SCRIPT ERROR"
 	[ "${PIPESTATUS[0]}" -eq 0 ] || KOD=1
 done
+# Sürüm anahtarı denetimi: atılacak geçici anahtarlarla (doğru/yanlış/Türkçe harfli parola, bozuk base64, yanlış takma ad).
+if command -v keytool > /dev/null && command -v openssl > /dev/null; then
+	bash "$(dirname "$0")/imza/anahtar-denetle-sina.sh" 2>&1 | grep -E "İMZA KONTROL|BAŞARISIZ"
+	[ "${PIPESTATUS[0]}" -eq 0 ] || KOD=1
+else
+	echo "İMZA KONTROL atlandı (keytool ya da openssl yok)"
+fi
 exit $(( KOD != 0 || TK != 0 || TR != 0 || TY != 0 || TC != 0 || TD != 0 || TS != 0 || YH != 0 ))
