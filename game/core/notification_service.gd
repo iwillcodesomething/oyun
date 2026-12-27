@@ -9,7 +9,14 @@ const SCHEDULER := "org.prototip.notify.NotifyScheduler"
 
 
 static func available() -> bool:
-	return OS.get_name() == "Android" and Engine.has_singleton("AndroidRuntime")
+	return modul_bildirim_kullanir(String(ProjectSettings.get_setting("prototip/module", ""))) \
+		and OS.get_name() == "Android" and Engine.has_singleton("AndroidRuntime")
+
+
+## Meydan bildirim göndermez: paketinde bildirim kütüphanesi (aar) ve izni yoktur, sınıf da çağrılmaz
+## (arka plana geçişte apply() hiçbir şey yapmaz, izin durumu "not_needed").
+static func modul_bildirim_kullanir(modul: String) -> bool:
+	return modul != "meydan"
 
 
 ## İzin durumu: "granted", "denied", "not_needed" (Android 12 ve altı / masaüstü)

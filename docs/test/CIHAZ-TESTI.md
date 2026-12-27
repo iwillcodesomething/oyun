@@ -6,7 +6,7 @@ Ekran kaydı (Hızlı Ayarlar → Ekran kaydedici) en hızlı geri bildirimdir.
 ## A · Kurulum ve açılış
 1. APK kuruluyor; simge kırmızı bantlı Meydan simgesi, adı "Meydan".
 2. Uygulama 5 saniyeden kısa sürede doğrudan meydanda açılıyor (menü yok).
-3. Bildirim izni sorulursa reddedebilirsin; oyun yine çalışır. (İnternet izni yok: oyun ağ kullanmaz.)
+3. Kurulumda ve oyunda hiçbir izin sorulmuyor (bildirim ve internet izni yok; yalnız titreşim). Ayarlar → Uygulamalar → Meydan → İzinler: listede izin görünmüyor.
 4. Telefonu yan çevirince ekran dikey kalıyor; durum çubuğu ve gezinme çubuğu gizli.
 
 ## B · Kontroller
