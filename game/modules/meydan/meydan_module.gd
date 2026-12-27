@@ -2234,7 +2234,10 @@ func ilerleme_sifirla() -> void:
 	_save_set(MeydanIhale.K_GUNLUK, {})   # Günün İhalesi kaydı ve seri de ilerlemedir (gizlilik notu böyle yazar)
 	_save_set(MeydanIhale.K_SERI, {})
 	if ihale_mi() and int(ihale.get("no", 1)) != 1:
-		yeniden_kur()   # açık ihale artık kilitli: tur ilk ihaleden yeniden başlar
+		# Açık ihale artık kilitli: tur ilk ihaleden yeniden başlar. Silinen sezondan harcama düşülmez
+		# (yoksa eski sezon kayda geri yazılır ya da batış kartı açılır).
+		sezon = {}
+		yeniden_kur(false)
 	if tank:
 		MeydanTankModel.boya_uygula(tank.govde, "HAKİ")
 	if hud:
@@ -2292,9 +2295,10 @@ func ses(ad: String, p: Vector3, db := 0.0) -> void:
 
 
 # --- MENÜ işlevleri ------------------------------------------------------------------------
-func yeniden_kur() -> void:
+## harca: sezonda atılan mermi ve yazılan ceza kasadan düşsün mü (İLERLEMEYİ SIFIRLA'da düşmez: sezon silinir).
+func yeniden_kur(harca := true) -> void:
 	# Sezonda yeniden kurmak bedava deneme olmasın: atılan mermi ve yazılan ceza kasadan düşer.
-	if ihale_mi() and int(ihale.get("no", 1)) == -1 and atis_sayisi > 0 and not tur_bitti:
+	if harca and ihale_mi() and int(ihale.get("no", 1)) == -1 and atis_sayisi > 0 and not tur_bitti:
 		_ihale_guncelle()
 		var sz := sezon.duplicate(true)
 		sz["kasa"] = int(sz["kasa"]) - int(ihale_hesap.get("mermi", 0)) - int(ihale_hesap.get("ceza", 0))
@@ -2312,10 +2316,13 @@ func yeniden_kur() -> void:
 				hud.kart_ac({"gazete": "TAŞERON SEZONU · İHALE %d/%d" % [int(sz["tur"]), MeydanIhale.SEZON_TUR],
 					"baslik": "ŞİRKET BATTI", "etiket": "KASA", "hasar": MeydanIhale.para_isaretli(int(sz["kasa"])),
 					"alt": "Yeniden kurmak ₺%s kasadan düştü" % MeydanHud.para(harcanan), "ilerleme": "Sezon bitti",
-					"dipnot": "Yeni sezon ₺%s sermayeyle başlar" % MeydanHud.para(MeydanIhale.SEZON_SERMAYE),
-					"birinci": "YENİ SEZON", "ihale": true}, func():
+					"dipnot": _batis_dipnotu(),
+					"birinci": _batis_dugmesi(), "ihale": true}, func():
+						var eski_mod := oyun_modu
 						_karar_bekliyor = false
-						yeniden_kur())
+						yeniden_kur()
+						if hud and oyun_modu != eski_mod:
+							hud.manset(mod_manseti()))
 			return
 		_save_set(MeydanIhale.K_SEZON, sz)
 		_bekleyen_manset = "YENİDEN KURULDU · Harcanan ₺%s kasadan düştü · Kasa %s" % [MeydanHud.para(harcanan), MeydanIhale.para_isaretli(int(sz["kasa"]))]
@@ -2996,8 +3003,39 @@ func mod_degistir() -> void:
 	_save_set(MeydanIhale.K_MOD, "santiye" if ihale_mi() else "ihale")
 	mod_zorla = ""
 	yeniden_kur()
-	if hud:
-		hud.manset("ŞANTİYE · Serbest yıkım, para hesabı yok" if not ihale_mi() else "İHALE · Belediye ihaleleri, kâr ve yıldız")
+	# Sezonda batış kartı açıldıysa mod henüz değişmedi: manşeti kartın düğmesi yazar.
+	if hud and not _karar_bekliyor:
+		hud.manset(mod_manseti())
+
+
+func mod_manseti() -> String:
+	return "ŞANTİYE · Serbest yıkım, para hesabı yok" if not ihale_mi() else "İHALE · Belediye ihaleleri, kâr ve yıldız"
+
+
+## Batış kartından sonra açılacak olan: oyuncu listeden başka ihale ya da MOD seçtiyse o, değilse yeni sezon.
+func _sonraki_secim() -> Dictionary:
+	var md := mod_zorla if mod_zorla != "" else (test_mod if test_mod != "" else String(_save_get(MeydanIhale.K_MOD, "ihale")))
+	var no := ihale_zorla if ihale_zorla != 0 else int(_save_get(MeydanIhale.K_NO, 1))
+	return {"mod": md, "no": no}
+
+
+func _batis_dugmesi() -> String:
+	var s := _sonraki_secim()
+	if String(s["mod"]) != "ihale":
+		return "ŞANTİYE'YE GEÇ"
+	match int(s["no"]):
+		-1: return "YENİ SEZON"
+		0: return "GÜNÜN İHALESİ"
+	return "İHALE %d" % int(s["no"])
+
+
+func _batis_dipnotu() -> String:
+	var s := _sonraki_secim()
+	if String(s["mod"]) == "ihale" and int(s["no"]) == -1:
+		return "Yeni sezon ₺%s sermayeyle başlar" % MeydanHud.para(MeydanIhale.SEZON_SERMAYE)
+	if String(s["mod"]) != "ihale":
+		return "Sezon bitti · Sıradaki: şantiye"
+	return "Sezon bitti · Sıradaki: %s" % ("Günün İhalesi" if int(s["no"]) == 0 else String(MeydanIhale.bul(int(s["no"]))["ad"]))
 
 
 func ihale_adi() -> String:
