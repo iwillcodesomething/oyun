@@ -2,7 +2,7 @@ class_name MeydanInsanGorunum
 extends RefCounted
 ## Yayaların görünüşü: Quaternius UAL manken (CC0) aynı kalır, giysi kodla boyanır. Her köşe, en çok
 ## bağlı olduğu kemiğe ve dinlenme duruşundaki yüksekliğine göre bir bölgeye düşer (yüz/el, saç ya da
-## şapka/başörtüsü, üst giysi, alt giysi, ayakkabı) ve o bölgenin rengini köşe rengi olarak alır.
+## şapka, üst giysi, alt giysi, ayakkabı) ve o bölgenin rengini köşe rengi olarak alır.
 ## Bölgeler kemiğe bağlı olduğu için koşarken ve yere yığılırken renkler yerinde kalır.
 ## Birkaç kişi tipi bir kez kurulur ve paylaşılır: yeni üçgen ya da yeni çizim çağrısı eklenmez,
 ## bütün yayalar tek malzemeyi paylaşır.
@@ -14,7 +14,7 @@ const USTLER := [Color(0.92, 0.92, 0.9), Color(0.78, 0.16, 0.14), Color(0.9, 0.7
 	Color(0.2, 0.5, 0.3), Color(0.15, 0.2, 0.38), Color(0.5, 0.15, 0.2), Color(0.85, 0.45, 0.2), Color(0.55, 0.55, 0.58)]
 const ALTLAR := [Color(0.2, 0.3, 0.5), Color(0.1, 0.1, 0.12), Color(0.62, 0.55, 0.42), Color(0.35, 0.36, 0.38), Color(0.32, 0.22, 0.15)]
 const AYAKKABI := [Color(0.08, 0.07, 0.07), Color(0.9, 0.9, 0.88), Color(0.35, 0.22, 0.12)]
-const ORTULER := [Color(0.6, 0.2, 0.35), Color(0.25, 0.3, 0.55), Color(0.8, 0.75, 0.65), Color(0.15, 0.4, 0.35)]
+const SAPKALAR := [Color(0.6, 0.2, 0.35), Color(0.25, 0.3, 0.55), Color(0.8, 0.75, 0.65), Color(0.15, 0.4, 0.35)]
 
 ## Kemik dizinleri (UAL1_Standard iskeleti): baş, boyun, el ve parmaklar, ön kollar, üst kollar, bacaklar, ayaklar.
 const BAS := 6
@@ -30,11 +30,11 @@ static var _malzeme: StandardMaterial3D
 static var _lodlar := {}         # yüzey → {kenar uzunluğu: dizin dizisi}: içe aktarılan uzak ayrıntı seviyeleri
 
 
-## Kişi no'ya göre giysi tipi: saç biçimi (0 kısa, 1 uzun, 2 şapka, 3 başörtüsü), kol, etek ve renkler.
+## Kişi no'ya göre giysi tipi: saç biçimi (0 kısa, 1 uzun, 2 şapka), kol, etek ve renkler.
 static func tip(no: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7919 * (no + 1)
-	var bas: int = [0, 1, 2, 3, 0, 1, 2, 0, 3, 1][no % 10]
+	var bas: int = [0, 1, 2, 0, 1, 2, 0, 1, 2, 1][no % 10]
 	var ust: Color = USTLER[(no * 4 + r.randi() % 3) % USTLER.size()]
 	return {
 		"ten": TENLER[r.randi() % TENLER.size()],
@@ -42,10 +42,10 @@ static func tip(no: int) -> Dictionary:
 		"ust": ust,
 		"alt": _alt_sec(r, ust),
 		"ayakkabi": AYAKKABI[r.randi() % AYAKKABI.size()],
-		"ortu": ORTULER[r.randi() % ORTULER.size()],
+		"sapka": SAPKALAR[r.randi() % SAPKALAR.size()],
 		"bas": bas,
 		"kisa_kol": r.randf() < 0.4,
-		"etek": bas in [1, 3] and r.randf() < 0.6,
+		"etek": bas == 1 and r.randf() < 0.6,
 	}
 
 
@@ -59,18 +59,16 @@ static func _alt_sec(r: RandomNumberGenerator, ust: Color) -> Color:
 	return ALTLAR[1] if ust.get_luminance() > 0.3 else ALTLAR[2]
 
 
-## Bir köşenin bölgesi: "ten", "sac", "ust", "alt", "ayakkabi" ya da "ortu" (şapka/başörtüsü).
+## Bir köşenin bölgesi: "ten", "sac", "sapka", "ust", "alt" ya da "ayakkabi".
 static func bolge(kemik: int, p: Vector3, t: Dictionary) -> String:
 	var bas := int(t["bas"])
 	if kemik == BAS or kemik == BOYUN:
 		# Baş (dinlenme duruşunda) y 1,55–1,83 m, z −0,11 (arka) … 0,12 (ön).
 		var yuz := p.z > 0.035 and p.y > 1.57 and p.y < 1.75 and absf(p.x) < 0.072
 		match bas:
-			3:   # başörtüsü: yalnız yüz açık
-				return "ten" if yuz else "ortu"
 			2:   # şapka: başın üst yarısı ve alnın üstü
 				if p.y > 1.74:
-					return "ortu"
+					return "sapka"
 				if not yuz and p.z < -0.02 and p.y > 1.6:
 					return "sac"
 			1:   # uzun saç: üst, arka ve yanlar; boynun arkası
@@ -100,7 +98,7 @@ static func renk(b: String, t: Dictionary) -> Color:
 	match b:
 		"ten": return t["ten"]
 		"sac": return t["sac"]
-		"ortu": return t["ortu"]
+		"sapka": return t["sapka"]
 		"alt": return t["alt"]
 		"ayakkabi": return t["ayakkabi"]
 	return t["ust"]

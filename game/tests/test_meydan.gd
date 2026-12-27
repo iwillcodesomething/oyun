@@ -395,7 +395,7 @@ func test_kirma_cati() -> bool:
 
 
 func test_yaya_giysi() -> bool:
-	# Bölgeler: el ve yüz ten, ayak ayakkabı, uyluk alt, üst kol üst giysi; başörtülü kişide başın arkası örtü.
+	# Bölgeler: el ve yüz ten, ayak ayakkabı, uyluk alt, üst kol üst giysi; şapkalı kişide başın üstü şapka.
 	var t0 := MeydanInsanGorunum.tip(0)
 	t.eq(MeydanInsanGorunum.bolge(10, Vector3(0.7, 1.4, 0), t0), "ten", "el ten rengi")
 	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.65, 0.1), t0), "ten", "yüzün önü ten rengi")
@@ -405,10 +405,12 @@ func test_yaya_giysi() -> bool:
 	t.eq(MeydanInsanGorunum.bolge(8, Vector3(0.3, 1.45, 0), t0), "ust", "üst kol üst giysi")
 	t.eq(MeydanInsanGorunum.bolge(1, Vector3(0, 0.9, 0), t0), "alt", "bel altı alt giysi")
 	t.eq(MeydanInsanGorunum.bolge(3, Vector3(0, 1.2, 0), t0), "ust", "gövde üst giysi")
-	var t3 := MeydanInsanGorunum.tip(3)
-	t.eq(int(t3["bas"]), 3, "kişi 3 başörtülü")
-	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.7, -0.08), t3), "ortu", "başörtüsü başın arkasını örter")
-	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.65, 0.1), t3), "ten", "başörtülüde yüz açık")
+	var t2 := MeydanInsanGorunum.tip(2)
+	t.eq(int(t2["bas"]), 2, "kişi 2 şapkalı")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.8, 0), t2), "sapka", "şapka başın üstünde")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.65, 0.1), t2), "ten", "şapkalıda yüz açık")
+	for k in MeydanInsanGorunum.KISI_SAYISI:
+		t.ok(int(MeydanInsanGorunum.tip(k)["bas"]) in [0, 1, 2], "kişi %d: kısa saç, uzun saç ya da şapka" % k)
 	var farkli := {}
 	for k in MeydanInsanGorunum.KISI_SAYISI:
 		var tk := MeydanInsanGorunum.tip(k)

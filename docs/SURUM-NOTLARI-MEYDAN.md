@@ -1,7 +1,7 @@
 # Meydan · sürüm notları
 
 ## 1.6.0-rc6 (sürüm adayı, 2026-12-27)
-- Yayalar artık giyinik insan gibi: ten renkli yüz ve eller, saç (kısa ya da uzun), şapka ya da başörtüsü, ayrı üst ve alt giysi, ayakkabı; on farklı kişi tipi. Önceden tek renk manken gibiydiler. Mankenin kendisi (Quaternius, CC0) ve yürüme, kaçma, yere yığılma ve ceza davranışı aynı; renkler kodla, kemiğe göre veriliyor.
+- Yayalar artık giyinik insan gibi: ten renkli yüz ve eller, kısa ya da uzun saç ya da şapka, ayrı üst ve alt giysi, ayakkabı; on farklı kişi tipi. Önceden tek renk manken gibiydiler. Mankenin kendisi (Quaternius, CC0) ve yürüme, kaçma, yere yığılma ve ceza davranışı aynı; renkler kodla, kemiğe göre veriliyor.
 - Çizim çağrısı ve üçgen sayısı değişmedi (açılışta Meydan 494 çizim / 759.169 üçgen, Çarşı 446 / 709.065; mobil çizici, 270×585).
 - Mağaza görüntüleri ve tanıtım görseli Yıkım İhalesi'nden yeniden çekildi (eski ŞANTİYE ekranı yerine).
 

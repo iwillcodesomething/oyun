@@ -28,7 +28,7 @@ func kur(p_mod: Node, tohum: int) -> void:
 	for a in ["Walk", "Sprint", "Idle", "Idle_Talking"]:
 		if anim and anim.has_animation(a):
 			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	# Giysi: kemiğe göre boyanmış paylaşılan mesh (yüz/eller, saç ya da şapka/başörtüsü, üst, alt, ayakkabı).
+	# Giysi: kemiğe göre boyanmış paylaşılan mesh (yüz/eller, saç ya da şapka, üst, alt, ayakkabı).
 	var kisi := rng.randi() % MeydanInsanGorunum.KISI_SAYISI
 	rng.randi()   # eski ten seçimi: yürüyüş rotaları (rastgele sırası) önceki sürümle aynı kalsın
 	for n in m.find_children("*", "MeshInstance3D", true, false):
