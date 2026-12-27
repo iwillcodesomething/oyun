@@ -1,5 +1,9 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc10 (sürüm adayı, 2026-12-27)
+- Oyun aynı (rc9). Yalnız yayın hazırlığı: GitHub derlemesi kalıcı sürüm anahtarını ağır adımlardan önce açıp denetliyor; parola yanlışsa, Türkçe harf içeriyorsa (Java açamıyor), base64 metni bozuksa ya da takma ad "meydan" değilse hangi sırrın sorunlu olabileceğini yazıp hemen duruyor. Parola ve anahtar günlüğe yazılmıyor.
+- Anahtar rehberi: parola yalnız İngilizce harf ve rakam, en az 8 karakter.
+
 ## 1.6.0-rc9 (sürüm adayı, 2026-12-27)
 - Şantiye turunun rekoru artık yalnız şantiye turlarından geliyor. Önceden ihale kârı ile şantiye hasarı aynı rekor defterine yazılıyordu: kârlı bir ihaleden sonra ilk şantiye turu "YENİ REKOR" yerine "Rekora ₺… kaldı" diyordu. İhale turları kendi defterine yazılıyor; eski kayıt silinmiyor, yeni defter boş başlıyor. Tur sayısı ve ihale kartı değişmedi.
 
