@@ -49,3 +49,15 @@ func test_quiet_shift_moves_to_nine() -> bool:
 func test_no_streak_no_engagement_no_notifications() -> bool:
 	t.eq(NotificationPlanner.plan(NOON_TR, TR, {}).size(), 0, "seri ve oyun yoksa bildirim yok")
 	return true
+
+
+func test_meydan_bildirim_kullanmaz() -> bool:
+	t.ok(not NotificationService.modul_bildirim_kullanir("meydan"), "Meydan bildirim kullanmaz")
+	t.ok(NotificationService.modul_bildirim_kullanir("sokak"), "öteki prototipler bildirim kullanır")
+	var eski: Variant = ProjectSettings.get_setting("prototip/module", "")
+	ProjectSettings.set_setting("prototip/module", "meydan")
+	t.ok(not NotificationService.available(), "Meydan'da bildirim servisi kapalı")
+	t.eq(NotificationService.apply([{"id": 1, "at": 1, "title": "x", "body": "y"}]), 0, "Meydan'da apply hata vermeden 0 döner")
+	t.eq(NotificationService.permission_state(), "not_needed", "Meydan'da bildirim izni istenmez")
+	ProjectSettings.set_setting("prototip/module", eski)
+	return true

@@ -2231,12 +2231,14 @@ func ilerleme_sifirla() -> void:
 	_save_set(MeydanIhale.K_NO, 1)
 	_save_set(MeydanIhale.K_SEZON, {})
 	_save_set("meydan_sezon_en_iyi", 0)
+	_save_set(MeydanIhale.K_GUNLUK, {})   # Günün İhalesi kaydı ve seri de ilerlemedir (gizlilik notu böyle yazar)
+	_save_set(MeydanIhale.K_SERI, {})
 	if ihale_mi() and int(ihale.get("no", 1)) != 1:
 		yeniden_kur()   # açık ihale artık kilitli: tur ilk ihaleden yeniden başlar
 	if tank:
 		MeydanTankModel.boya_uygula(tank.govde, "HAKİ")
 	if hud:
-		hud.manset("İLERLEME SIFIRLANDI · Boyalar ve ihale yıldızları sıfırlandı")
+		hud.manset("İLERLEME SIFIRLANDI · Yıldızlar, sezon, günlük kayıt ve boyalar sıfırlandı")
 
 
 func carpti(rb: RigidBody3D) -> void:
