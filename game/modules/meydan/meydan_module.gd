@@ -2202,6 +2202,11 @@ func tur_sonu_goster(_result: Dictionary, rec: Dictionary, yeni_tur: Callable) -
 		hud.kart_ac(tur_sonu_icerik(puan, cokus_sayisi, atis_sayisi, kirilan, cokenler, hedef, hedef_yikildi, rec, il), yeni_tur)
 
 
+## Tur sonu rekoru hangi deftere yazılır: ihale kârı ile şantiye hasarı aynı ölçü değil, ayrı tutulur.
+func rekor_defteri(tur_modu: String) -> String:
+	return "ihale" if ihale_mi() else tur_modu
+
+
 ## V4 · Menü: açık boyalar arasında sıradaki; sıfırlama.
 func boya() -> String:
 	return String(_save_get(MeydanIlerleme.K_BOYA, "HAKİ"))

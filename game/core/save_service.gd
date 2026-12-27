@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Save": oyunun tek kayıt noktası. SaveStore + mod başına RecordBook.
 
-const MODES := ["daily", "free"]
+const MODES := ["daily", "free", "ihale"]   # "ihale": Meydan'ın ihale kârı (şantiye hasarıyla aynı deftere yazılmaz)
 
 var store := SaveStore.new()
 var records: Dictionary = {}   # mod adı → RecordBook
@@ -14,6 +14,8 @@ func _ready() -> void:
 
 
 func record_round(mode: String, score: int, play_ms: int) -> Dictionary:
+	if not records.has(mode):
+		records[mode] = RecordBook.from_dict(store.data["records"].get(mode, {}))
 	var book: RecordBook = records[mode]
 	var result := book.submit(score, DailySeed.today_index())
 	store.data["records"][mode] = book.to_dict()

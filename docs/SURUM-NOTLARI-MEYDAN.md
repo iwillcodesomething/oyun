@@ -1,5 +1,8 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc9 (sürüm adayı, 2026-12-27)
+- Şantiye turunun rekoru artık yalnız şantiye turlarından geliyor. Önceden ihale kârı ile şantiye hasarı aynı rekor defterine yazılıyordu: kârlı bir ihaleden sonra ilk şantiye turu "YENİ REKOR" yerine "Rekora ₺… kaldı" diyordu. İhale turları kendi defterine yazılıyor; eski kayıt silinmiyor, yeni defter boş başlıyor. Tur sayısı ve ihale kartı değişmedi.
+
 ## 1.6.0-rc8 (sürüm adayı, 2026-12-27)
 - Taşeron Sezonu'nda en az bir atış yapılmışken İLERLEMEYİ SIFIRLA artık sezonu gerçekten siliyor. Önceden atılan mermi kasadan düşülüp eski sezon kayda geri yazılıyordu; kasa azsa "ŞİRKET BATTI" kartı açılıyordu. Normal YENİDEN KUR'da harcama eskisi gibi kasadan düşer.
 - Sezonda atış yaptıktan sonra listeden başka ihale ya da MOD: ŞANTİYE seçilip kasa eksiye düşerse batış kartının düğmesi artık gerçekte açılacak olanı yazıyor ("İHALE 2", "GÜNÜN İHALESİ", "ŞANTİYE'YE GEÇ"); önceden "YENİ SEZON" yazıp seçilen ihaleyi açıyordu. Kart açıkken mod manşeti yazılmıyor, mod düğmeye basınca değişiyor.
