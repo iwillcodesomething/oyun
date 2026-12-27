@@ -208,7 +208,11 @@ func _on_round_finished(result: Dictionary) -> void:
 		mode = "free"
 		daily_voided = true
 		result["daily"] = false
-	var rec := Save.record_round(mode, int(result["score"]), play_ms)
+	# Modül kendi rekor defterini seçebilir (Meydan: ihale kârı ayrı deftere); tur ve meta sayımı `mode` ile sürer.
+	var defter := mode
+	if current_module and current_module.has_method("rekor_defteri"):
+		defter = String(current_module.rekor_defteri(mode))
+	var rec := Save.record_round(defter, int(result["score"]), play_ms)
 	var near := director.summary()
 	var meta_res := Meta.on_round(mode, result, rec, int(near["count"]))
 	if meta_res.get("celebrate", false):
