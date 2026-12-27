@@ -392,3 +392,43 @@ func test_kirma_cati() -> bool:
 				kotu += 1
 		t.eq(kotu, 0, "kırma çatı yüzleri dışa ve yukarı bakar (%s)" % boy)
 	return true
+
+
+func test_yaya_giysi() -> bool:
+	# Bölgeler: el ve yüz ten, ayak ayakkabı, uyluk alt, üst kol üst giysi; şapkalı kişide başın üstü şapka.
+	var t0 := MeydanInsanGorunum.tip(0)
+	t.eq(MeydanInsanGorunum.bolge(10, Vector3(0.7, 1.4, 0), t0), "ten", "el ten rengi")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.65, 0.1), t0), "ten", "yüzün önü ten rengi")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.8, 0), t0), "sac", "başın üstü saç")
+	t.eq(MeydanInsanGorunum.bolge(57, Vector3(0.1, 0.05, 0.05), t0), "ayakkabi", "ayak ayakkabı")
+	t.eq(MeydanInsanGorunum.bolge(55, Vector3(0.1, 0.7, 0), t0), "alt", "uyluk alt giysi")
+	t.eq(MeydanInsanGorunum.bolge(8, Vector3(0.3, 1.45, 0), t0), "ust", "üst kol üst giysi")
+	t.eq(MeydanInsanGorunum.bolge(1, Vector3(0, 0.9, 0), t0), "alt", "bel altı alt giysi")
+	t.eq(MeydanInsanGorunum.bolge(3, Vector3(0, 1.2, 0), t0), "ust", "gövde üst giysi")
+	var t2 := MeydanInsanGorunum.tip(2)
+	t.eq(int(t2["bas"]), 2, "kişi 2 şapkalı")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.8, 0), t2), "sapka", "şapka başın üstünde")
+	t.eq(MeydanInsanGorunum.bolge(6, Vector3(0, 1.65, 0.1), t2), "ten", "şapkalıda yüz açık")
+	for k in MeydanInsanGorunum.KISI_SAYISI:
+		t.ok(int(MeydanInsanGorunum.tip(k)["bas"]) in [0, 1, 2], "kişi %d: kısa saç, uzun saç ya da şapka" % k)
+	var farkli := {}
+	for k in MeydanInsanGorunum.KISI_SAYISI:
+		var tk := MeydanInsanGorunum.tip(k)
+		t.ok(absf((tk["ust"] as Color).get_luminance() - (tk["alt"] as Color).get_luminance()) >= 0.2, "kişi %d: üst ve alt giysi uzaktan ayrılır" % k)
+		farkli[str(tk["ust"]) + str(tk["bas"])] = true
+	t.ok(farkli.size() >= 7, "en az 7 farklı görünüş (%d)" % farkli.size())
+	# Paylaşılan mesh: aynı üçgen sayısı, köşe rengi var, uzak ayrıntı seviyeleri (LOD) korunur.
+	var m: Node3D = MeydanVarlik.glb("res://assets/cc0/karakter/UAL1_Standard.glb").instantiate()
+	var mi: MeshInstance3D = m.find_children("*", "MeshInstance3D", true, false)[0]
+	var kaynak := mi.mesh
+	var yeni := MeydanInsanGorunum.mesh(kaynak, 2)
+	t.eq(yeni.get_surface_count(), kaynak.get_surface_count(), "yüzey sayısı aynı (yeni çizim çağrısı yok)")
+	for s in kaynak.get_surface_count():
+		t.eq((yeni.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), (kaynak.surface_get_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), "yüzey %d üçgen sayısı aynı" % s)
+		t.ok(yeni.surface_get_arrays(s)[Mesh.ARRAY_COLOR] != null, "yüzey %d köşe rengi var" % s)
+		var lod_k: Array = RenderingServer.mesh_get_surface(kaynak.get_rid(), s).get("lods", [])
+		var lod_y: Array = RenderingServer.mesh_get_surface(yeni.get_rid(), s).get("lods", [])
+		t.eq(lod_y.size(), lod_k.size(), "yüzey %d uzak ayrıntı seviyeleri korunur" % s)
+	t.ok(MeydanInsanGorunum.mesh(kaynak, 2) == yeni, "kişi mesh'i bir kez kurulur, paylaşılır")
+	m.free()
+	return true

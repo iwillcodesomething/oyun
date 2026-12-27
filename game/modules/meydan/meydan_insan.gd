@@ -1,15 +1,11 @@
 class_name MeydanInsan
 extends Node3D
 ## A7-G · Meydandaki insanlar (Quaternius UAL manken, CC0, gerçekçi oran). Yürür; patlama
-## yakınsa kaçar, çok yakınsa yere yığılır. Kıyafet tonu kişiye göre değişir.
+## yakınsa kaçar, çok yakınsa yere yığılır. Giysiler MeydanInsanGorunum ile kemiğe göre boyanır.
 
 const YURU := 1.4
 const KOS := 5.5
 const SINIR := 32.0
-## Gündelik kıyafet tonları (lacivert, siyah, gri, kot, bej, haki) ve ten renkleri.
-const RENKLER := [Color(0.1, 0.12, 0.2), Color(0.08, 0.08, 0.09), Color(0.32, 0.33, 0.35), Color(0.2, 0.28, 0.42),
-	Color(0.55, 0.48, 0.38), Color(0.3, 0.32, 0.22), Color(0.42, 0.14, 0.13), Color(0.7, 0.7, 0.68)]
-const TENLER := [Color(0.86, 0.68, 0.55), Color(0.76, 0.57, 0.43), Color(0.62, 0.45, 0.33), Color(0.9, 0.75, 0.64)]
 
 var mod: Node
 var anim: AnimationPlayer
@@ -32,17 +28,12 @@ func kur(p_mod: Node, tohum: int) -> void:
 	for a in ["Walk", "Sprint", "Idle", "Idle_Talking"]:
 		if anim and anim.has_animation(a):
 			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	var renk: Color = RENKLER[rng.randi() % RENKLER.size()]
-	var ten: Color = TENLER[rng.randi() % TENLER.size()]
+	# Giysi: kemiğe göre boyanmış paylaşılan mesh (yüz/eller, saç ya da şapka, üst, alt, ayakkabı).
+	var kisi := rng.randi() % MeydanInsanGorunum.KISI_SAYISI
+	rng.randi()   # eski ten seçimi: yürüyüş rotaları (rastgele sırası) önceki sürümle aynı kalsın
 	for n in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		for s in mi.mesh.get_surface_count():
-			var sm := mi.mesh.surface_get_material(s)
-			if sm is BaseMaterial3D:
-				var k := (sm as BaseMaterial3D).duplicate() as BaseMaterial3D
-				k.albedo_color = renk if s == 0 else ten
-				k.roughness = 0.8
-				mi.set_surface_override_material(s, k)
+		mi.mesh = MeydanInsanGorunum.mesh(mi.mesh, kisi)
 	_yeni_hedef()
 
 

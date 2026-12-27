@@ -1,5 +1,10 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc6 (sürüm adayı, 2026-12-27)
+- Yayalar artık giyinik insan gibi: ten renkli yüz ve eller, kısa ya da uzun saç ya da şapka, ayrı üst ve alt giysi, ayakkabı; on farklı kişi tipi. Önceden tek renk manken gibiydiler. Mankenin kendisi (Quaternius, CC0) ve yürüme, kaçma, yere yığılma ve ceza davranışı aynı; renkler kodla, kemiğe göre veriliyor.
+- Çizim çağrısı ve üçgen sayısı değişmedi (açılışta Meydan 494 çizim / 759.169 üçgen, Çarşı 446 / 709.065; mobil çizici, 270×585).
+- Mağaza görüntüleri ve tanıtım görseli Yıkım İhalesi'nden yeniden çekildi (eski ŞANTİYE ekranı yerine).
+
 ## 1.6.0-rc5 (sürüm adayı, 2026-12-27)
 - MENÜ → İHALE artık bir liste açar: 12 ihale, Günün İhalesi ve Taşeron Sezonu; her satırda ad, yıldız ya da kaç yıldızla açılacağı. Önceden düğme ihaleleri sırayla geziyor ve her dokunuşta dünyayı yeniden kuruyordu; şimdi dünya yalnız seçimde kurulur. Geri tuşu listeden MENÜ'ye döner.
 

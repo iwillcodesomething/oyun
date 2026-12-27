@@ -97,6 +97,8 @@ func _hedef() -> Node3D:
 
 func _process(_d: float) -> bool:
 	kare += 1
+	if OS.get_environment("HUD_GIZLI") != "" and m.hud:
+		m.hud.visible = false   # tanıtım görseli için arayüzsüz görüntü
 	if kare > 60 * 200:
 		print("İHALE %d %s · ZAMAN AŞIMI" % [no, strateji])
 		quit(1)

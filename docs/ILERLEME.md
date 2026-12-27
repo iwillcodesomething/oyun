@@ -289,7 +289,7 @@ Kapsam: ISTEKLER G1–G14. Ortam: ağ kuralına Poly Haven, ambientCG, Quaterniu
 - Kontrol: `tests/kontrol_carsi.gd` (14 bina, BEDESTEN çöker, saat kulesi devrilir, tank zeminde); test.sh içinde. 756 doğrulama + 5 kontrol geçti. Görüntü: `/mnt/project-files/meydan-carsi/`.
 
 ### V6 YAYIN HAZIRLIĞI (2026-12-22, anahtarsız kısım)
-- `docs/SURUM-NOTLARI-MEYDAN.md` (1.4.0 sürüm adayı), `docs/GIZLILIK-MEYDAN.md` (veri toplanmaz, internet izni yok), `docs/magaza/` (3 telefon görüntüsü 1080×2340, tanıtım görseli 1024×500). Yazı tipi OFL metinleri depoda mevcut.
+- `docs/SURUM-NOTLARI-MEYDAN.md` (1.4.0 sürüm adayı), `docs/GIZLILIK-MEYDAN.md` (veri toplanmaz, internet izni yok), `docs/magaza/` (4 telefon görüntüsü 1080×2340, tanıtım görseli 1024×500; 1.6.0-rc6'da Yıkım İhalesi'nden yeniden çekildi). Yazı tipi OFL metinleri depoda mevcut.
 - Bekleyen (Ekrem'in onayı): kalıcı sürüm anahtarı ya da test anahtarıyla yayın kararı, `v1.4.0` etiketi ve GitHub sürümü, main'e birleştirme.
 
 ### V5 CİLA, SES, İLK 30 SANİYE (2026-12-22)
