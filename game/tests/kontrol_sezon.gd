@@ -4,6 +4,8 @@ extends SceneTree
 ##     yeniden açılışta aynı seçim bir kez sunulur, kâr iki kez yazılmaz, tur süresi akmaz.
 ##  B) YENİDEN KUR kasayı eksiye düşürürse şirket sessizce batmaz: "ŞİRKET BATTI" kartı ve
 ##     kasadan düşen tutar görünür; yeni sezon ancak kartta onaylanınca başlar.
+##  D/E) Sezonda atış yapılmışken İLERLEMEYİ SIFIRLA sezonu siler (kasa yüksek ya da düşük), batış kartı açılmaz.
+##  F/G) Listeden ihale ya da MOD değişince batılırsa kartın düğmesi gerçekte açılacak olanı söyler.
 ##  C) Batmadan yeniden kurulursa "kasadan düştü" manşeti açılış manşetinin altında kalmaz.
 ##   godot --headless --path game --fixed-fps 60 --script res://tests/kontrol_sezon.gd
 var sv: Node
@@ -130,6 +132,74 @@ func _process(_d: float) -> bool:
 			m.hud.kart_acik = false
 			m.hud._kart_cb.call()
 			_bekle(int(_sz().get("kasa", 0)) == MeydanIhale.SEZON_SERMAYE and bool(_sz().get("aktif", false)), "B: YENİ SEZON sonrası yeni sezon açılmadı")
+			asama = 6; kare = 0
+		6, 7:
+			if kare < 20: return false
+			# D/E) Sezonda 1 atış yapılmışken İLERLEMEYİ SIFIRLA: sezon gerçekten silinir, kasa yüksek ya da
+			# düşük olsun harcama düşülmez, "ŞİRKET BATTI" kartı açılmaz; oyun İhale 1'den sürer.
+			var kasa := 2000000 if asama == 6 else 10000
+			var etiket := "D" if asama == 6 else "E"
+			var s := _sz()
+			s["tur"] = 3
+			s["kasa"] = kasa
+			s["aktif"] = true
+			s.erase("secim_bekliyor")
+			sv.set_setting(MeydanIhale.K_SEZON, s)
+			m.sezon = s
+			m.atis_sayisi = 1
+			m.ihale_zorla = 0   # oyundaki gibi: sıradaki ihale kayıttan okunur
+			m.ilerleme_sifirla()
+			_bekle(not m.hud.kart_acik, "%s: sıfırlamadan sonra kart açıldı (%s)" % [etiket, String(m.hud.kart.get("baslik", ""))])
+			_bekle(not bool(_sz().get("aktif", false)) and int(_sz().get("tur", 0)) != 3, "%s: sıfırlamadan sonra eski sezon kayıtta (%s)" % [etiket, str(_sz())])
+			_bekle(int(m.ihale.get("no", 0)) == 1, "%s: sıfırlamadan sonra İhale 1 açılmadı (%s)" % [etiket, str(m.ihale.get("no"))])
+			# Bir sonraki aşama için yine sezona dön: yıldızlar açık, sezon kayıtta
+			var kayit := {}
+			for x in MeydanIhale.LISTE:
+				kayit[str(int(x["no"]))] = 3
+			sv.set_setting(MeydanIhale.K_YILDIZ, kayit)
+			m.hud.kart_acik = false
+			m._karar_bekliyor = false
+			m.ihale_sec(-1)
+			asama += 1; kare = 0
+		8:
+			if kare < 20: return false
+			# F) Sezonda 1 atış, kasa düşük; listeden İhale 2 seçilir: batış kartı düğmesi İhale 2'yi söyler,
+			# basınca İhale 2 açılır.
+			_bekle(int(m.ihale.get("no", 0)) == -1, "F: sezona dönülemedi")
+			var s := _sz()
+			s["kasa"] = 10000
+			sv.set_setting(MeydanIhale.K_SEZON, s)
+			m.sezon = s
+			m.atis_sayisi = 1
+			m.ihale_sec(2)
+			var dugme := String(m.hud.kart.get("birinci", ""))
+			_bekle(m.hud.kart_acik and String(m.hud.kart.get("baslik", "")) == "ŞİRKET BATTI", "F: listeden geçişte batış kartı açılmadı")
+			_bekle(dugme.contains("İHALE 2"), "F: batış kartının düğmesi gerçekte olanı söylemiyor (%s, ama İhale 2 açılacak)" % dugme)
+			m.hud.kart_acik = false
+			m.hud._kart_cb.call()
+			_bekle(int(m.ihale.get("no", 0)) == 2, "F: düğmeye basınca İhale 2 açılmadı (%s)" % str(m.ihale.get("no")))
+			m.ihale_sec(-1)
+			asama = 9; kare = 0
+		9:
+			if kare < 20: return false
+			# G) Sezonda 1 atış, kasa düşük; MENÜ → MOD: ŞANTİYE: düğme ŞANTİYE der, kart açıkken mod manşeti yazılmaz,
+			# basınca şantiye açılır ve manşet ŞANTİYE der.
+			var s := _sz()
+			s["kasa"] = 10000
+			s["aktif"] = true
+			sv.set_setting(MeydanIhale.K_SEZON, s)
+			m.sezon = s
+			m.atis_sayisi = 1
+			m.hud._manset = ""
+			m.mod_degistir()
+			var dugme := String(m.hud.kart.get("birinci", ""))
+			_bekle(m.hud.kart_acik and dugme.contains("ŞANTİYE"), "G: mod değişirken batış kartının düğmesi ŞANTİYE demiyor (%s)" % dugme)
+			_bekle(not String(m.hud._manset).begins_with("İHALE ·"), "G: kart açıkken yanlış mod manşeti yazıldı (%s)" % String(m.hud._manset))
+			m.hud.kart_acik = false
+			m.hud._kart_cb.call()
+			_bekle(not m.ihale_mi(), "G: düğmeye basınca şantiye açılmadı")
+			_bekle(String(m.hud._manset).begins_with("ŞANTİYE"), "G: şantiyeye geçince manşet ŞANTİYE demiyor (%s)" % String(m.hud._manset))
+			sv.set_setting(MeydanIhale.K_MOD, "ihale")
 			return _bitir()
 	return false
 

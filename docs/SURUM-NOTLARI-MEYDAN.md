@@ -1,5 +1,9 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc8 (sürüm adayı, 2026-12-27)
+- Taşeron Sezonu'nda en az bir atış yapılmışken İLERLEMEYİ SIFIRLA artık sezonu gerçekten siliyor. Önceden atılan mermi kasadan düşülüp eski sezon kayda geri yazılıyordu; kasa azsa "ŞİRKET BATTI" kartı açılıyordu. Normal YENİDEN KUR'da harcama eskisi gibi kasadan düşer.
+- Sezonda atış yaptıktan sonra listeden başka ihale ya da MOD: ŞANTİYE seçilip kasa eksiye düşerse batış kartının düğmesi artık gerçekte açılacak olanı yazıyor ("İHALE 2", "GÜNÜN İHALESİ", "ŞANTİYE'YE GEÇ"); önceden "YENİ SEZON" yazıp seçilen ihaleyi açıyordu. Kart açıkken mod manşeti yazılmıyor, mod düğmeye basınca değişiyor.
+
 ## 1.6.0-rc7 (sürüm adayı, 2026-12-27)
 - İzinler: Meydan artık bildirim izni istemiyor; bildirim kütüphanesi ve alıcısı pakete girmiyor. Pakette yalnız titreşim izni var. (Meydan hiç bildirim göndermiyordu; izin gereksizdi.)
 - Gizlilik notu gerçeğe göre yazıldı: bildirim yok, saklanan bilgiler (ihale yıldızları, sezon, Günün İhalesi kaydı dahil) tam liste, İLERLEMEYİ SIFIRLA'nın neyi sildiği, yayaların yere yığılması.
