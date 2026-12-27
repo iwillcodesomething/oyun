@@ -45,6 +45,9 @@ build_variant() {
   if [ "$1" = "meydan" ]; then
     # Meydan ağ kullanmaz (G2: dış sunucu/API yok): internet ve ağ izinleri kapalı. Kendi simgesi ve sürümü.
     sed -i 's/^permissions\/internet=true/permissions\/internet=false/; s/^permissions\/access_network_state=true/permissions\/access_network_state=false/; s/^permissions\/access_wifi_state=true/permissions\/access_wifi_state=false/' "$W/export_presets.cfg"
+    # Meydan bildirim göndermez: bildirim izni kapalı, bildirim kütüphanesi (izin + NotifyReceiver ekler) pakete girmez.
+    sed -i 's/^permissions\/post_notifications=true/permissions\/post_notifications=false/' "$W/export_presets.cfg"
+    rm -f "$W/addons/prototip-notify.aar"
     sed -i "s|^config/icon=.*|config/icon=\"res://assets/meydan/simge.svg\"|; s|^config/version=.*|config/version=\"${MEYDAN_SURUM:-1.0.0}\"|" "$W/project.godot"
     sed -i "s/^version\/code=.*/version\/code=${MEYDAN_KOD:-1}/; s/^version\/name=.*/version\/name=\"${MEYDAN_SURUM:-1.0.0}\"/" "$W/export_presets.cfg"
     # Simge: uyarlanabilir Android simgesi (ön + arka katman); yuvarlak ve kare maskelerde kesilmez.
@@ -103,10 +106,26 @@ fi
 
 # Doğrulama: hedef/minimum API, izin, bildirim alıcısı, imza
 BT="$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)"
+# Meydan paketi kuralları: imzasız olamaz, titreşim dışında izin ve bildirim alıcısı olamaz;
+# sürüm (release) derlemesi hata ayıklanabilir olamaz. Biri tutmazsa derleme başarısız olur.
+denetle_meydan_apk() {
+  local f="$1" hata=0
+  local izinler; izinler="$("${BT}aapt2" dump badging "$f" | grep -E "^uses-permission:" | grep -oE "name='[^']*'" | cut -d"'" -f2 | sort -u)"
+  local fazla; fazla="$(echo "$izinler" | grep -vxE "android.permission.VIBRATE|" || true)"
+  [ -z "$fazla" ] || { echo "MEYDAN PAKETİ: beklenmeyen izin: $(echo $fazla)"; hata=1; }
+  [ "$("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver)" -eq 0 ] || { echo "MEYDAN PAKETİ: bildirim alıcısı pakette"; hata=1; }
+  "${BT}apksigner" verify "$f" > /dev/null 2>&1 || { echo "MEYDAN PAKETİ: imzasız ya da imza doğrulanmıyor"; hata=1; }
+  if [ "${SURUM_IMZA:-0}" = "1" ] && "${BT}aapt2" dump badging "$f" | grep -q "application-debuggable"; then
+    echo "MEYDAN PAKETİ: sürüm derlemesi hata ayıklanabilir"; hata=1
+  fi
+  echo "meydan paketi: sürüm $("${BT}aapt2" dump badging "$f" | grep -oE "versionName='[^']*'" | cut -d"'" -f2) · izinler: $(echo $izinler) · hata ayıklanabilir: $("${BT}aapt2" dump badging "$f" | grep -q application-debuggable && echo evet || echo hayır) · derleme: $([ "${SURUM_IMZA:-0}" = "1" ] && echo sürüm || echo hata ayıklama)"
+  return $hata
+}
 for f in "$ROOT"/build/prototip-*.apk; do
   echo "== $(basename "$f") ($(du -h "$f" | cut -f1))"
   "${BT}aapt2" dump badging "$f" | grep -E "^package:|minSdkVersion|targetSdkVersion|application-label:" | sed 's/ platformBuild.*//'
   "${BT}aapt2" dump badging "$f" | grep -E "^uses-permission:" | sed "s/uses-permission: name=/izin: /"
   echo "simge: $(unzip -l "$f" 2>/dev/null | grep -cE 'res/mipmap[^ ]*(foreground|background)') uyarlanabilir katman dosyası"
   echo "bildirim alıcısı: $("${BT}aapt2" dump xmltree "$f" --file AndroidManifest.xml | grep -c NotifyReceiver) · imza: $("${BT}apksigner" verify --print-certs "$f" 2>/dev/null | grep -m1 -o 'CN=[^,]*' || echo YOK)"
+  case "$(basename "$f")" in prototip-meydan.apk) denetle_meydan_apk "$f" ;; esac
 done
