@@ -23,6 +23,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Sürüm etiketinde (v*) imzalı APK, aynı adlı GitHub sürümüne eklenir; bunun için yazma izni.
+    permissions:
+      contents: write
     env:
       GODOT_VER: 4.7.2
     steps:
@@ -82,7 +85,7 @@ jobs:
       - name: APK
         env:
           ARM64_ONLY: "1"
-          MEYDAN_SURUM: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.6.0-rc10' }}
+          MEYDAN_SURUM: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '1.6.0-rc11' }}
           MEYDAN_KOD: ${{ github.run_number }}
           # Kalıcı sürüm anahtarı depo sırlarında varsa sürüm (release) derlemesi, yoksa hata ayıklama derlemesi.
           SURUM_ANAHTAR_B64: ${{ secrets.MEYDAN_SURUM_ANAHTAR_B64 }}
@@ -124,3 +127,29 @@ jobs:
           name: prototip-meydan-apk
           path: build/prototip-meydan.apk
           retention-days: 30
+
+      # Sürüm etiketi (v*): APK test anahtarıyla imzalıysa durur; değilse etiketle aynı adlı GitHub sürümüne
+      # "Meydan-<sürüm>.apk" olarak eklenir. Sürüm sayfasını depo sahibi açar; sayfa yoksa APK yalnız Actions ekinde kalır.
+      - name: APK'yı GitHub sürümüne ekle
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=build/prototip-meydan.apk
+          DN="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" 2>/dev/null | grep -m1 -o 'CN=[^,]*' || true)"
+          echo "imza: ${DN:-YOK}"
+          case "$DN" in
+            ""|*"Android Debug"*) echo "::error::Sürüm APK'sı kalıcı anahtarla imzalı değil (${DN:-imza yok}); GitHub sürümüne eklenmedi."; exit 1;;
+          esac
+          AD="Meydan-${GITHUB_REF_NAME#v}.apk"
+          cp "$APK" "$AD"
+          for i in $(seq 1 20); do
+            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 15
+          done
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::warning::$GITHUB_REF_NAME adlı GitHub sürümü yok; APK yalnız Actions ekinde."
+            exit 0
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$AD" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "$AD sürüme eklendi."

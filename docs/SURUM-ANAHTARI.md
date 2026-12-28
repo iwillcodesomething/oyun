@@ -26,6 +26,8 @@ base64 metni eksik ya da takma ad farklıysa hangi sırrın sorunlu olabileceği
 
 ## 3. Sürüm etiketi
 `v1.0.1` gibi bir etiket gönderilince derleme sürüm APK'sını kalıcı anahtarla imzalar ve Actions ekine koyar.
-GitHub sürümünü yayınlamak ayrı bir adımdır ve Ekrem'in onayını ister.
+Etiket GitHub'da "Releases → Draft a new release" sayfasından sürümle birlikte açılırsa, derleme bitince APK
+"Meydan-<sürüm>.apk" adıyla o sürüme kendiliğinden eklenir (test anahtarıyla imzalıysa eklenmez, derleme durur).
+GitHub sürümünü yayınlamak Ekrem'in onayını ister.
 
 Not: Kalıcı anahtarla imzalı sürüm, test anahtarlı APK'nın üstüne kurulamaz (imza farklı); ilk sürümde test sürümünü kaldırmak gerekir.

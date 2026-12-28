@@ -1,5 +1,8 @@
 # Meydan · sürüm notları
 
+## 1.6.0-rc11 (sürüm adayı, 2026-12-28)
+- Oyun aynı (rc9). Yayın hazırlığı: sürüm etiketinin derlemesi, kalıcı anahtarla imzalı APK'yı aynı adlı GitHub sürümüne "Meydan-1.6.0.apk" olarak kendiliğinden ekliyor; APK test anahtarıyla imzalıysa eklemiyor ve duruyor.
+
 ## 1.6.0-rc10 (sürüm adayı, 2026-12-27)
 - Oyun aynı (rc9). Yalnız yayın hazırlığı: GitHub derlemesi kalıcı sürüm anahtarını ağır adımlardan önce açıp denetliyor; parola yanlışsa, Türkçe harf içeriyorsa (Java açamıyor), base64 metni bozuksa ya da takma ad "meydan" değilse hangi sırrın sorunlu olabileceğini yazıp hemen duruyor. Parola ve anahtar günlüğe yazılmıyor.
 - Anahtar rehberi: parola yalnız İngilizce harf ve rakam, en az 8 karakter.
